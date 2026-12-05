@@ -1,0 +1,96 @@
+name: Kulakan CI — Non-AI Quality & Build Verification
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+# Cost Control & AI Guard Invariant:
+# - AI_INFERENCE_ENABLED is explicitly "false" across ALL CI jobs.
+# - CI NEVER downloads AI model weights, NEVER executes Whisper/OCR/LLM inference,
+#   NEVER calls paid external APIs, and NEVER auto-deploys to production.
+
+permissions:
+  contents: read
+
+jobs:
+  backend-ci:
+    name: Backend Lint, Schema & Non-AI Test Suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_ENV: test
+      AI_INFERENCE_ENABLED: "false"
+      RUN_DB_INTEGRATION_TESTS: "false"
+      DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Ruff lint check
+        run: ruff check .
+
+      - name: Ruff format check
+        run: ruff format --check .
+
+      - name: Verify Alembic single head & offline PostgreSQL DDL
+        env:
+          DATABASE_URL: "postgresql+psycopg://postgres:ci-placeholder@localhost:5432/kulakan_ci"
+        run: |
+          alembic heads
+          alembic upgrade head --sql > /dev/null
+
+      - name: Run non-AI automated test suite (mock/synthetic only)
+        run: pytest -q
+
+  frontend-ci:
+    name: Frontend Typecheck, Lint, Test & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_APP_NAME: Kulakan
+      NEXT_PUBLIC_APP_ENV: staging
+      NEXT_PUBLIC_API_BASE_URL: /api/v1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Vitest unit & UI test suite
+        run: npm test
+
+      - name: Verify Next.js production build
+        run: npm run build

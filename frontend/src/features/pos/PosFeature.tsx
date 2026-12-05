@@ -1,0 +1,1262 @@
+"use client";
+
+import * as React from "react";
+import QRCode from "qrcode";
+import {
+  CheckCircle2,
+  CreditCard,
+  Mic,
+  Minus,
+  Plus,
+  QrCode,
+  Receipt,
+  RefreshCw,
+  ShoppingCart,
+  Square,
+  Trash2,
+  Upload,
+  XCircle,
+} from "lucide-react";
+import {
+  dashboardService,
+  paymentService,
+  posService,
+  productService,
+  voiceService,
+} from "@/services";
+import { formatDateTimeID, formatNumber } from "@/lib/utils/format";
+import { ApiClientError } from "@/types/api";
+import type { DashboardPaymentSummaryResponse } from "@/types/dashboard";
+import type {
+  CartValidationResponse,
+  EvaluatedVoiceItem,
+  PaymentRecord,
+  PosReceiptResponse,
+  SaleRecord,
+  VoiceProcessResponse,
+} from "@/types/pos";
+import type { ProductItem } from "@/types/product";
+import {
+  Alert,
+  ConfirmationDialog,
+  EmptyState,
+  Modal,
+  ScenarioAlert,
+  SuccessState,
+  useToast,
+} from "@/components/feedback";
+import { CurrencyDisplay, PaymentStatusBadge } from "@/components/shared";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  PageHeader,
+  SearchInput,
+  Select,
+  StatusBadge,
+} from "@/components/ui";
+
+interface EditableVoiceCandidate {
+  original: EvaluatedVoiceItem;
+  selectedProductId: string;
+  quantity: string;
+  include: boolean;
+}
+
+export function PosFeature() {
+  const { pushToast } = useToast();
+
+  // Catalog & Payment Summary
+  const [products, setProducts] = React.useState<ProductItem[]>([]);
+  const [productSearch, setProductSearch] = React.useState("");
+  const [paymentSummary, setPaymentSummary] =
+    React.useState<DashboardPaymentSummaryResponse | null>(null);
+  const [recentSales, setRecentSales] = React.useState<SaleRecord[]>([]);
+
+  // Voice recording state
+  const [isRecording, setIsRecording] = React.useState(false);
+  const [recordingSeconds, setRecordingSeconds] = React.useState(0);
+  const [micDenied, setMicDenied] = React.useState(false);
+  const [isProcessingVoice, setIsProcessingVoice] = React.useState(false);
+  const [voiceResult, setVoiceResult] = React.useState<VoiceProcessResponse | null>(null);
+  const [voiceDraftItems, setVoiceDraftItems] = React.useState<EditableVoiceCandidate[]>([]);
+  const [voiceError, setVoiceError] = React.useState<string | null>(null);
+  const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
+  const audioChunksRef = React.useRef<Blob[]>([]);
+  const timerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  // Cart & Checkout state
+  const [cart, setCart] = React.useState<SaleRecord | null>(null);
+  const [validation, setValidation] = React.useState<CartValidationResponse | null>(null);
+  const [isCartBusy, setIsCartBusy] = React.useState(false);
+  const [confirmCheckoutOpen, setConfirmCheckoutOpen] = React.useState(false);
+
+  // Dynamic QRIS Payment state
+  const [activeSale, setActiveSale] = React.useState<SaleRecord | null>(null);
+  const [payment, setPayment] = React.useState<PaymentRecord | null>(null);
+  const [renderedQrDataUrl, setRenderedQrDataUrl] = React.useState<string | null>(null);
+  const [isPaymentBusy, setIsPaymentBusy] = React.useState(false);
+  const [cancelPaymentOpen, setCancelPaymentOpen] = React.useState(false);
+  const [receiptModal, setReceiptModal] = React.useState<PosReceiptResponse | null>(null);
+
+  const loadPosContext = React.useCallback(async () => {
+    const [prodRes, paySum, salesRes] = await Promise.all([
+      productService.listProducts({ status: "active", limit: 200, offset: 0 }).catch(() => ({
+        items: [],
+        total: 0,
+        offset: 0,
+        limit: 200,
+      })),
+      dashboardService.getPaymentSummary({ period: "today" }).catch(() => null),
+      posService.listSales({ limit: 8, offset: 0 }).catch(() => ({
+        items: [],
+        total: 0,
+        offset: 0,
+        limit: 8,
+      })),
+    ]);
+    setProducts(prodRes.items);
+    setPaymentSummary(paySum);
+    setRecentSales(salesRes.items);
+  }, []);
+
+  React.useEffect(() => {
+    void loadPosContext();
+  }, [loadPosContext]);
+
+  React.useEffect(() => {
+    const qrString = payment?.active_attempt?.qr_string;
+    if (!qrString) {
+      setRenderedQrDataUrl(null);
+      return;
+    }
+    let active = true;
+    void QRCode.toDataURL(qrString, { width: 260, margin: 2 }).then(
+      (url) => {
+        if (active) setRenderedQrDataUrl(url);
+      },
+      () => {
+        if (active) setRenderedQrDataUrl(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [payment?.active_attempt?.qr_string]);
+
+  const stopRecordingTracks = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    const mr = mediaRecorderRef.current;
+    if (mr && mr.stream) {
+      for (const track of mr.stream.getTracks()) track.stop();
+    }
+  };
+
+  React.useEffect(() => () => stopRecordingTracks(), []);
+
+  const submitAudioToVoiceAI = async (blob: Blob, filename: string) => {
+    setIsProcessingVoice(true);
+    setVoiceError(null);
+    try {
+      const res = await voiceService.processAudio(blob, filename, "id");
+      setVoiceResult(res);
+      setVoiceDraftItems(
+        res.evaluation.items.map((item) => ({
+          original: item,
+          selectedProductId:
+            item.matched_product_id ?? item.candidates[0]?.product_id ?? "",
+          quantity: item.quantity ? String(item.quantity) : "1",
+          include: item.match_status === "MATCHED" && item.ready_for_cart_draft,
+        })),
+      );
+      if (res.intent === "UNKNOWN" || res.evaluation.items.length === 0) {
+        setVoiceError(
+          "Perintah suara tidak berisi item pesanan yang dikenali. Ulangi pengucapan atau pilih produk manual.",
+        );
+      }
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      setVoiceError(
+        apiErr?.userMessage ??
+          "Layanan Voice AI tidak dapat memproses audio saat ini. Gunakan input manual di bawah.",
+      );
+    } finally {
+      setIsProcessingVoice(false);
+    }
+  };
+
+  const handleStartRecording = async () => {
+    setMicDenied(false);
+    setVoiceError(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVoiceError(
+        "Browser ini belum mendukung perekaman mikrofon langsung. Unggah file audio atau pilih produk secara manual.",
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredMime = MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : MediaRecorder.isTypeSupported("audio/ogg")
+          ? "audio/ogg"
+          : "";
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
+
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const mime = recorder.mimeType || "audio/webm";
+        const ext = mime.includes("ogg") ? "ogg" : mime.includes("mp4") ? "m4a" : "webm";
+        const audioBlob = new Blob(audioChunksRef.current, { type: mime });
+        stopRecordingTracks();
+        if (audioBlob.size > 0) {
+          void submitAudioToVoiceAI(audioBlob, `kasir-${Date.now()}.${ext}`);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecordingSeconds(0);
+      setIsRecording(true);
+      timerRef.current = setInterval(() => {
+        setRecordingSeconds((s) => s + 1);
+      }, 1000);
+    } catch {
+      setMicDenied(true);
+    }
+  };
+
+  const handleStopRecording = () => {
+    setIsRecording(false);
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+  const handleUploadAudioFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      void submitAudioToVoiceAI(file, file.name);
+      e.target.value = "";
+    }
+  };
+
+  const handleApplyVoiceToCart = async () => {
+    const chosen = voiceDraftItems.filter(
+      (d) => d.include && d.selectedProductId && Number(d.quantity) >= 1,
+    );
+    if (chosen.length === 0) {
+      pushToast({
+        tone: "warning",
+        title: "Belum ada item siap masuk keranjang",
+        message: "Pilih produk dan centang minimal satu item hasil suara yang telah diperiksa.",
+      });
+      return;
+    }
+
+    setIsCartBusy(true);
+    setValidation(null);
+    try {
+      if (!cart) {
+        const created = await posService.createCartFromVoice({
+          voice_status: voiceResult?.status,
+          intent: voiceResult?.intent,
+          transcript: voiceResult?.transcript,
+          allow_partial_valid: true,
+          items: chosen.map((c) => ({
+            product_mention: c.original.product_mention,
+            match_status: "MATCHED",
+            matched_product_id: c.selectedProductId,
+            resolved_product_id: c.selectedProductId,
+            quantity: Number.parseInt(c.quantity, 10),
+            quantity_status: "valid",
+            ready_for_cart_draft: true,
+          })),
+        });
+        setCart(created);
+      } else {
+        let updated = cart;
+        for (const c of chosen) {
+          updated = await posService.addCartItem(
+            updated.id,
+            c.selectedProductId,
+            Number.parseInt(c.quantity, 10),
+            "voice",
+          );
+        }
+        setCart(updated);
+      }
+      setVoiceResult(null);
+      setVoiceDraftItems([]);
+      pushToast({
+        tone: "success",
+        title: "Item suara masuk keranjang",
+        message: "Harga diambil otomatis dari katalog resmi toko.",
+      });
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Gagal memasukkan item ke keranjang",
+        message: apiErr?.userMessage ?? "Periksa kembali item yang dipilih.",
+      });
+    } finally {
+      setIsCartBusy(false);
+    }
+  };
+
+  const handleAddManualProduct = async (product: ProductItem) => {
+    setIsCartBusy(true);
+    setValidation(null);
+    try {
+      if (!cart) {
+        const created = await posService.createCart([{ product_id: product.id, quantity: 1 }]);
+        setCart(created);
+      } else {
+        const updated = await posService.addCartItem(cart.id, product.id, 1, "manual");
+        setCart(updated);
+      }
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Gagal menambah produk",
+        message: apiErr?.userMessage ?? "Coba kembali.",
+      });
+    } finally {
+      setIsCartBusy(false);
+    }
+  };
+
+  const handleUpdateQty = async (itemId: string, nextQty: number) => {
+    if (!cart) return;
+    setIsCartBusy(true);
+    setValidation(null);
+    try {
+      const updated =
+        nextQty <= 0
+          ? await posService.removeCartItem(cart.id, itemId)
+          : await posService.updateCartItem(cart.id, itemId, nextQty);
+      setCart(updated);
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Gagal mengubah jumlah",
+        message: apiErr?.userMessage ?? "Coba lagi.",
+      });
+    } finally {
+      setIsCartBusy(false);
+    }
+  };
+
+  const handleValidateBeforeCheckout = async () => {
+    if (!cart || cart.items.length === 0) return;
+    setIsCartBusy(true);
+    try {
+      const res = await posService.prepareCheckout(cart.id);
+      setValidation(res);
+      setCart(res.sale);
+      if (res.is_ready_for_confirmation) {
+        setConfirmCheckoutOpen(true);
+      } else {
+        pushToast({
+          tone: "warning",
+          title: "Perlu penyesuaian keranjang",
+          message: "Stok batch FEFO atau harga perlu diperiksa sebelum konfirmasi.",
+        });
+      }
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Validasi stok gagal",
+        message: apiErr?.userMessage ?? "Coba kembali.",
+      });
+    } finally {
+      setIsCartBusy(false);
+    }
+  };
+
+  const handleConfirmCheckoutAndGenerateQRIS = async () => {
+    if (!cart) return;
+    setIsCartBusy(true);
+    try {
+      const confirmedSale = await posService.confirmCheckout(cart.id, {
+        idempotency_key: `checkout-${cart.id}`,
+        expected_grand_total: cart.grand_total,
+        accept_price_changes: true,
+      });
+      setConfirmCheckoutOpen(false);
+      setCart(null);
+      setValidation(null);
+      setActiveSale(confirmedSale);
+
+      // Immediately request Midtrans Dynamic QRIS from backend
+      setIsPaymentBusy(true);
+      try {
+        const pay = await paymentService.createQRISPayment(
+          confirmedSale.id,
+          `qris-${confirmedSale.id}`,
+        );
+        setPayment(pay);
+        pushToast({
+          tone: "info",
+          title: "QRIS Dinamis siap dipindai",
+          message: "Menunggu konfirmasi pembayaran terverifikasi dari payment gateway.",
+        });
+      } catch (payErr) {
+        const apiErr = payErr instanceof ApiClientError ? payErr : null;
+        pushToast({
+          tone: "warning",
+          title: apiErr?.userTitle ?? "Order tercatat, QRIS belum terbuat",
+          message:
+            apiErr?.userMessage ??
+            "Coba klik Buat QRIS Ulang pada panel pembayaran tanpa membuat order baru.",
+        });
+      } finally {
+        setIsPaymentBusy(false);
+      }
+      await loadPosContext();
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Konfirmasi transaksi gagal",
+        message: apiErr?.userMessage ?? "Periksa ketersediaan stok FEFO.",
+      });
+      setConfirmCheckoutOpen(false);
+    } finally {
+      setIsCartBusy(false);
+    }
+  };
+
+  const handleRetryGenerateQRIS = async () => {
+    if (!activeSale) return;
+    setIsPaymentBusy(true);
+    try {
+      const pay = await paymentService.createQRISPayment(
+        activeSale.id,
+        `qris-${activeSale.id}-${Date.now()}`,
+      );
+      setPayment(pay);
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Gagal membuat QRIS",
+        message: apiErr?.userMessage ?? "Payment gateway belum merespons.",
+      });
+    } finally {
+      setIsPaymentBusy(false);
+    }
+  };
+
+  const handleCheckPaymentStatus = async (reconcile = false) => {
+    if (!payment) return;
+    setIsPaymentBusy(true);
+    try {
+      const updated = reconcile
+        ? await paymentService.reconcilePayment(payment.id)
+        : await paymentService.checkPaymentStatus(payment.id);
+      setPayment(updated);
+      if (updated.status === "paid") {
+        pushToast({
+          tone: "success",
+          title: "Pembayaran terverifikasi Lunas",
+          message: "Stok FEFO telah dipotong satu kali dan bukti transaksi resmi siap dilihat.",
+        });
+      }
+      await loadPosContext();
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "warning",
+        title: apiErr?.userTitle ?? "Status pembayaran belum berubah",
+        message: apiErr?.userMessage ?? "Periksa kembali beberapa saat lagi.",
+      });
+    } finally {
+      setIsPaymentBusy(false);
+    }
+  };
+
+  const handleCancelPayment = async () => {
+    if (!payment) return;
+    setIsPaymentBusy(true);
+    try {
+      const cancelled = await paymentService.cancelPayment(
+        payment.id,
+        "Dibatalkan oleh kasir sebelum pembayaran selesai",
+      );
+      setPayment(cancelled);
+      setCancelPaymentOpen(false);
+      pushToast({ tone: "info", title: "Pembayaran dibatalkan" });
+      await loadPosContext();
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Gagal membatalkan pembayaran",
+        message: apiErr?.userMessage ?? "Pembayaran mungkin sudah diproses.",
+      });
+    } finally {
+      setIsPaymentBusy(false);
+    }
+  };
+
+  const handleOpenReceipt = async (saleId: string, isPaid: boolean) => {
+    try {
+      const rec = isPaid
+        ? await posService.getFinalReceipt(saleId)
+        : await posService.getReceiptPreview(saleId);
+      setReceiptModal(rec);
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Gagal memuat struk",
+        message: apiErr?.userMessage ?? "Coba kembali.",
+      });
+    }
+  };
+
+  const handleResumePendingSale = async (sale: SaleRecord) => {
+    setActiveSale(sale);
+    setPayment(null);
+    setIsPaymentBusy(true);
+    try {
+      const existingPayment = await paymentService.getPaymentBySale(sale.id);
+      setPayment(existingPayment);
+    } catch {
+      setPayment(null);
+    } finally {
+      setIsPaymentBusy(false);
+    }
+  };
+
+  const filteredProducts = React.useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.aliases.some((a) => a.alias.toLowerCase().includes(q)),
+    );
+  }, [products, productSearch]);
+
+  const formatDuration = (sec: number) =>
+    `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Point of Sale (Kasir Suara & QRIS)"
+        description="Ucapkan pesanan pelanggan atau pilih produk dari katalog, konfirmasi keranjang, lalu terima pembayaran Dynamic QRIS terverifikasi backend."
+        breadcrumbs={[{ label: "Kulakan" }, { label: "Point of Sale" }]}
+      />
+
+      {paymentSummary ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Card variant="tonal-blue" padding="sm">
+            <p className="text-xs font-medium text-on-primary-container">Transaksi Lunas Hari Ini</p>
+            <p className="mt-1 text-xl font-bold tabular-nums">
+              {formatNumber(paymentSummary.payments.paid_count)} transaksi
+            </p>
+            <p className="text-xs text-text-secondary">
+              Diterima: <CurrencyDisplay amount={paymentSummary.payments.total_payments_received} />
+            </p>
+          </Card>
+          <Card variant="tonal-yellow" padding="sm">
+            <p className="text-xs font-medium text-on-secondary-container">Menunggu Pembayaran QRIS</p>
+            <p className="mt-1 text-xl font-bold tabular-nums">
+              {formatNumber(paymentSummary.payments.pending_count)} order
+            </p>
+            <p className="text-xs text-text-secondary">Belum memotong stok sebelum lunas</p>
+          </Card>
+          <Card padding="sm">
+            <p className="text-xs font-medium text-text-muted">Perlu Rekonsiliasi / Gagal</p>
+            <p className="mt-1 text-xl font-bold tabular-nums">
+              {formatNumber(
+                paymentSummary.payments.reconciliation_required_count +
+                  paymentSummary.payments.failed_count +
+                  paymentSummary.payments.expired_count,
+              )}
+            </p>
+            <p className="text-xs text-text-secondary">Status langsung dari payment gateway</p>
+          </Card>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left: Voice AI Input + Manual Catalog */}
+        <div className="flex flex-col gap-5 lg:col-span-7">
+          <Card variant="hero" padding="lg">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+                  <Mic className="h-3.5 w-3.5" />
+                  Kasir Suara Bahasa Indonesia
+                </span>
+                <h2 className="mt-2.5 text-lg font-bold text-primary-foreground">
+                  Rekam Pesanan Pelanggan
+                </h2>
+                <p className="mt-0.5 text-xs text-primary-foreground/80">
+                  Contoh: &ldquo;Dua kotak bakpia kacang hijau sama satu keripik tempe&rdquo;
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {isRecording ? (
+                  <Button
+                    variant="danger"
+                    size="lg"
+                    onClick={handleStopRecording}
+                    leftIcon={<Square className="h-4 w-4" />}
+                  >
+                    Hentikan ({formatDuration(recordingSeconds)})
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    isLoading={isProcessingVoice}
+                    loadingText="Memproses suara..."
+                    onClick={() => void handleStartRecording()}
+                    leftIcon={<Mic className="h-5 w-5" />}
+                  >
+                    Mulai Rekam
+                  </Button>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={handleUploadAudioFile}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isProcessingVoice || isRecording}
+                  onClick={() => fileInputRef.current?.click()}
+                  leftIcon={<Upload className="h-4 w-4" />}
+                  className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                >
+                  Unggah Audio
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          {micDenied ? (
+            <ScenarioAlert scenario="microphone_denied" onDismiss={() => setMicDenied(false)} />
+          ) : null}
+          {voiceError ? (
+            <Alert tone="warning" title="Perlu Pemeriksaan Suara" message={voiceError} />
+          ) : null}
+
+          {/* Voice Extraction & Ambiguity Confirmation Panel (FR-007) */}
+          {voiceResult ? (
+            <Card variant="tonal-yellow">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle>Hasil Transkripsi &amp; Konfirmasi Item</CardTitle>
+                  <Badge tone="warning">Wajib Konfirmasi Kasir</Badge>
+                </div>
+                <CardDescription>
+                  Transkripsi: <strong className="text-text-primary">&ldquo;{voiceResult.transcript}&rdquo;</strong>
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col gap-3">
+                  {voiceDraftItems.map((entry, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-2xl border border-border bg-surface p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={entry.include}
+                            onChange={(e) =>
+                              setVoiceDraftItems((prev) =>
+                                prev.map((r, i) =>
+                                  i === idx ? { ...r, include: e.target.checked } : r,
+                                ),
+                              )
+                            }
+                            aria-label={`Pilih ${entry.original.product_mention}`}
+                            className="h-4 w-4 accent-primary"
+                          />
+                          <span className="text-sm font-semibold">
+                            &ldquo;{entry.original.product_mention}&rdquo;
+                          </span>
+                        </div>
+                        <StatusBadge
+                          tone={
+                            entry.original.match_status === "MATCHED"
+                              ? "success"
+                              : entry.original.match_status === "AMBIGUOUS"
+                                ? "warning"
+                                : "danger"
+                          }
+                          label={
+                            entry.original.match_status === "MATCHED"
+                              ? "Cocok"
+                              : entry.original.match_status === "AMBIGUOUS"
+                                ? "Ambigu — Pilih Produk"
+                                : "Tidak Dikenali"
+                          }
+                        />
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+                        <div className="sm:col-span-8">
+                          <Select
+                            aria-label="Produk katalog"
+                            value={entry.selectedProductId}
+                            onChange={(e) =>
+                              setVoiceDraftItems((prev) =>
+                                prev.map((r, i) =>
+                                  i === idx
+                                    ? {
+                                        ...r,
+                                        selectedProductId: e.target.value,
+                                        include: Boolean(e.target.value),
+                                      }
+                                    : r,
+                                ),
+                              )
+                            }
+                            placeholder="Pilih produk resmi dari katalog..."
+                            options={(entry.original.candidates.length > 0
+                              ? entry.original.candidates.map((c) => ({
+                                  value: c.product_id,
+                                  label: `${c.product_name} (kandidat)`,
+                                }))
+                              : []
+                            ).concat(
+                              products
+                                .filter(
+                                  (p) =>
+                                    !entry.original.candidates.some((c) => c.product_id === p.id),
+                                )
+                                .map((p) => ({
+                                  value: p.id,
+                                  label: `${p.name} — Rp ${Number(p.sale_price).toLocaleString("id-ID")}`,
+                                })),
+                            )}
+                          />
+                        </div>
+                        <div className="sm:col-span-4">
+                          <Input
+                            aria-label="Kuantitas"
+                            type="number"
+                            min="1"
+                            value={entry.quantity}
+                            onChange={(e) =>
+                              setVoiceDraftItems((prev) =>
+                                prev.map((r, i) =>
+                                  i === idx ? { ...r, quantity: e.target.value } : r,
+                                ),
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setVoiceResult(null);
+                      setVoiceDraftItems([]);
+                    }}
+                  >
+                    Tutup
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    isLoading={isCartBusy}
+                    onClick={() => void handleApplyVoiceToCart()}
+                  >
+                    Masukkan ke Keranjang
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {/* Manual Product Catalog Fallback */}
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <CardTitle>Katalog Produk Aktif (Input Manual)</CardTitle>
+                  <CardDescription>
+                    Harga selalu mengikuti katalog resmi backend.
+                  </CardDescription>
+                </div>
+                <SearchInput
+                  value={productSearch}
+                  onChange={setProductSearch}
+                  placeholder="Cari produk / alias..."
+                  className="w-full sm:w-60"
+                />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {filteredProducts.length === 0 ? (
+                <EmptyState
+                  title="Produk tidak ditemukan"
+                  description="Coba kata kunci lain atau pastikan produk berstatus Aktif."
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {filteredProducts.slice(0, 12).map((prod) => (
+                    <div
+                      key={prod.id}
+                      className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-surface-subtle/60 p-3.5 transition-colors hover:border-primary-border hover:bg-primary-soft/35"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-text-primary">
+                          {prod.name}
+                        </p>
+                        <p className="text-xs text-text-secondary">
+                          <CurrencyDisplay amount={prod.sale_price} /> / {prod.unit}
+                        </p>
+                      </div>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={isCartBusy}
+                        onClick={() => void handleAddManualProduct(prod)}
+                        leftIcon={<Plus className="h-3.5 w-3.5" />}
+                      >
+                        Tambah
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right: Active Cart + Dynamic QRIS Payment Panel */}
+        <div className="flex flex-col gap-5 lg:col-span-5">
+          {/* Active Dynamic QRIS Payment Panel (FR-010..FR-012) */}
+          {activeSale ? (
+            <Card variant="surface" padding="lg" className="border-primary-border">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <QrCode className="h-5 w-5 text-primary" />
+                  <h2 className="text-base font-bold">Pembayaran Dynamic QRIS</h2>
+                </div>
+                {payment ? (
+                  <PaymentStatusBadge status={payment.status} />
+                ) : (
+                  <Badge tone="warning">Belum Ada QRIS</Badge>
+                )}
+              </div>
+
+              <p className="mt-1 font-mono text-xs text-text-muted">
+                No. Transaksi: {activeSale.transaction_number ?? activeSale.id}
+              </p>
+
+              <div className="mt-4 rounded-2xl bg-primary-soft p-4 text-center">
+                <p className="text-xs font-medium text-on-primary-container">Total Tagihan</p>
+                <p className="mt-1 text-2xl font-bold text-primary">
+                  <CurrencyDisplay amount={payment?.amount ?? activeSale.grand_total} />
+                </p>
+              </div>
+
+              {payment?.status === "paid" ? (
+                <div className="mt-4">
+                  <SuccessState
+                    title="Pembayaran Terverifikasi Lunas"
+                    description={`Terkonfirmasi pada ${formatDateTimeID(payment.paid_at)}. Stok FEFO telah dikurangi satu kali.`}
+                    action={
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => void handleOpenReceipt(activeSale.id, true)}
+                          leftIcon={<Receipt className="h-4 w-4" />}
+                        >
+                          Lihat Struk Resmi
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setActiveSale(null);
+                            setPayment(null);
+                          }}
+                        >
+                          Transaksi Baru
+                        </Button>
+                      </div>
+                    }
+                  />
+                </div>
+              ) : payment ? (
+                <div className="mt-4 flex flex-col items-center gap-3">
+                  {payment.status === "pending" ? (
+                    <>
+                      {renderedQrDataUrl || payment.active_attempt?.qr_code_url ? (
+                        <div className="rounded-3xl border border-border bg-white p-4 shadow-xs">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={renderedQrDataUrl ?? payment.active_attempt?.qr_code_url ?? ""}
+                            alt="Kode QRIS Dinamis Midtrans"
+                            className="h-52 w-52 object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <Alert
+                          tone="info"
+                          message="QRIS telah dibuat di backend. Gunakan tombol Periksa Status setelah pelanggan menyelesaikan pembayaran."
+                        />
+                      )}
+                      {payment.active_attempt?.qris_expires_at ? (
+                        <p className="text-xs text-text-secondary">
+                          Berlaku sampai:{" "}
+                          <strong className="tabular-nums">
+                            {formatDateTimeID(payment.active_attempt.qris_expires_at)}
+                          </strong>
+                        </p>
+                      ) : null}
+                      <ScenarioAlert scenario="payment_unconfirmed" className="w-full" />
+                    </>
+                  ) : (
+                    <Alert
+                      tone="danger"
+                      title={`Pembayaran berstatus: ${payment.status}`}
+                      message="Order belum lunas dan stok tidak dipotong. Anda dapat membuat ulang QRIS untuk order ini atau membatalkan."
+                    />
+                  )}
+
+                  <div className="flex w-full flex-wrap justify-center gap-2 pt-2">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      isLoading={isPaymentBusy}
+                      onClick={() => void handleCheckPaymentStatus(false)}
+                      leftIcon={<RefreshCw className="h-4 w-4" />}
+                    >
+                      Periksa Status
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isLoading={isPaymentBusy}
+                      onClick={() => void handleCheckPaymentStatus(true)}
+                    >
+                      Rekonsiliasi
+                    </Button>
+                    {payment.status === "expired" || payment.status === "failed" ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        isLoading={isPaymentBusy}
+                        onClick={() => void handleRetryGenerateQRIS()}
+                      >
+                        Buat QRIS Ulang
+                      </Button>
+                    ) : null}
+                    {payment.status === "pending" ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setCancelPaymentOpen(true)}
+                        className="text-danger hover:bg-danger-soft"
+                        leftIcon={<XCircle className="h-4 w-4" />}
+                      >
+                        Batalkan
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-col gap-3">
+                  <ScenarioAlert scenario="payment_gateway_unavailable" />
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    isLoading={isPaymentBusy}
+                    onClick={() => void handleRetryGenerateQRIS()}
+                    leftIcon={<CreditCard className="h-4 w-4" />}
+                  >
+                    Buat QRIS Dinamis
+                  </Button>
+                </div>
+              )}
+            </Card>
+          ) : null}
+
+          {/* Active Cart Card */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShoppingCart className="h-5 w-5 text-primary" />
+                  <CardTitle>Keranjang Belanja</CardTitle>
+                </div>
+                {cart ? (
+                  <Badge tone="info">{cart.items.length} item</Badge>
+                ) : null}
+              </div>
+              <CardDescription>
+                Periksa kuantitas &amp; harga katalog sebelum konfirmasi checkout.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {!cart || cart.items.length === 0 ? (
+                <EmptyState
+                  icon={<ShoppingCart className="h-6 w-6" />}
+                  title="Keranjang masih kosong"
+                  description="Rekam perintah suara atau pilih produk dari katalog di sebelah kiri."
+                />
+              ) : (
+                <>
+                  {validation && !validation.stock_validation.is_valid ? (
+                    <ScenarioAlert scenario="insufficient_stock" className="mb-3" />
+                  ) : null}
+                  {validation && validation.issues.length > 0 ? (
+                    <Alert
+                      tone="warning"
+                      message={validation.issues.map((i) => i.message).join(" • ")}
+                      className="mb-3"
+                    />
+                  ) : null}
+
+                  <ul className="divide-y divide-border">
+                    {cart.items.map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-2 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {item.product_name_snapshot}
+                          </p>
+                          <p className="text-xs text-text-secondary">
+                            <CurrencyDisplay amount={item.unit_price_snapshot} /> &times;{" "}
+                            {item.quantity} = <CurrencyDisplay amount={item.subtotal} />
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={isCartBusy}
+                            aria-label={`Kurangi ${item.product_name_snapshot}`}
+                            onClick={() => void handleUpdateQty(item.id, item.quantity - 1)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface hover:bg-surface-subtle cursor-pointer"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-7 text-center text-sm font-semibold tabular-nums">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isCartBusy}
+                            aria-label={`Tambah ${item.product_name_snapshot}`}
+                            onClick={() => void handleUpdateQty(item.id, item.quantity + 1)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface hover:bg-surface-subtle cursor-pointer"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isCartBusy}
+                            aria-label={`Hapus ${item.product_name_snapshot}`}
+                            onClick={() => void handleUpdateQty(item.id, 0)}
+                            className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-danger hover:bg-danger-soft cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-4 flex items-center justify-between rounded-2xl bg-surface-subtle px-4 py-3">
+                    <span className="text-sm font-semibold text-text-secondary">Total Belanja</span>
+                    <span className="text-xl font-bold text-primary">
+                      <CurrencyDisplay amount={cart.grand_total} />
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex flex-col gap-2">
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      isLoading={isCartBusy}
+                      onClick={() => void handleValidateBeforeCheckout()}
+                      leftIcon={<CheckCircle2 className="h-5 w-5" />}
+                    >
+                      Validasi FEFO &amp; Konfirmasi Checkout
+                    </Button>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Recent Sales (Resume Pending QRIS / View Receipt) */}
+          {recentSales.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Transaksi Terakhir</CardTitle>
+                <CardDescription>Lanjutkan cek pembayaran QRIS atau cetak struk.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="divide-y divide-border">
+                  {recentSales.slice(0, 5).map((sale) => (
+                    <li
+                      key={sale.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-mono font-semibold text-text-primary">
+                          {sale.transaction_number ?? sale.id.slice(0, 8)}
+                        </p>
+                        <p className="text-text-muted">
+                          <CurrencyDisplay amount={sale.grand_total} /> &middot;{" "}
+                          {formatDateTimeID(sale.transaction_date)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge
+                          tone={
+                            sale.status === "paid"
+                              ? "success"
+                              : sale.status === "awaiting_payment"
+                                ? "info"
+                                : "neutral"
+                          }
+                          label={sale.status}
+                        />
+                        {sale.status === "awaiting_payment" ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleResumePendingSale(sale)}
+                          >
+                            Buka QRIS
+                          </Button>
+                        ) : sale.status === "paid" ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handleOpenReceipt(sale.id, true)}
+                          >
+                            Struk
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Checkout Confirmation Dialog */}
+      <ConfirmationDialog
+        open={confirmCheckoutOpen}
+        onClose={() => setConfirmCheckoutOpen(false)}
+        onConfirm={handleConfirmCheckoutAndGenerateQRIS}
+        title="Konfirmasi Transaksi & Buat QRIS?"
+        description={`Konfirmasi pesanan senilai Rp ${Number(cart?.grand_total ?? 0).toLocaleString("id-ID")} (${cart?.items.length ?? 0} jenis item)? Stok hanya akan dipotong setelah pembayaran QRIS terverifikasi lunas oleh backend.`}
+        confirmLabel="Ya, Konfirmasi & Buat QRIS"
+        isLoading={isCartBusy}
+      />
+
+      <ConfirmationDialog
+        open={cancelPaymentOpen}
+        onClose={() => setCancelPaymentOpen(false)}
+        onConfirm={handleCancelPayment}
+        title="Batalkan Pembayaran QRIS?"
+        description="QRIS aktif akan dibatalkan dan reservasi stok akan dilepaskan."
+        confirmLabel="Ya, Batalkan"
+        tone="danger"
+        isLoading={isPaymentBusy}
+      />
+
+      {/* Digital Receipt Modal */}
+      <Modal
+        open={Boolean(receiptModal)}
+        onClose={() => setReceiptModal(null)}
+        title="Bukti Transaksi Digital"
+        description={receiptModal?.store.store_name}
+        size="sm"
+        footer={
+          <Button variant="primary" onClick={() => setReceiptModal(null)}>
+            Tutup
+          </Button>
+        }
+      >
+        {receiptModal ? (
+          <div className="flex flex-col gap-3 text-sm">
+            <div className="rounded-2xl bg-surface-subtle p-3 text-xs">
+              <p className="font-mono font-bold text-text-primary">
+                {receiptModal.transaction_number}
+              </p>
+              <p className="text-text-secondary">Kasir: {receiptModal.cashier.cashier_name}</p>
+              <p className="text-text-secondary">
+                Waktu: {formatDateTimeID(receiptModal.paid_at ?? receiptModal.transaction_date)}
+              </p>
+              <Badge
+                tone={receiptModal.is_final_payment_proof ? "success" : "warning"}
+                className="mt-1.5"
+              >
+                {receiptModal.is_final_payment_proof ? "Bukti Lunas Resmi" : "Pratinjau Belum Lunas"}
+              </Badge>
+            </div>
+            <ul className="divide-y divide-border">
+              {receiptModal.items.map((line) => (
+                <li key={line.line_number} className="flex justify-between py-2">
+                  <div>
+                    <p className="font-medium">{line.product_name}</p>
+                    <p className="text-xs text-text-muted">
+                      {line.quantity} {line.unit} &times; <CurrencyDisplay amount={line.unit_price} />
+                    </p>
+                  </div>
+                  <CurrencyDisplay amount={line.subtotal} />
+                </li>
+              ))}
+            </ul>
+            <div className="flex justify-between border-t border-border pt-3 text-base font-bold">
+              <span>Total</span>
+              <CurrencyDisplay amount={receiptModal.grand_total} />
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+    </div>
+  );
+}

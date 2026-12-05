@@ -1,0 +1,145 @@
+import * as React from "react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Circle,
+  Info,
+} from "lucide-react";
+import { cn } from "@/lib/utils/cn";
+import { getInitials } from "@/lib/utils/format";
+import type { SemanticTone } from "@/styles/tokens";
+
+const TONE_CLASSES: Record<SemanticTone, string> = {
+  success: "bg-success-soft text-success border-success-border",
+  warning: "bg-warning-soft text-warning border-warning-border",
+  danger: "bg-danger-soft text-danger border-danger-border",
+  info: "bg-info-soft text-info border-info-border",
+  neutral: "bg-neutral-soft text-neutral border-neutral-border",
+};
+
+const TONE_ICON_MAP: Record<SemanticTone, React.ComponentType<{ className?: string }>> = {
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  danger: AlertCircle,
+  info: Info,
+  neutral: Circle,
+};
+
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+  tone?: SemanticTone;
+  size?: "sm" | "md";
+}
+
+export function Badge({
+  tone = "neutral",
+  size = "sm",
+  className,
+  children,
+  ...props
+}: BadgeProps) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap",
+        size === "sm" ? "px-2.5 py-0.5 text-xs" : "px-3 py-1 text-sm",
+        TONE_CLASSES[tone],
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </span>
+  );
+}
+
+export interface StatusBadgeProps extends Omit<BadgeProps, "children"> {
+  label: string;
+  showIcon?: boolean;
+}
+
+export function StatusBadge({
+  tone = "neutral",
+  label,
+  showIcon = true,
+  size = "sm",
+  className,
+  ...props
+}: StatusBadgeProps) {
+  const Icon = TONE_ICON_MAP[tone];
+  return (
+    <Badge tone={tone} size={size} className={className} {...props}>
+      {showIcon ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+      <span>{label}</span>
+    </Badge>
+  );
+}
+
+export interface AvatarProps {
+  name: string;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}
+
+const AVATAR_SIZES = {
+  sm: "h-8 w-8 text-xs",
+  md: "h-9 w-9 text-sm",
+  lg: "h-11 w-11 text-base",
+};
+
+export function Avatar({ name, size = "md", className }: AvatarProps) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary font-semibold border border-primary-border select-none",
+        AVATAR_SIZES[size],
+        className,
+      )}
+    >
+      {getInitials(name)}
+    </span>
+  );
+}
+
+export interface TooltipProps {
+  content: string;
+  children: React.ReactNode;
+  className?: string;
+}
+
+export function Tooltip({ content, children, className }: TooltipProps) {
+  const tooltipId = React.useId();
+  return (
+    <span className={cn("group relative inline-flex items-center", className)}>
+      <span aria-describedby={tooltipId} className="inline-flex items-center">
+        {children}
+      </span>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className="pointer-events-none invisible absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-text-primary px-2.5 py-1 text-xs font-medium text-text-inverse opacity-0 shadow-md transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+      >
+        {content}
+      </span>
+    </span>
+  );
+}
+
+export interface DividerProps {
+  label?: string;
+  className?: string;
+}
+
+export function Divider({ label, className }: DividerProps) {
+  if (!label) {
+    return <hr className={cn("border-0 border-t border-border", className)} />;
+  }
+  return (
+    <div className={cn("flex items-center gap-3", className)} role="separator">
+      <span className="h-px flex-1 bg-border" />
+      <span className="text-xs font-medium text-text-muted">{label}</span>
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  );
+}

@@ -1,0 +1,42 @@
+# Environment files (keep .env.example templates tracked)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Node.js / Next.js (frontend)
+node_modules/
+.next/
+out/
+dist/
+build/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# Python / FastAPI (backend)
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Coverage & logs
+coverage/
+.coverage
+htmlcov/
+*.log
+logs/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

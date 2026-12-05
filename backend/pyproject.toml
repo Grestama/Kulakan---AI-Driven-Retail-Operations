@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kulakan-backend"
+version = "0.1.0"
+description = "Kulakan modular monolith backend API (FastAPI + Python)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.32.0,<1.0.0",
+    "pydantic>=2.9.0,<3.0.0",
+    "pydantic-settings>=2.6.0,<3.0.0",
+    "sqlalchemy>=2.0.36,<3.0.0",
+    "psycopg[binary]>=3.2.0,<4.0.0",
+    "alembic>=1.14.0,<2.0.0",
+    "argon2-cffi>=23.1.0,<26.0.0",
+    "pyjwt>=2.9.0,<3.0.0",
+    "email-validator>=2.2.0,<3.0.0",
+    "segno>=1.6.1,<2.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "python-multipart>=0.0.12,<1.0.0",
+    "Pillow>=10.4.0,<13.0.0",
+    "numpy>=1.26.0,<3.0.0",
+    "opencv-python-headless>=4.10.0,<5.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0,<9.0.0",
+    "ruff>=0.8.0,<1.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "unit: fast isolated unit tests",
+    "integration: tests requiring live external services such as Supabase PostgreSQL",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+exclude = [".venv", "migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM"]
+ignore = ["B008"]

@@ -1,0 +1,183 @@
+"""In-memory sliding-window rate limiter for authentication endpoints.
+
+Limitations:
+    This implementation stores timestamps in process memory protected by a threading
+    lock. It works cleanly for single-process development servers and deterministic
+    tests, but multi-worker or horizontally scaled production deployments require a
+    shared distributed backend (e.g., Redis) to enforce limits across all workers.
+"""
+
+import threading
+import time
+from collections import defaultdict, deque
+
+from fastapi import Depends, Request
+
+from app.core.config.settings import Settings
+from app.shared.dependencies.database import get_settings_dependency
+from app.shared.exceptions.base import RateLimitExceededError
+
+
+class InMemoryRateLimiter:
+    """Thread-safe sliding-window in-memory rate limiter."""
+
+    def __init__(self) -> None:
+        self._buckets: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def check_rate_limit(
+        self,
+        key: str,
+        *,
+        max_requests: int,
+        window_seconds: int = 60,
+        message: str = "Too many authentication requests. Please try again later.",
+    ) -> None:
+        """Record a hit for `key` and raise RateLimitExceededError if limit exceeded."""
+        now = time.monotonic()
+        cutoff = now - window_seconds
+        with self._lock:
+            bucket = self._buckets[key]
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= max_requests:
+                raise RateLimitExceededError(message)
+            bucket.append(now)
+
+    def reset(self) -> None:
+        """Clear all tracked rate-limit buckets (primarily for test isolation)."""
+        with self._lock:
+            self._buckets.clear()
+
+
+def extract_client_ip(request: Request) -> str:
+    """Extract client IP address safely without trusting arbitrary spoofed headers."""
+    if request.client is not None and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+def _get_rate_limiter(request: Request) -> InMemoryRateLimiter:
+    limiter = getattr(request.app.state, "rate_limiter", None)
+    if isinstance(limiter, InMemoryRateLimiter):
+        return limiter
+    limiter = InMemoryRateLimiter()
+    request.app.state.rate_limiter = limiter
+    return limiter
+
+
+def rate_limit_login(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply configured per-minute rate limiting to the login endpoint."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"auth:login:{client_ip}",
+        max_requests=settings.auth_login_rate_limit_per_minute,
+        window_seconds=60,
+    )
+
+
+def rate_limit_refresh(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply configured per-minute rate limiting to the token refresh endpoint."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"auth:refresh:{client_ip}",
+        max_requests=settings.auth_refresh_rate_limit_per_minute,
+        window_seconds=60,
+    )
+
+
+def rate_limit_voice(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply configured per-minute rate limiting to Voice AI audio processing endpoints."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"voice:process:{client_ip}",
+        max_requests=settings.voice_rate_limit_per_minute,
+        window_seconds=60,
+        message="Too many voice processing requests. Please try again later.",
+    )
+
+
+def rate_limit_payment_webhook(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply configured per-minute rate limiting to the public Midtrans webhook endpoint."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"payment:webhook:{client_ip}",
+        max_requests=settings.payment_webhook_rate_limit_per_minute,
+        window_seconds=60,
+        message="Too many payment webhook requests. Please try again later.",
+    )
+
+
+def rate_limit_ocr(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply configured per-minute rate limiting to Vision OCR upload & processing endpoints."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"ocr:process:{client_ip}",
+        max_requests=settings.ocr_rate_limit_per_minute,
+        window_seconds=60,
+        message="Too many OCR upload or processing requests. Please try again later.",
+    )
+
+
+def rate_limit_payment_api(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply configured per-minute rate limiting to authenticated payment initiation/status APIs."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"payment:api:{client_ip}",
+        max_requests=settings.payment_api_rate_limit_per_minute,
+        window_seconds=60,
+        message="Too many payment requests. Please try again later.",
+    )
+
+
+def rate_limit_notifications(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply configured per-minute rate limiting to operational alert evaluation endpoints."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"notifications:evaluate:{client_ip}",
+        max_requests=settings.notification_rate_limit_per_minute,
+        window_seconds=60,
+        message="Too many notification evaluation requests. Please try again later.",
+    )

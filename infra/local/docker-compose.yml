@@ -1,0 +1,70 @@
+# Kulakan Local Development Docker Compose (Optional — ONLY if Docker is installed)
+# IMPORTANT AI & COST CONTROL INVARIANTS:
+# - Default compose stack runs ONLY PostgreSQL (dev DB) + FastAPI Backend + Next.js Frontend.
+# - AI_INFERENCE_ENABLED=false by default: ZERO AI containers, ZERO Whisper/OCR/LLM services,
+#   and ZERO automatic model downloads are started by `docker compose up`.
+# - Never point this file at a staging or production database.
+
+name: kulakan-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kulakan_dev
+      POSTGRES_USER: kulakan_dev
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:-replace-with-local-dev-db-password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - kulakan_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kulakan_dev -d kulakan_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      DEBUG: "true"
+      LOG_LEVEL: INFO
+      CORS_ORIGINS: http://localhost:3000
+      CORS_ALLOW_CREDENTIALS: "true"
+      SECRET_KEY: ${LOCAL_SECRET_KEY:-dev-only-change-before-production}
+      DATABASE_URL: postgresql+psycopg://kulakan_dev:${LOCAL_POSTGRES_PASSWORD:-replace-with-local-dev-db-password}@postgres:5432/kulakan_dev
+      STORAGE_PROVIDER: local
+      MIDTRANS_PROVIDER: mock
+      MIDTRANS_ENVIRONMENT: sandbox
+      AI_INFERENCE_ENABLED: "false"
+      SPEECH_PROVIDER: mock
+      OCR_PROVIDER: mock
+      NLU_PROVIDER: rule_based
+      UVICORN_WORKERS: "1"
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_NAME: Kulakan
+        NEXT_PUBLIC_APP_ENV: development
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  kulakan_pgdata:

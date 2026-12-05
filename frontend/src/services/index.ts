@@ -1,0 +1,10 @@
+export { authService } from "@/services/auth.service";
+export { userService } from "@/services/user.service";
+export { dashboardService } from "@/services/dashboard.service";
+export { notificationService } from "@/services/notification.service";
+export { productService } from "@/services/product.service";
+export { inventoryService } from "@/services/inventory.service";
+export { supplierService, consignmentService } from "@/services/supplier.service";
+export { voiceService, posService, paymentService } from "@/services/pos.service";
+export { ocrService } from "@/services/ocr.service";
+export { financialService } from "@/services/financial.service";

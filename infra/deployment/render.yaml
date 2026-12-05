@@ -1,0 +1,98 @@
+# Kulakan Backend Hosting Blueprint (Render — Candidate Backend Platform)
+# Notes:
+# - Frontend (`frontend/`) remains deployed separately (e.g., Vercel) so UI and API stay decoupled.
+# - All secrets MUST be supplied via the hosting provider's encrypted secret manager (sync: false).
+# - AI_INFERENCE_ENABLED defaults to "false" — operator must opt in manually after configuring AI providers.
+# - Cron job runs ONLY non-AI operational expiry/stock/reconciliation alert checks.
+
+services:
+  - type: web
+    name: kulakan-backend-staging
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: starter
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: APP_NAME
+        value: Kulakan API
+      - key: APP_ENV
+        value: staging
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: UVICORN_WORKERS
+        value: "2"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORS_ALLOW_CREDENTIALS
+        value: "true"
+      - key: REFRESH_COOKIE_SECURE
+        value: "true"
+      - key: REFRESH_COOKIE_SAMESITE
+        value: lax
+      - key: CSRF_ENABLED
+        value: "true"
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_DIRECT_URL
+        sync: false
+      - key: DATABASE_DISABLE_PREPARED_STATEMENTS
+        value: "false"
+      - key: STORAGE_PROVIDER
+        value: s3
+      - key: STORAGE_ENDPOINT_URL
+        sync: false
+      - key: STORAGE_REGION
+        value: ap-southeast-1
+      - key: STORAGE_BUCKET_NAME
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: MIDTRANS_PROVIDER
+        value: midtrans
+      - key: MIDTRANS_ENVIRONMENT
+        value: sandbox
+      - key: MIDTRANS_MERCHANT_ID
+        sync: false
+      - key: MIDTRANS_SERVER_KEY
+        sync: false
+      - key: MIDTRANS_SIGNATURE_SECRET_KEY
+        sync: false
+      - key: MIDTRANS_NOTIFICATION_URL
+        sync: false
+      - key: AI_INFERENCE_ENABLED
+        value: "false"
+      - key: SPEECH_PROVIDER
+        value: whisper
+      - key: OCR_PROVIDER
+        value: paddleocr_http
+      - key: NLU_PROVIDER
+        value: rule_based
+
+  - type: cron
+    name: kulakan-operational-alerts-staging
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    schedule: "0 0 * * *" # 07:00 WIB daily (non-AI expiry/stock/reconciliation check)
+    dockerCommand: python -m scripts.run_alert_checks
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: DEBUG
+        value: "false"
+      - key: AI_INFERENCE_ENABLED
+        value: "false"
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false

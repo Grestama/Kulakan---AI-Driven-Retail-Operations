@@ -1,0 +1,509 @@
+"""Optimized SQL aggregation queries for Phase 12 Operational Dashboard (zero N+1)."""
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.db.models.financial import (
+    Expense,
+    FinancialReport,
+    SupplierSettlementStatement,
+)
+from app.db.models.inventory_batch import InventoryBatch
+from app.db.models.notification import Notification
+from app.db.models.payment import Payment
+from app.db.models.product import Product
+from app.db.models.sale import Sale
+from app.db.models.stock_movement import StockMovement
+from app.db.models.stock_reservation import StockReservation
+from app.db.models.store import Store
+from app.db.models.supplier import Supplier
+from app.modules.financial.enums import (
+    ExpenseStatus,
+    FinancialReportStatus,
+    SettlementStatus,
+)
+
+
+class DashboardRepository:
+    """Read-only database aggregation layer for Operational Dashboard metrics."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_store_by_id(self, store_id: uuid.UUID) -> Store | None:
+        return self._session.get(Store, store_id)
+
+    def aggregate_sales_by_status(
+        self,
+        *,
+        store_id: uuid.UUID,
+        start_utc: datetime,
+        end_utc: datetime,
+    ) -> list[tuple[str, int, Decimal]]:
+        """Group sales counts & grand totals using paid_at (for paid) or transaction_date."""
+        effective_ts = func.coalesce(Sale.paid_at, Sale.transaction_date)
+        stmt = (
+            select(
+                Sale.status,
+                func.count(Sale.id),
+                func.coalesce(func.sum(Sale.grand_total), Decimal("0.00")),
+            )
+            .where(
+                Sale.store_id == store_id,
+                effective_ts >= start_utc,
+                effective_ts < end_utc,
+            )
+            .group_by(Sale.status)
+        )
+        rows = self._session.execute(stmt).all()
+        return [(str(r[0]), int(r[1]), Decimal(str(r[2]))) for r in rows]
+
+    def aggregate_payments_by_status_and_method(
+        self,
+        *,
+        store_id: uuid.UUID,
+        start_utc: datetime,
+        end_utc: datetime,
+    ) -> list[tuple[str, str, str, int, Decimal]]:
+        """Group verified payment statuses, methods, and reconciliation states in one query."""
+        effective_ts = func.coalesce(Payment.paid_at, Payment.created_at)
+        stmt = (
+            select(
+                Payment.status,
+                Payment.payment_method,
+                Payment.reconciliation_status,
+                func.count(Payment.id),
+                func.coalesce(func.sum(Payment.amount), Decimal("0.00")),
+            )
+            .where(
+                Payment.store_id == store_id,
+                effective_ts >= start_utc,
+                effective_ts < end_utc,
+            )
+            .group_by(Payment.status, Payment.payment_method, Payment.reconciliation_status)
+        )
+        rows = self._session.execute(stmt).all()
+        return [(str(r[0]), str(r[1]), str(r[2]), int(r[3]), Decimal(str(r[4]))) for r in rows]
+
+    def aggregate_expenses_summary(
+        self,
+        *,
+        store_id: uuid.UUID,
+        period_start: date,
+        period_end: date,
+    ) -> tuple[int, Decimal, dict[str, Decimal]]:
+        """Aggregate recorded (non-voided) expenses by category in a single SQL query."""
+        stmt = (
+            select(
+                Expense.category,
+                func.count(Expense.id),
+                func.coalesce(func.sum(Expense.amount), Decimal("0.00")),
+            )
+            .where(
+                Expense.store_id == store_id,
+                Expense.status == ExpenseStatus.RECORDED.value,
+                Expense.expense_date >= period_start,
+                Expense.expense_date <= period_end,
+            )
+            .group_by(Expense.category)
+        )
+        rows = self._session.execute(stmt).all()
+        total_count = 0
+        total_amount = Decimal("0.00")
+        by_category: dict[str, Decimal] = {}
+        for cat, cnt, amt in rows:
+            dec_amt = Decimal(str(amt)).quantize(Decimal("0.01"))
+            total_count += int(cnt)
+            total_amount += dec_amt
+            by_category[str(cat)] = dec_amt
+        return total_count, total_amount.quantize(Decimal("0.01")), by_category
+
+    def aggregate_inventory_by_product(
+        self,
+        *,
+        store_id: uuid.UUID,
+        reference_date: date,
+    ) -> list[dict[str, Any]]:
+        """Compute per-product batch availability excluding expired/pending & active locks."""
+        is_sellable = and_(
+            InventoryBatch.status == "active",
+            InventoryBatch.remaining_quantity > 0,
+            or_(
+                InventoryBatch.expiry_date.is_(None),
+                InventoryBatch.expiry_date >= reference_date,
+            ),
+        )
+        is_expired = and_(
+            InventoryBatch.remaining_quantity > 0,
+            or_(
+                InventoryBatch.status == "expired",
+                and_(
+                    InventoryBatch.expiry_date.is_not(None),
+                    InventoryBatch.expiry_date < reference_date,
+                ),
+            ),
+        )
+        is_pending_insp = and_(
+            InventoryBatch.status == "pending_inspection",
+            InventoryBatch.remaining_quantity > 0,
+        )
+
+        batch_agg = (
+            select(
+                InventoryBatch.product_id.label("product_id"),
+                func.coalesce(
+                    func.sum(case((is_sellable, InventoryBatch.remaining_quantity), else_=0)),
+                    0,
+                ).label("on_hand_sellable"),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                and_(is_sellable, InventoryBatch.source_type == "store_owned"),
+                                InventoryBatch.remaining_quantity,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ).label("store_owned_on_hand"),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                and_(is_sellable, InventoryBatch.source_type == "consignment"),
+                                InventoryBatch.remaining_quantity,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ).label("consignment_on_hand"),
+                func.coalesce(
+                    func.sum(case((is_expired, InventoryBatch.remaining_quantity), else_=0)),
+                    0,
+                ).label("expired_units"),
+                func.coalesce(
+                    func.sum(case((is_pending_insp, InventoryBatch.remaining_quantity), else_=0)),
+                    0,
+                ).label("pending_inspection_units"),
+                func.coalesce(
+                    func.sum(case((is_sellable, 1), else_=0)),
+                    0,
+                ).label("active_batch_count"),
+            )
+            .where(InventoryBatch.store_id == store_id)
+            .group_by(InventoryBatch.product_id)
+            .subquery()
+        )
+
+        res_agg = (
+            select(
+                StockReservation.product_id.label("product_id"),
+                func.coalesce(func.sum(StockReservation.reserved_quantity), 0).label(
+                    "reserved_units"
+                ),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                InventoryBatch.source_type == "store_owned",
+                                StockReservation.reserved_quantity,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ).label("store_owned_reserved"),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                InventoryBatch.source_type == "consignment",
+                                StockReservation.reserved_quantity,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ).label("consignment_reserved"),
+            )
+            .join(InventoryBatch, InventoryBatch.id == StockReservation.batch_id)
+            .where(
+                StockReservation.store_id == store_id,
+                StockReservation.status == "active",
+            )
+            .group_by(StockReservation.product_id)
+            .subquery()
+        )
+
+        stmt = (
+            select(
+                Product.id,
+                Product.name,
+                Product.category,
+                Product.unit,
+                Product.min_stock_threshold,
+                func.coalesce(batch_agg.c.on_hand_sellable, 0),
+                func.coalesce(batch_agg.c.store_owned_on_hand, 0),
+                func.coalesce(batch_agg.c.consignment_on_hand, 0),
+                func.coalesce(batch_agg.c.expired_units, 0),
+                func.coalesce(batch_agg.c.pending_inspection_units, 0),
+                func.coalesce(batch_agg.c.active_batch_count, 0),
+                func.coalesce(res_agg.c.reserved_units, 0),
+                func.coalesce(res_agg.c.store_owned_reserved, 0),
+                func.coalesce(res_agg.c.consignment_reserved, 0),
+            )
+            .outerjoin(batch_agg, batch_agg.c.product_id == Product.id)
+            .outerjoin(res_agg, res_agg.c.product_id == Product.id)
+            .where(
+                Product.store_id == store_id,
+                Product.status == "active",
+            )
+            .order_by(Product.name.asc())
+        )
+        rows = self._session.execute(stmt).all()
+        results: list[dict[str, Any]] = []
+        for r in rows:
+            on_hand = int(r[5])
+            reserved = int(r[11])
+            store_owned_avail = max(0, int(r[6]) - int(r[12]))
+            consign_avail = max(0, int(r[7]) - int(r[13]))
+            results.append(
+                {
+                    "product_id": r[0],
+                    "product_name": str(r[1]),
+                    "category": str(r[2]),
+                    "unit": str(r[3]),
+                    "min_stock_threshold": r[4],
+                    "on_hand_units": on_hand,
+                    "reserved_units": reserved,
+                    "available_sellable_units": max(0, on_hand - reserved),
+                    "store_owned_available_units": store_owned_avail,
+                    "consignment_available_units": consign_avail,
+                    "expired_units": int(r[8]),
+                    "pending_inspection_units": int(r[9]),
+                    "active_batch_count": int(r[10]),
+                }
+            )
+        return results
+
+    def count_unknown_expiry_batches(self, *, store_id: uuid.UUID) -> int:
+        stmt = select(func.count(InventoryBatch.id)).where(
+            InventoryBatch.store_id == store_id,
+            InventoryBatch.remaining_quantity > 0,
+            InventoryBatch.expiration_status == "unknown_needs_inspection",
+        )
+        return int(self._session.scalar(stmt) or 0)
+
+    def count_active_suppliers(self, *, store_id: uuid.UUID) -> int:
+        stmt = select(func.count(Supplier.id)).where(
+            Supplier.store_id == store_id,
+            Supplier.cooperation_status == "active",
+        )
+        return int(self._session.scalar(stmt) or 0)
+
+    def get_reconciliation_queue_counts(
+        self,
+        *,
+        store_id: uuid.UUID,
+        supplier_id: uuid.UUID | None = None,
+    ) -> dict[str, int]:
+        """Count pending approval reports & ready/disputed supplier settlement statements."""
+        pending_reports = int(
+            self._session.scalar(
+                select(func.count(FinancialReport.id)).where(
+                    FinancialReport.store_id == store_id,
+                    FinancialReport.status == FinancialReportStatus.PENDING_APPROVAL.value,
+                )
+            )
+            or 0
+        )
+
+        st_stmt = (
+            select(
+                SupplierSettlementStatement.status,
+                func.count(SupplierSettlementStatement.id),
+            )
+            .join(
+                FinancialReport,
+                FinancialReport.id == SupplierSettlementStatement.financial_report_id,
+            )
+            .where(
+                SupplierSettlementStatement.store_id == store_id,
+                FinancialReport.status == FinancialReportStatus.APPROVED.value,
+            )
+        )
+        if supplier_id is not None:
+            st_stmt = st_stmt.where(SupplierSettlementStatement.supplier_id == supplier_id)
+        st_stmt = st_stmt.group_by(SupplierSettlementStatement.status)
+        st_counts = {str(r[0]): int(r[1]) for r in self._session.execute(st_stmt).all()}
+        return {
+            "pending_approval_reports_count": pending_reports,
+            "ready_settlement_statements_count": st_counts.get(
+                SettlementStatus.READY_FOR_SETTLEMENT.value, 0
+            ),
+            "disputed_settlement_statements_count": st_counts.get(
+                SettlementStatus.DISPUTED.value, 0
+            ),
+        }
+
+    def aggregate_consignment_stock_by_supplier(
+        self,
+        *,
+        store_id: uuid.UUID,
+        reference_date: date,
+        supplier_id: uuid.UUID | None = None,
+    ) -> dict[uuid.UUID, dict[str, Any]]:
+        """Aggregate consignment received & active remaining units per supplier."""
+        is_active_remaining = and_(
+            InventoryBatch.status == "active",
+            InventoryBatch.remaining_quantity > 0,
+            or_(
+                InventoryBatch.expiry_date.is_(None),
+                InventoryBatch.expiry_date >= reference_date,
+            ),
+        )
+        stmt = (
+            select(
+                Supplier.id,
+                Supplier.supplier_code,
+                Supplier.name,
+                func.coalesce(func.sum(InventoryBatch.initial_quantity), 0),
+                func.coalesce(
+                    func.sum(
+                        case((is_active_remaining, InventoryBatch.remaining_quantity), else_=0)
+                    ),
+                    0,
+                ),
+            )
+            .outerjoin(
+                InventoryBatch,
+                and_(
+                    InventoryBatch.supplier_id == Supplier.id,
+                    InventoryBatch.store_id == store_id,
+                    InventoryBatch.source_type == "consignment",
+                ),
+            )
+            .where(Supplier.store_id == store_id)
+        )
+        if supplier_id is not None:
+            stmt = stmt.where(Supplier.id == supplier_id)
+        stmt = stmt.group_by(Supplier.id, Supplier.supplier_code, Supplier.name)
+        rows = self._session.execute(stmt).all()
+        return {
+            r[0]: {
+                "supplier_id": r[0],
+                "supplier_code": str(r[1]) if r[1] else None,
+                "supplier_name": str(r[2]) if r[2] else None,
+                "units_received_total": int(r[3]),
+                "units_remaining_active": int(r[4]),
+            }
+            for r in rows
+        }
+
+    def list_approved_supplier_settlements_in_period(
+        self,
+        *,
+        store_id: uuid.UUID,
+        supplier_id: uuid.UUID,
+        period_start: date,
+        period_end: date,
+    ) -> list[SupplierSettlementStatement]:
+        """Fetch approved-report statements overlapping the requested period for a supplier."""
+        stmt = (
+            select(SupplierSettlementStatement)
+            .join(
+                FinancialReport,
+                FinancialReport.id == SupplierSettlementStatement.financial_report_id,
+            )
+            .where(
+                SupplierSettlementStatement.store_id == store_id,
+                SupplierSettlementStatement.supplier_id == supplier_id,
+                FinancialReport.status == FinancialReportStatus.APPROVED.value,
+                SupplierSettlementStatement.period_end >= period_start,
+                SupplierSettlementStatement.period_start <= period_end,
+            )
+            .order_by(SupplierSettlementStatement.period_end.desc())
+        )
+        return list(self._session.scalars(stmt).all())
+
+    def aggregate_supplier_period_adjustments(
+        self,
+        *,
+        store_id: uuid.UUID,
+        supplier_id: uuid.UUID,
+        start_utc: datetime,
+        end_utc: datetime,
+    ) -> dict[str, int]:
+        """Count supplier consignment return & damage units in period from StockMovements."""
+        stmt = (
+            select(
+                StockMovement.movement_type,
+                func.coalesce(func.sum(func.abs(StockMovement.quantity_change)), 0),
+            )
+            .where(
+                StockMovement.store_id == store_id,
+                StockMovement.supplier_id == supplier_id,
+                StockMovement.movement_type.in_(["damaged", "supplier_return", "customer_return"]),
+                StockMovement.created_at >= start_utc,
+                StockMovement.created_at < end_utc,
+            )
+            .group_by(StockMovement.movement_type)
+        )
+        rows = self._session.execute(stmt).all()
+        return {str(r[0]): int(r[1]) for r in rows}
+
+    def aggregate_actor_notifications_summary(
+        self,
+        *,
+        store_id: uuid.UUID,
+        recipient_user_id: uuid.UUID,
+    ) -> dict[str, Any]:
+        """Compute unread and unresolved alert counters for the actor in two small queries."""
+        unread_count = int(
+            self._session.scalar(
+                select(func.count(Notification.id)).where(
+                    Notification.store_id == store_id,
+                    Notification.recipient_user_id == recipient_user_id,
+                    Notification.is_read.is_(False),
+                )
+            )
+            or 0
+        )
+
+        unresolved_rows = self._session.execute(
+            select(
+                Notification.notification_type,
+                Notification.severity,
+                func.count(Notification.id),
+            )
+            .where(
+                Notification.store_id == store_id,
+                Notification.recipient_user_id == recipient_user_id,
+                Notification.resolved_at.is_(None),
+            )
+            .group_by(Notification.notification_type, Notification.severity)
+        ).all()
+
+        unresolved_total = 0
+        critical_total = 0
+        by_type: dict[str, int] = {}
+        for n_type, sev, cnt in unresolved_rows:
+            c = int(cnt)
+            unresolved_total += c
+            if str(sev) == "critical":
+                critical_total += c
+            by_type[str(n_type)] = by_type.get(str(n_type), 0) + c
+
+        return {
+            "unread_notifications_count": unread_count,
+            "unresolved_alerts_count": unresolved_total,
+            "critical_unresolved_count": critical_total,
+            "by_type": by_type,
+        }
