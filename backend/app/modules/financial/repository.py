@@ -3,9 +3,10 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.security.dependencies import get_cached_store
 from app.db.models.consignment_receipt import ConsignmentReceipt
 from app.db.models.financial import (
     Expense,
@@ -39,7 +40,7 @@ class FinancialRepository:
         return bind is not None and bind.dialect.name == "postgresql"
 
     def get_store(self, store_id: uuid.UUID) -> Store | None:
-        return self._session.get(Store, store_id)
+        return get_cached_store(self._session, store_id)
 
     # ---- Expenses ----
 
@@ -230,6 +231,26 @@ class FinancialRepository:
         )
         return list(self._session.scalars(stmt).all())
 
+    def list_non_paid_sales_in_utc_window(
+        self,
+        *,
+        store_id: uuid.UUID,
+        start_utc: datetime,
+        end_utc: datetime,
+    ) -> list[tuple[uuid.UUID, str | None]]:
+        """Return lightweight (id, transaction_number) tuples for non-draft, non-paid sales."""
+        stmt = (
+            select(Sale.id, Sale.transaction_number)
+            .where(
+                Sale.store_id == store_id,
+                Sale.status.not_in(["draft", "paid"]),
+                Sale.transaction_date >= start_utc,
+                Sale.transaction_date < end_utc,
+            )
+            .order_by(Sale.transaction_date.asc(), Sale.id.asc())
+        )
+        return [(row[0], row[1]) for row in self._session.execute(stmt).all()]
+
     def list_active_store_batches(self, store_id: uuid.UUID) -> list[InventoryBatch]:
         stmt = (
             select(InventoryBatch)
@@ -240,6 +261,34 @@ class FinancialRepository:
             .order_by(InventoryBatch.expiry_date.asc(), InventoryBatch.received_at.asc())
         )
         return list(self._session.scalars(stmt).all())
+
+    def aggregate_active_store_batches_snapshot(
+        self,
+        *,
+        store_id: uuid.UUID,
+        period_end: date,
+        expiry_cutoff: date,
+    ) -> tuple[int, int, int, int]:
+        """Compute (batch_count, remaining_units, near_expiry_count, expired_count) in 1 SQL."""
+        is_near = (
+            InventoryBatch.expiry_date.is_not(None)
+            & (InventoryBatch.expiry_date >= period_end)
+            & (InventoryBatch.expiry_date <= expiry_cutoff)
+        )
+        is_expired = InventoryBatch.expiry_date.is_not(None) & (
+            InventoryBatch.expiry_date < period_end
+        )
+        stmt = select(
+            func.count(InventoryBatch.id),
+            func.coalesce(func.sum(InventoryBatch.remaining_quantity), 0),
+            func.coalesce(func.sum(case((is_near, 1), else_=0)), 0),
+            func.coalesce(func.sum(case((is_expired, 1), else_=0)), 0),
+        ).where(
+            InventoryBatch.store_id == store_id,
+            InventoryBatch.remaining_quantity > 0,
+        )
+        row = self._session.execute(stmt).one()
+        return int(row[0] or 0), int(row[1] or 0), int(row[2] or 0), int(row[3] or 0)
 
     # ---- Financial Reports ----
 

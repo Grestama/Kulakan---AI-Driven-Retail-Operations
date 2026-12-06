@@ -16,9 +16,15 @@ import type {
 } from "@/types/dashboard";
 import type { SupplierSettlementStatement } from "@/types/financial";
 import type { ConsignmentReceipt, SupplierItem } from "@/types/supplier";
-import { EmptyState, ErrorState } from "@/components/feedback";
+import {
+  EmptyState,
+  ErrorState,
+  InlineLoader,
+  SupplierPortalSkeleton,
+} from "@/components/feedback";
 import { CurrencyDisplay, DateTapeLabel } from "@/components/shared";
 import {
+  AmbientBackground,
   Badge,
   Button,
   Card,
@@ -28,7 +34,6 @@ import {
   CardTitle,
   DataTable,
   PageHeader,
-  Skeleton,
   StatusBadge,
   type DataTableColumn,
 } from "@/components/ui";
@@ -155,35 +160,34 @@ export function SupplierPortalFeature() {
         }
       />
 
-      <div className="flex flex-wrap gap-1.5">
-        {(
-          [
-            ["today", "Hari Ini"],
-            ["last_7_days", "7 Hari"],
-            ["current_month", "Bulan Ini"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setPeriod(key)}
-            className={`min-h-10 rounded-full px-4 text-sm font-medium transition-all cursor-pointer ${
-              period === key
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "bg-surface text-text-secondary border border-border hover:bg-primary-soft hover:text-primary"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["today", "Hari Ini"],
+              ["last_7_days", "7 Hari"],
+              ["current_month", "Bulan Ini"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setPeriod(key)}
+              className={`min-h-10 rounded-full border px-4 text-sm font-medium transition-colors cursor-pointer ${
+                period === key
+                  ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
+                  : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary hover:text-primary-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {isLoading && summary ? <InlineLoader label="Memperbarui ringkasan..." /> : null}
       </div>
 
       {isLoading && !summary ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Skeleton className="h-36 rounded-3xl" />
-          <Skeleton className="h-36 rounded-3xl" />
-          <Skeleton className="h-36 rounded-3xl" />
-        </div>
+        <SupplierPortalSkeleton />
       ) : error ? (
         <ErrorState
           title={error.userTitle}
@@ -192,41 +196,66 @@ export function SupplierPortalFeature() {
         />
       ) : summary ? (
         <>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <Card variant="hero" padding="lg" className="lg:col-span-6">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
-                <HandCoins className="h-3.5 w-3.5" />
-                Estimasi Hak Bagi Hasil Anda
-              </span>
-              <p className="mt-4 text-3xl font-bold text-primary-foreground">
-                <CurrencyDisplay amount={summary.estimated_supplier_entitlement} />
-              </p>
-              <p className="mt-1.5 text-xs text-primary-foreground/80">
-                Periode {summary.period_start} s.d. {summary.period_end} &middot; Berdasarkan
-                perjanjian konsinyasi aktif Anda.
-              </p>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+            <Card
+              variant="hero"
+              padding="lg"
+              emphasis="strong"
+              className="animate-card-enter flex flex-col justify-between overflow-hidden lg:col-span-6"
+            >
+              <AmbientBackground variant="hero" />
+              <div className="relative z-10 flex h-full flex-col justify-between">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground shadow-xs">
+                    <HandCoins className="h-3.5 w-3.5" />
+                    Estimasi Hak Bagi Hasil Anda
+                  </span>
+                  <p className="mt-4 text-3xl font-bold text-hero-foreground">
+                    <CurrencyDisplay amount={summary.estimated_supplier_entitlement} />
+                  </p>
+                </div>
+                <p className="mt-3 text-xs text-hero-foreground/85">
+                  Periode {summary.period_start} s.d. {summary.period_end} &middot; Berdasarkan
+                  perjanjian konsinyasi aktif Anda.
+                </p>
+              </div>
             </Card>
 
-            <Card variant="tonal-yellow" className="lg:col-span-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-on-secondary-container">
-                Unit Terjual
-              </p>
-              <p className="mt-2 text-2xl font-bold tabular-nums">
-                {formatNumber(ownItem?.units_sold_in_period ?? summary.consignment_units_sold)} unit
-              </p>
-              <p className="mt-1 text-xs text-text-secondary">
-                Penjualan bersih: <CurrencyDisplay amount={summary.consignment_net_sales} />
-              </p>
+            <Card
+              variant="tonal-yellow"
+              interactive
+              className="animate-card-enter stagger-1 flex flex-col justify-between overflow-hidden lg:col-span-3"
+            >
+              <AmbientBackground variant="tonal-peach" />
+              <div className="relative z-10 flex h-full flex-col justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-on-secondary-container">
+                    Unit Terjual
+                  </p>
+                  <p className="mt-2 text-2xl font-bold tabular-nums">
+                    {formatNumber(ownItem?.units_sold_in_period ?? summary.consignment_units_sold)} unit
+                  </p>
+                </div>
+                <p className="mt-3 border-t border-secondary-border/50 pt-2.5 text-xs text-text-secondary">
+                  Penjualan bersih: <CurrencyDisplay amount={summary.consignment_net_sales} />
+                </p>
+              </div>
             </Card>
 
-            <Card variant="tonal-blue" className="lg:col-span-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-on-primary-container">
-                Sisa Stok Aktif
-              </p>
-              <p className="mt-2 text-2xl font-bold tabular-nums">
-                {formatNumber(ownItem?.units_remaining_active ?? 0)} unit
-              </p>
-              <p className="mt-1 text-xs text-text-secondary">
+            <Card
+              variant="tonal-blue"
+              interactive
+              className="animate-card-enter stagger-2 flex flex-col justify-between lg:col-span-3"
+            >
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-on-primary-container">
+                  Sisa Stok Aktif
+                </p>
+                <p className="mt-2 text-2xl font-bold tabular-nums">
+                  {formatNumber(ownItem?.units_remaining_active ?? 0)} unit
+                </p>
+              </div>
+              <p className="mt-3 border-t border-primary-border/50 pt-2.5 text-xs text-text-secondary">
                 Retur: {formatNumber(ownItem?.units_returned_in_period ?? 0)} &middot; Rusak:{" "}
                 {formatNumber(ownItem?.units_damaged_in_period ?? 0)}
               </p>

@@ -47,7 +47,7 @@ export function Alert({
     <div
       role={isErrorRole ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-3 rounded-xl border px-4 py-3.5 text-sm",
+        "kulakan-container-pop flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm",
         ALERT_STYLES[tone],
         className,
       )}

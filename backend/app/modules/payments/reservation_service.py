@@ -80,15 +80,20 @@ class StockReservationService:
         local_holds: dict[uuid.UUID, int] = {}
 
         ordered_items = sorted(sale.items, key=lambda it: (it.line_number, str(it.id)))
+        unique_product_ids = list(dict.fromkeys(item.product_id for item in ordered_items))
+        candidates_by_product = self._inv_repo.list_fefo_candidates_bulk(
+            store_id=sale.store_id,
+            product_ids=unique_product_ids,
+            reference_date=as_of_date,
+            for_update=for_update,
+        )
+        all_batch_ids = [b.id for batches in candidates_by_product.values() for b in batches]
+        reserved_map = (
+            self._pay_repo.get_active_reserved_by_batch_ids(all_batch_ids) if all_batch_ids else {}
+        )
+
         for item in ordered_items:
-            candidates = self._inv_repo.list_fefo_candidates(
-                store_id=sale.store_id,
-                product_id=item.product_id,
-                reference_date=as_of_date,
-                for_update=for_update,
-            )
-            batch_ids = [b.id for b in candidates]
-            reserved_map = self._pay_repo.get_active_reserved_by_batch_ids(batch_ids)
+            candidates = candidates_by_product.get(item.product_id, [])
 
             needed = item.quantity
             total_net_avail = 0

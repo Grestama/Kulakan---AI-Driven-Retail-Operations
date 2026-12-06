@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { ButtonOrbitSpinner } from "@/components/feedback/KulakanLoader";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -19,15 +19,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-primary-foreground border border-transparent shadow-xs hover:bg-primary-hover active:bg-primary-active",
+    "bg-primary text-primary-foreground border border-primary-outline shadow-xs hover:bg-surface hover:text-primary hover:border-primary active:bg-primary-soft",
   secondary:
-    "bg-secondary text-secondary-foreground border border-secondary-border shadow-xs hover:bg-secondary-hover",
+    "bg-secondary text-secondary-foreground border border-secondary-outline shadow-xs hover:bg-surface hover:text-[var(--color-secondary-hover-text)] hover:border-secondary active:bg-secondary-soft",
   outline:
-    "bg-surface text-text-primary border border-border-strong hover:bg-surface-subtle active:bg-surface-hover",
+    "bg-surface text-text-primary border border-border-strong shadow-[var(--shadow-xs)] hover:bg-primary hover:text-primary-foreground hover:border-primary-outline active:bg-primary-active",
   ghost:
-    "bg-transparent text-text-secondary border border-transparent hover:bg-surface-subtle hover:text-text-primary",
+    "bg-transparent text-text-secondary border border-transparent hover:bg-surface hover:text-primary hover:border-primary-border active:bg-surface-hover",
   danger:
-    "bg-danger text-text-inverse border border-transparent shadow-xs hover:bg-danger-hover",
+    "bg-danger-fill text-text-inverse border border-danger-outline shadow-xs hover:bg-surface hover:text-danger hover:border-danger active:bg-danger-soft",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -62,7 +62,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={isLoading || undefined}
         className={cn(
-          "inline-flex items-center justify-center font-semibold transition-colors select-none cursor-pointer",
+          "group inline-flex items-center justify-center font-semibold select-none cursor-pointer",
+          "transition-[background-color,color,border-color] duration-150 ease-out",
           "disabled:opacity-55 disabled:cursor-not-allowed",
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
@@ -73,16 +74,69 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {isLoading ? (
           <>
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+            <ButtonOrbitSpinner />
             <span>{loadingText ?? children}</span>
           </>
         ) : (
           <>
-            {leftIcon ? <span className="shrink-0" aria-hidden="true">{leftIcon}</span> : null}
+            {leftIcon ? (
+              <span className="shrink-0" aria-hidden="true">
+                {leftIcon}
+              </span>
+            ) : null}
             <span>{children}</span>
-            {rightIcon ? <span className="shrink-0" aria-hidden="true">{rightIcon}</span> : null}
+            {rightIcon ? (
+              <span className="shrink-0" aria-hidden="true">
+                {rightIcon}
+              </span>
+            ) : null}
           </>
         )}
+      </button>
+    );
+  },
+);
+
+export interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+  label: string;
+  icon: React.ReactNode;
+  variant?: "outline" | "ghost" | "primary" | "secondary" | "danger";
+  size?: "sm" | "md" | "lg";
+}
+
+const ICON_BTN_SIZES = {
+  sm: "h-9 w-9",
+  md: "h-10 w-10",
+  lg: "h-11 w-11",
+};
+
+/**
+ * Accessible Material You circular icon-only button requiring an explicit `label` (`aria-label`).
+ */
+export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
+  function IconButton(
+    { label, icon, variant = "outline", size = "md", className, type = "button", ...props },
+    ref,
+  ) {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        aria-label={label}
+        title={props.title ?? label}
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center rounded-full cursor-pointer select-none",
+          "transition-[background-color,color,border-color] duration-150 ease-out",
+          "disabled:opacity-50 disabled:cursor-not-allowed",
+          VARIANT_CLASSES[variant],
+          ICON_BTN_SIZES[size],
+          className,
+        )}
+        {...props}
+      >
+        <span aria-hidden="true" className="inline-flex items-center justify-center">
+          {icon}
+        </span>
       </button>
     );
   },

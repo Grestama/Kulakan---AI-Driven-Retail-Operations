@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { getRoleLandingRoute } from "@/lib/permissions/rbac";
-import { LoadingState } from "@/components/feedback/StateViews";
+import { AppSplashLoader } from "@/components/feedback/KulakanLoader";
 
 export default function HomeRedirectPage() {
   const { status, user } = useAuth();
@@ -19,12 +19,8 @@ export default function HomeRedirectPage() {
   }, [status, user, router]);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-bg p-4">
-      <LoadingState
-        title="Menyiapkan Kulakan..."
-        description="Mengarahkan ke halaman utama sesuai sesi dan peran Anda."
-        className="w-full max-w-md"
-      />
+    <main>
+      <AppSplashLoader title="Menyiapkan Kulakan..." />
     </main>
   );
 }

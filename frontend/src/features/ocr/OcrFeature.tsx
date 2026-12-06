@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Eye,
   FileSearch,
+  FileText,
+  History,
   Receipt,
   RefreshCw,
   Upload,
@@ -22,6 +24,8 @@ import type {
   OCRDocumentItem,
   OCRDocumentStatus,
   OCRDocumentType,
+  OCRExtractionRawResponse,
+  OCRProcessingHistoryResponse,
   OCRStructuredExtractionResponse,
 } from "@/types/ocr";
 import {
@@ -29,7 +33,9 @@ import {
   ConfirmationDialog,
   EmptyState,
   ErrorState,
+  InlineLoader,
   Modal,
+  OperationStatusBanner,
   ScenarioAlert,
   useToast,
 } from "@/components/feedback";
@@ -47,6 +53,7 @@ import {
   Input,
   PageHeader,
   Select,
+  Skeleton,
   StatusBadge,
   Textarea,
   type DataTableColumn,
@@ -119,6 +126,14 @@ function getDownstreamBadge(row: OCRDocumentItem): {
 
 const ALLOWED_MIMES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 
+function formatConfidencePercent(raw: string | number | null | undefined): number | null {
+  if (raw === null || raw === undefined) return null;
+  const num = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(num) || num < 0) return null;
+  const pct = num <= 1 ? num * 100 : num;
+  return Math.max(0, Math.min(100, Math.round(pct)));
+}
+
 export function OcrFeature() {
   const { user } = useAuth();
   const { pushToast } = useToast();
@@ -161,12 +176,75 @@ export function OcrFeature() {
   const [rejectReason, setRejectReason] = React.useState("");
   const [isRejecting, setIsRejecting] = React.useState(false);
 
+  // Raw OCR output & revision history inspector (Phase 17 wiring to existing backend endpoints)
+  const [auditOpen, setAuditOpen] = React.useState(false);
+  const [isLoadingAudit, setIsLoadingAudit] = React.useState(false);
+  const [rawExtraction, setRawExtraction] = React.useState<OCRExtractionRawResponse | null>(null);
+  const [processingHistory, setProcessingHistory] =
+    React.useState<OCRProcessingHistoryResponse | null>(null);
+  const [auditError, setAuditError] = React.useState<string | null>(null);
+  const [reviewingMatchId, setReviewingMatchId] = React.useState<string | null>(null);
+
   // Cashbook handoff state for approved expense_receipt documents (PRD §20.1 #5)
   const [expenseCategory, setExpenseCategory] = React.useState<ExpenseCategory>("packaging");
   const [expensePaymentMethod, setExpensePaymentMethod] =
     React.useState<ExpensePaymentMethod>("cash");
   const [expenseDescOverride, setExpenseDescOverride] = React.useState("");
   const [isPostingExpense, setIsPostingExpense] = React.useState(false);
+
+  const handleOpenAuditModal = async (documentId: string) => {
+    setAuditOpen(true);
+    setIsLoadingAudit(true);
+    setAuditError(null);
+    setRawExtraction(null);
+    setProcessingHistory(null);
+    try {
+      const [rawRes, histRes] = await Promise.all([
+        ocrService.getRawExtraction(documentId).catch(() => null),
+        ocrService.getProcessingHistory(documentId),
+      ]);
+      setRawExtraction(rawRes);
+      setProcessingHistory(histRes);
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      setAuditError(apiErr?.userMessage ?? "Gagal memuat teks mentah dan riwayat revisi OCR.");
+    } finally {
+      setIsLoadingAudit(false);
+    }
+  };
+
+  const handleReviewDuplicate = async (
+    matchId: string,
+    decision: "confirmed_duplicate" | "confirmed_distinct",
+  ) => {
+    if (!activeExtraction) return;
+    setReviewingMatchId(matchId);
+    try {
+      await ocrService.reviewDuplicateMatch(activeExtraction.document.id, matchId, {
+        decision,
+      });
+      const refreshed = await ocrService.getExtraction(activeExtraction.document.id);
+      setActiveExtraction(refreshed);
+      pushToast({
+        tone: decision === "confirmed_distinct" ? "success" : "warning",
+        title:
+          decision === "confirmed_distinct"
+            ? "Ditandai sebagai nota berbeda"
+            : "Dikonfirmasi sebagai nota duplikat",
+        message: "Keputusan peninjauan duplikat telah disimpan ke riwayat audit.",
+      });
+      await loadDocuments();
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Gagal menyimpan tinjauan duplikat",
+        message: apiErr?.userMessage ?? "Coba kembali beberapa saat lagi.",
+      });
+    } finally {
+      setReviewingMatchId(null);
+    }
+  };
 
   const loadDocuments = React.useCallback(async () => {
     setIsLoading(true);
@@ -527,8 +605,8 @@ export function OcrFeature() {
 
       {/* Upload Section (FR-019) */}
       <Card variant="tonal-blue">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div className="flex flex-col gap-3.5 lg:col-span-7">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+          <div className="flex flex-col justify-between gap-3.5 lg:col-span-7">
             <div>
               <h2 className="text-base font-bold text-text-primary">Unggah atau Foto Nota Fisik</h2>
               <p className="text-xs text-text-secondary">
@@ -591,6 +669,14 @@ export function OcrFeature() {
               ) : null}
             </div>
 
+            {isUploading ? (
+              <OperationStatusBanner
+                tone="info"
+                label="Mengunggah & memproses dokumen nota..."
+                description="Foto nota asli sedang dikirim dan dibaca oleh server OCR. Mohon tunggu hingga panel verifikasi terbuka."
+              />
+            ) : null}
+
             {uploadError === "blurry" ? (
               <ScenarioAlert scenario="blurry_receipt_image" />
             ) : uploadError === "failed" ? (
@@ -639,18 +725,90 @@ export function OcrFeature() {
                 AI mengusulkan hasil bacaan; Anda memeriksa dan menyetujui data final.
               </p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setActiveExtraction(null)}>
-              Tutup Panel
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleOpenAuditModal(activeExtraction.document.id)}
+                leftIcon={<History className="h-4 w-4" />}
+              >
+                Teks Mentah &amp; Riwayat
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setActiveExtraction(null)}>
+                Tutup Panel
+              </Button>
+            </div>
           </div>
 
           {hasDuplicateWarning ? (
-            <Alert
-              tone="danger"
-              title="Peringatan Potensi Nota Duplikat (FR-023)"
-              message={`Terdeteksi ${activeExtraction.duplicate_matches.length} dokumen serupa (${activeExtraction.duplicate_matches.map((m) => m.matched_original_filename ?? m.matched_document_id).join(", ")}). Periksa apakah nota ini sudah pernah diunggah sebelumnya.`}
-              className="mb-4"
-            />
+            <div className="mb-4 flex flex-col gap-2.5">
+              <Alert
+                tone="danger"
+                title="Peringatan Potensi Nota Duplikat (FR-023)"
+                message={`Terdeteksi ${activeExtraction.duplicate_matches.length} dokumen serupa (${activeExtraction.duplicate_matches.map((m) => m.matched_original_filename ?? m.matched_document_id).join(", ")}). Periksa apakah nota ini sudah pernah diunggah sebelumnya.`}
+              />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {activeExtraction.duplicate_matches.map((match) => {
+                  const simPct = formatConfidencePercent(match.similarity_score);
+                  return (
+                    <div
+                      key={match.id}
+                      className="flex flex-col justify-between gap-2 rounded-2xl border border-danger-border/70 bg-danger-soft/40 p-3 text-xs"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="truncate font-semibold text-text-primary">
+                            {match.matched_original_filename ?? match.matched_document_id}
+                          </span>
+                          <Badge
+                            tone={
+                              match.review_status === "confirmed_distinct"
+                                ? "success"
+                                : match.review_status === "confirmed_duplicate"
+                                  ? "danger"
+                                  : "warning"
+                            }
+                          >
+                            {match.review_status === "confirmed_distinct"
+                              ? "Berbeda"
+                              : match.review_status === "confirmed_duplicate"
+                                ? "Duplikat"
+                                : simPct !== null
+                                  ? `Mirip ${simPct}%`
+                                  : "Perlu Tinjau"}
+                          </Badge>
+                        </div>
+                        {match.match_reasons.length > 0 ? (
+                          <p className="mt-1 text-[11px] text-text-secondary">
+                            Alasan: {match.match_reasons.join(", ")}
+                          </p>
+                        ) : null}
+                      </div>
+                      {match.review_status === "suspected" && isReviewable ? (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            isLoading={reviewingMatchId === match.id}
+                            onClick={() => void handleReviewDuplicate(match.id, "confirmed_distinct")}
+                          >
+                            Tandai Beda
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            isLoading={reviewingMatchId === match.id}
+                            onClick={() => void handleReviewDuplicate(match.id, "confirmed_duplicate")}
+                          >
+                            Konfirmasi Duplikat
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           ) : null}
 
           {!activeExtraction.arithmetic_valid && activeExtraction.arithmetic_warnings.length > 0 ? (
@@ -662,24 +820,27 @@ export function OcrFeature() {
             />
           ) : null}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
             {/* Left: Original Receipt Photo */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-border bg-surface-subtle p-3">
+            <div className="flex flex-col lg:col-span-5">
+              <div className="flex flex-1 flex-col rounded-2xl border border-border bg-surface-subtle p-3">
                 <p className="mb-2 text-xs font-semibold text-text-secondary">
                   Foto Asli Nota (Tersimpan Privat)
                 </p>
                 {serverImageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={serverImageUrl}
-                    alt="Foto asli nota"
-                    className="mx-auto max-h-[30rem] w-full rounded-xl object-contain bg-white"
-                  />
+                  <div className="flex flex-1 items-center justify-center rounded-xl bg-white p-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={serverImageUrl}
+                      alt="Foto asli nota"
+                      className="mx-auto max-h-[30rem] w-full rounded-lg object-contain"
+                    />
+                  </div>
                 ) : (
                   <EmptyState
                     title="Gambar pratinjau tidak tersedia"
                     description="File gambar tidak dapat dimuat pada sesi ini."
+                    className="flex-1"
                   />
                 )}
               </div>
@@ -733,6 +894,7 @@ export function OcrFeature() {
                   disabled={!isReviewable}
                   value={editGrandTotal}
                   onChange={(e) => setEditGrandTotal(e.target.value)}
+                  containerClassName="sm:col-span-2"
                   helperText={
                     activeExtraction.computed_active_items_sum
                       ? `Jumlah rincian item: Rp ${Number(activeExtraction.computed_active_items_sum).toLocaleString("id-ID")}`
@@ -740,6 +902,66 @@ export function OcrFeature() {
                   }
                 />
               </div>
+
+              {/* Overall & per-field OCR confidence indicators (shown only when backend returns real non-null scores) */}
+              {(() => {
+                const overallPct = formatConfidencePercent(activeExtraction.overall_ocr_confidence);
+                const scoredFields = activeExtraction.fields
+                  .map((f) => ({
+                    field: f,
+                    pct: formatConfidencePercent(f.ocr_confidence ?? f.extraction_confidence),
+                  }))
+                  .filter((item): item is { field: (typeof activeExtraction.fields)[number]; pct: number } => item.pct !== null);
+
+                if (overallPct === null && scoredFields.length === 0) return null;
+
+                return (
+                  <div className="rounded-2xl border border-border bg-surface-subtle/70 p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-text-primary">
+                        Indikator Keyakinan Bacaan OCR
+                      </span>
+                      {overallPct !== null ? (
+                        <Badge
+                          tone={
+                            overallPct >= 80 ? "success" : overallPct >= 60 ? "warning" : "danger"
+                          }
+                        >
+                          Skor keseluruhan: {overallPct}%
+                        </Badge>
+                      ) : null}
+                    </div>
+                    {scoredFields.length > 0 ? (
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {scoredFields.map(({ field, pct }) => (
+                          <div key={field.id} className="text-[11px]">
+                            <div className="mb-1 flex items-center justify-between gap-2">
+                              <span className="truncate font-medium text-text-secondary">
+                                {field.field_name}
+                              </span>
+                              <span className="font-semibold tabular-nums text-text-primary">
+                                {pct}%
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                              <div
+                                className={`animate-bar-grow h-full rounded-full ${
+                                  pct >= 80
+                                    ? "bg-success"
+                                    : pct >= 60
+                                      ? "bg-warning"
+                                      : "bg-danger"
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })()}
 
               {/* Fields flagged as needing check ("Cek" per DESIGN.md §7.2) */}
               {activeExtraction.fields.some(
@@ -1010,6 +1232,93 @@ export function OcrFeature() {
           value={rejectReason}
           onChange={(e) => setRejectReason(e.target.value)}
         />
+      </Modal>
+
+      <Modal
+        open={auditOpen}
+        onClose={() => setAuditOpen(false)}
+        title="Teks Mentah OCR & Riwayat Revisi"
+        description={activeExtraction?.document.original_filename}
+        size="lg"
+        footer={
+          <Button variant="outline" onClick={() => setAuditOpen(false)}>
+            Tutup
+          </Button>
+        }
+      >
+        {isLoadingAudit ? (
+          <div className="flex flex-col items-center gap-4 py-6">
+            <InlineLoader label="Memuat teks mentah & riwayat audit..." />
+            <div className="w-full space-y-2.5">
+              <Skeleton className="h-28 w-full rounded-2xl" />
+              <Skeleton className="h-14 w-full rounded-2xl" />
+              <Skeleton className="h-14 w-full rounded-2xl" />
+            </div>
+          </div>
+        ) : auditError ? (
+          <Alert tone="danger" title="Gagal memuat riwayat OCR" message={auditError} />
+        ) : (
+          <div className="flex flex-col gap-5">
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                Teks Mentah Hasil Pembacaan
+                {rawExtraction?.ocr_provider ? (
+                  <Badge tone="neutral">{rawExtraction.ocr_provider}</Badge>
+                ) : null}
+              </p>
+              {rawExtraction?.raw_extracted_text ? (
+                <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-2xl border border-border bg-surface-subtle p-3.5 font-mono text-xs leading-relaxed text-text-primary">
+                  {rawExtraction.raw_extracted_text}
+                </pre>
+              ) : (
+                <p className="rounded-2xl border border-dashed border-border bg-surface-subtle/60 px-4 py-3 text-xs text-text-muted">
+                  Teks mentah belum tersedia untuk dokumen ini.
+                </p>
+              )}
+            </div>
+
+            <div>
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
+                <History className="h-3.5 w-3.5" aria-hidden="true" />
+                Riwayat Revisi &amp; Perubahan Status (
+                {processingHistory?.revisions.length ?? 0})
+              </p>
+              {!processingHistory || processingHistory.revisions.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-border bg-surface-subtle/60 px-4 py-3 text-xs text-text-muted">
+                  Belum ada catatan revisi untuk dokumen ini.
+                </p>
+              ) : (
+                <ul className="flex max-h-60 flex-col gap-2 overflow-auto pr-1">
+                  {processingHistory.revisions.map((rev) => (
+                    <li
+                      key={rev.id}
+                      className="rounded-2xl border border-border bg-surface p-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-text-primary">
+                          {rev.action.replace(/_/g, " ")}
+                        </span>
+                        <span className="tabular-nums text-[11px] text-text-muted">
+                          {formatDateTimeID(rev.created_at)}
+                        </span>
+                      </div>
+                      {rev.previous_status || rev.new_status ? (
+                        <p className="mt-1 text-text-secondary">
+                          Status: <span className="font-mono">{rev.previous_status ?? "-"}</span>{" "}
+                          &rarr; <span className="font-mono font-semibold">{rev.new_status ?? "-"}</span>
+                        </p>
+                      ) : null}
+                      {rev.reason ? (
+                        <p className="mt-1 text-text-secondary">Catatan: {rev.reason}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

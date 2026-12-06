@@ -1,13 +1,14 @@
 """Optimized SQL aggregation queries for Phase 12 Operational Dashboard (zero N+1)."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.security.dependencies import get_cached_store
 from app.db.models.financial import (
     Expense,
     FinancialReport,
@@ -27,6 +28,7 @@ from app.modules.financial.enums import (
     FinancialReportStatus,
     SettlementStatus,
 )
+from app.modules.inventory.policy import TREAT_SAME_DAY_AS_EXPIRED
 
 
 class DashboardRepository:
@@ -36,7 +38,7 @@ class DashboardRepository:
         self._session = session
 
     def get_store_by_id(self, store_id: uuid.UUID) -> Store | None:
-        return self._session.get(Store, store_id)
+        return get_cached_store(self._session, store_id)
 
     def aggregate_sales_by_status(
         self,
@@ -459,47 +461,110 @@ class DashboardRepository:
         rows = self._session.execute(stmt).all()
         return {str(r[0]): int(r[1]) for r in rows}
 
+    def aggregate_expiry_metrics(
+        self,
+        *,
+        store_id: uuid.UUID,
+        reference_date: date,
+        threshold_days: int,
+    ) -> dict[str, int]:
+        """Compute near-expiry, expiring-today, expired, and unknown expiry counters in 1 SQL."""
+        cutoff_end = reference_date + timedelta(days=threshold_days)
+        lower_bound_cond = (
+            InventoryBatch.expiry_date > reference_date
+            if TREAT_SAME_DAY_AS_EXPIRED
+            else InventoryBatch.expiry_date >= reference_date
+        )
+        is_near = and_(
+            InventoryBatch.expiry_date.is_not(None),
+            lower_bound_cond,
+            InventoryBatch.expiry_date <= cutoff_end,
+            InventoryBatch.status.in_(["active", "quarantined"]),
+        )
+        is_expiring_today = and_(is_near, InventoryBatch.expiry_date == reference_date)
+        past_cond = (
+            InventoryBatch.expiry_date <= reference_date
+            if TREAT_SAME_DAY_AS_EXPIRED
+            else InventoryBatch.expiry_date < reference_date
+        )
+        is_expired = or_(
+            and_(InventoryBatch.expiry_date.is_not(None), past_cond),
+            InventoryBatch.status == "expired",
+        )
+        is_unknown = InventoryBatch.expiration_status == "unknown_needs_inspection"
+
+        stmt = select(
+            func.coalesce(func.sum(case((is_near, 1), else_=0)), 0),
+            func.coalesce(
+                func.sum(case((is_near, InventoryBatch.remaining_quantity), else_=0)),
+                0,
+            ),
+            func.coalesce(func.sum(case((is_expiring_today, 1), else_=0)), 0),
+            func.coalesce(func.sum(case((is_expired, 1), else_=0)), 0),
+            func.coalesce(
+                func.sum(case((is_expired, InventoryBatch.remaining_quantity), else_=0)),
+                0,
+            ),
+            func.coalesce(func.sum(case((is_unknown, 1), else_=0)), 0),
+        ).where(
+            InventoryBatch.store_id == store_id,
+            InventoryBatch.remaining_quantity > 0,
+        )
+        row = self._session.execute(stmt).one()
+        return {
+            "near_expiry_batches_count": int(row[0] or 0),
+            "near_expiry_units": int(row[1] or 0),
+            "expiring_today_batches_count": int(row[2] or 0),
+            "expired_batches_count": int(row[3] or 0),
+            "expired_units": int(row[4] or 0),
+            "unknown_expiry_batches_count": int(row[5] or 0),
+        }
+
     def aggregate_actor_notifications_summary(
         self,
         *,
         store_id: uuid.UUID,
         recipient_user_id: uuid.UUID,
     ) -> dict[str, Any]:
-        """Compute unread and unresolved alert counters for the actor in two small queries."""
-        unread_count = int(
-            self._session.scalar(
-                select(func.count(Notification.id)).where(
-                    Notification.store_id == store_id,
-                    Notification.recipient_user_id == recipient_user_id,
-                    Notification.is_read.is_(False),
-                )
-            )
-            or 0
-        )
-
-        unresolved_rows = self._session.execute(
+        """Compute unread and unresolved alert counters for the actor in one SQL query."""
+        is_unresolved_col = case((Notification.resolved_at.is_(None), 1), else_=0)
+        rows = self._session.execute(
             select(
                 Notification.notification_type,
                 Notification.severity,
+                Notification.is_read,
+                is_unresolved_col,
                 func.count(Notification.id),
             )
             .where(
                 Notification.store_id == store_id,
                 Notification.recipient_user_id == recipient_user_id,
-                Notification.resolved_at.is_(None),
+                or_(
+                    Notification.is_read.is_(False),
+                    Notification.resolved_at.is_(None),
+                ),
             )
-            .group_by(Notification.notification_type, Notification.severity)
+            .group_by(
+                Notification.notification_type,
+                Notification.severity,
+                Notification.is_read,
+                is_unresolved_col,
+            )
         ).all()
 
+        unread_count = 0
         unresolved_total = 0
         critical_total = 0
         by_type: dict[str, int] = {}
-        for n_type, sev, cnt in unresolved_rows:
+        for n_type, sev, is_read, is_unresolved, cnt in rows:
             c = int(cnt)
-            unresolved_total += c
-            if str(sev) == "critical":
-                critical_total += c
-            by_type[str(n_type)] = by_type.get(str(n_type), 0) + c
+            if not is_read:
+                unread_count += c
+            if is_unresolved:
+                unresolved_total += c
+                if str(sev) == "critical":
+                    critical_total += c
+                by_type[str(n_type)] = by_type.get(str(n_type), 0) + c
 
         return {
             "unread_notifications_count": unread_count,

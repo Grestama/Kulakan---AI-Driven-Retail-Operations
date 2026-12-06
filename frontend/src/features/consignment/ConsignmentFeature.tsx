@@ -579,11 +579,11 @@ export function ConsignmentFeature() {
       {canCreateReceipt ? (
         <Card variant="tonal-blue">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
               <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
                 <QrCode className="h-5 w-5" aria-hidden="true" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-base font-bold text-text-primary">
                   Identifikasi Cepat dengan QR Pemasok
                 </h2>
@@ -594,7 +594,7 @@ export function ConsignmentFeature() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
               <Input
                 aria-label="Kode QR pemasok"
                 placeholder="Tempel / scan payload QR pemasok..."

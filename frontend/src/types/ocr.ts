@@ -189,3 +189,44 @@ export interface ApproveOCRDocumentRequest {
   confirm_duplicate_override?: boolean;
   approval_note?: string | null;
 }
+
+export interface OCRExtractionRawResponse {
+  extraction_id: string;
+  document_id: string;
+  attempt_number: number;
+  ocr_provider: string;
+  ocr_model_version: string | null;
+  processing_status: string;
+  raw_extracted_text: string | null;
+  raw_regions: Array<Record<string, unknown>>;
+  preprocessing_metadata: Record<string, unknown> | null;
+  overall_ocr_confidence: string | number | null;
+  processing_duration_ms: number | null;
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+}
+
+export interface OCRRevisionHistoryItem {
+  id: string;
+  document_id: string;
+  extraction_id: string | null;
+  action: string;
+  previous_status: string | null;
+  new_status: string | null;
+  changed_fields: Record<string, unknown> | null;
+  reason: string | null;
+  actor_id: string | null;
+  created_at: string;
+}
+
+export interface OCRProcessingHistoryResponse {
+  document_id: string;
+  extractions: OCRExtractionRawResponse[];
+  revisions: OCRRevisionHistoryItem[];
+}
+
+export interface ReviewDuplicateMatchRequest {
+  decision: "confirmed_duplicate" | "confirmed_distinct";
+  note?: string | null;
+}

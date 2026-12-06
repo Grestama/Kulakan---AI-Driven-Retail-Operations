@@ -129,7 +129,7 @@ export function LoginForm() {
       : null);
 
   return (
-    <Card padding="lg" className="w-full max-w-md shadow-md">
+    <Card padding="lg" emphasis="strong" className="w-full max-w-md shadow-md">
       <div className="mb-6 flex flex-col items-start gap-4">
         <BrandLogo />
         <div>

@@ -21,10 +21,10 @@ export function Sidebar({ user, items, pathname, onRequestLogout }: SidebarProps
   return (
     <aside
       aria-label="Navigasi utama"
-      className="hidden lg:fixed lg:inset-y-3 lg:left-3 lg:z-40 lg:flex lg:w-[16rem] lg:flex-col rounded-3xl border border-border/80 bg-surface shadow-sm"
+      className="hidden lg:fixed lg:inset-y-3 lg:left-3 lg:z-40 lg:flex lg:w-[16rem] lg:flex-col rounded-3xl border border-border bg-surface-sidebar shadow-sm"
     >
-      <div className="flex h-16 shrink-0 items-center border-b border-border/70 px-5">
-        <Link href={homeHref} aria-label="Beranda Kulakan">
+      <div className="flex h-16 shrink-0 items-center border-b border-border/80 px-5">
+        <Link href={homeHref} aria-label="Beranda Kulakan" className="transition-opacity hover:opacity-90">
           <BrandLogo />
         </Link>
       </div>
@@ -42,8 +42,8 @@ export function Sidebar({ user, items, pathname, onRequestLogout }: SidebarProps
         </ul>
       </nav>
 
-      <div className="shrink-0 border-t border-border/70 p-3.5">
-        <div className="mb-3 flex items-center gap-2.5 rounded-2xl bg-surface-subtle p-2.5">
+      <div className="shrink-0 border-t border-border p-3.5">
+        <div className="kulakan-card-interactive mb-3 flex items-center gap-2.5 rounded-2xl border border-border bg-surface-subtle p-2.5">
           <Avatar name={user.full_name} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-text-primary">{user.full_name}</p>

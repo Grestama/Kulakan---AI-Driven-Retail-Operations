@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.security.dependencies import get_cached_store
 from app.db.models.inventory_batch import InventoryBatch
 from app.db.models.product import Product
 from app.db.models.stock_movement import StockMovement
@@ -29,7 +30,7 @@ class InventoryRepository(BaseRepository[InventoryBatch]):
         return bind is not None and bind.dialect.name == "postgresql"
 
     def get_store_by_id(self, store_id: uuid.UUID) -> Store | None:
-        return self.session.get(Store, store_id)
+        return get_cached_store(self.session, store_id)
 
     def get_product_by_id(self, product_id: uuid.UUID) -> Product | None:
         return self.session.get(Product, product_id)
@@ -203,6 +204,59 @@ class InventoryRepository(BaseRepository[InventoryBatch]):
         if for_update and self.is_postgresql:
             stmt = stmt.with_for_update()
         return list(self.session.scalars(stmt).all())
+
+    def list_fefo_candidates_bulk(
+        self,
+        *,
+        store_id: uuid.UUID,
+        product_ids: list[uuid.UUID],
+        reference_date: date,
+        for_update: bool = False,
+    ) -> dict[uuid.UUID, list[InventoryBatch]]:
+        """Return FEFO-ordered allocatable batches grouped by product_id in one query."""
+        unique_ids = list(dict.fromkeys(product_ids))
+        if not unique_ids:
+            return {}
+
+        filters = [
+            InventoryBatch.store_id == store_id,
+            InventoryBatch.product_id.in_(unique_ids),
+            InventoryBatch.status == BatchStatus.ACTIVE.value,
+            InventoryBatch.remaining_quantity > 0,
+        ]
+        if not ALLOW_UNINSPECTED_ALLOCATION:
+            filters.append(InventoryBatch.requires_expiry_inspection.is_(False))
+
+        if TREAT_SAME_DAY_AS_EXPIRED:
+            filters.append(
+                (InventoryBatch.expiry_date.is_(None))
+                | (InventoryBatch.expiry_date > reference_date)
+            )
+        else:
+            filters.append(
+                (InventoryBatch.expiry_date.is_(None))
+                | (InventoryBatch.expiry_date >= reference_date)
+            )
+
+        null_expiry_rank = case((InventoryBatch.expiry_date.is_(None), 1), else_=0)
+        stmt = (
+            select(InventoryBatch)
+            .where(*filters)
+            .order_by(
+                InventoryBatch.product_id.asc(),
+                null_expiry_rank.asc(),
+                InventoryBatch.expiry_date.asc(),
+                InventoryBatch.received_at.asc(),
+                InventoryBatch.id.asc(),
+            )
+        )
+        if for_update and self.is_postgresql:
+            stmt = stmt.with_for_update()
+
+        grouped: dict[uuid.UUID, list[InventoryBatch]] = {pid: [] for pid in unique_ids}
+        for batch in self.session.scalars(stmt).all():
+            grouped.setdefault(batch.product_id, []).append(batch)
+        return grouped
 
     def list_near_expiry_batches(
         self,

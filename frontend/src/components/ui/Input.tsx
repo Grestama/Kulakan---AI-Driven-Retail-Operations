@@ -69,12 +69,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={Boolean(error) || undefined}
             aria-describedby={describedBy || undefined}
             className={cn(
-              "min-h-11 w-full rounded-lg border bg-surface px-3.5 py-2 text-sm text-text-primary",
-              "placeholder:text-text-muted transition-colors",
+              "min-h-11 w-full rounded-2xl border bg-surface-input px-3.5 py-2 text-sm text-text-primary",
+              "placeholder:text-text-muted transition-[border-color,box-shadow,background-color] duration-150",
               "disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-text-muted",
               error
-                ? "border-danger focus:border-danger"
-                : "border-border-strong hover:border-text-muted focus:border-primary",
+                ? "border-danger focus:border-danger focus:shadow-[var(--focus-ring-danger)]"
+                : "border-border-strong hover:border-primary-light focus:border-primary focus:shadow-[var(--focus-ring)]",
               Boolean(leftAddon) && "pl-10",
               Boolean(rightAddon) && "pr-11",
               className,

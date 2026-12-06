@@ -5,6 +5,36 @@ import { AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/Button";
 
+const OVERLAY_EXIT_MS = 140;
+
+/**
+ * Keeps an overlay mounted briefly while playing a crisp GPU exit animation,
+ * skipping exit delay immediately under `prefers-reduced-motion: reduce`.
+ */
+function useOverlayPresence(open: boolean) {
+  const [rendered, setRendered] = React.useState(open);
+
+  React.useEffect(() => {
+    if (open) {
+      setRendered(true);
+      return;
+    }
+    if (!rendered) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setRendered(false);
+      return;
+    }
+    const timer = setTimeout(() => setRendered(false), OVERLAY_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [open, rendered]);
+
+  return { rendered, isExiting: !open && rendered };
+}
+
 export interface ModalProps {
   open: boolean;
   onClose: () => void;
@@ -34,11 +64,14 @@ export function Modal({
 }: ModalProps) {
   const titleId = React.useId();
   const descId = React.useId();
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const { rendered, isExiting } = useOverlayPresence(open);
 
   React.useEffect(() => {
     if (!open) {
       return;
     }
+    const previousFocus = document.activeElement as HTMLElement | null;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -50,30 +83,42 @@ export function Modal({
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
+      if (previousFocus && typeof previousFocus.focus === "function" && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
     };
   }, [open, onClose]);
 
-  if (!open) {
+  if (!rendered) {
     return null;
   }
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+      className={cn(
+        "fixed inset-0 z-[70] flex items-center justify-center p-4",
+        isExiting && "pointer-events-none",
+      )}
+      aria-hidden={isExiting || undefined}
       role="presentation"
     >
       <div
-        className="fixed inset-0 bg-text-primary/45 backdrop-blur-[1px]"
+        className={cn(
+          "fixed inset-0 bg-backdrop backdrop-blur-[2px]",
+          isExiting ? "animate-backdrop-out" : "animate-backdrop-in",
+        )}
         aria-hidden="true"
-        onClick={closeOnBackdrop ? onClose : undefined}
+        onClick={closeOnBackdrop && open ? onClose : undefined}
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         className={cn(
-          "relative z-10 flex max-h-[90dvh] w-full flex-col rounded-2xl border border-border bg-surface shadow-lg",
+          "relative z-10 flex max-h-[90dvh] w-full flex-col rounded-3xl border border-border-strong/70 bg-surface-overlay shadow-lg",
+          isExiting ? "animate-modal-out" : "animate-modal-in",
           MODAL_WIDTHS[size],
         )}
       >
@@ -92,13 +137,13 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
 
         {footer ? (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3.5">
@@ -136,17 +181,18 @@ export function ConfirmationDialog({
   return (
     <Modal
       open={open}
-      onClose={isLoading ? () => undefined : onClose}
+      onClose={isLoading ? () => {} : onClose}
       title={title}
       size="sm"
       closeOnBackdrop={!isLoading}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={isLoading}>
+          <Button variant="outline" size="sm" onClick={onClose} disabled={isLoading}>
             {cancelLabel}
           </Button>
           <Button
             variant={tone === "danger" ? "danger" : "primary"}
+            size="sm"
             isLoading={isLoading}
             onClick={() => void onConfirm()}
           >
@@ -183,11 +229,13 @@ export function Drawer({
   children,
 }: DrawerProps) {
   const titleId = React.useId();
+  const { rendered, isExiting } = useOverlayPresence(open);
 
   React.useEffect(() => {
     if (!open) {
       return;
     }
+    const previousFocus = document.activeElement as HTMLElement | null;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -199,27 +247,43 @@ export function Drawer({
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
+      if (previousFocus && typeof previousFocus.focus === "function" && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
     };
   }, [open, onClose]);
 
-  if (!open) {
+  if (!rendered) {
     return null;
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex" role="presentation">
+    <div
+      className={cn("fixed inset-0 z-[60] flex", isExiting && "pointer-events-none")}
+      aria-hidden={isExiting || undefined}
+      role="presentation"
+    >
       <div
-        className="fixed inset-0 bg-text-primary/45 backdrop-blur-[1px]"
+        className={cn(
+          "fixed inset-0 bg-backdrop backdrop-blur-[2px]",
+          isExiting ? "animate-backdrop-out" : "animate-backdrop-in",
+        )}
         aria-hidden="true"
-        onClick={onClose}
+        onClick={open ? onClose : undefined}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          "relative z-10 flex h-full w-full max-w-[20rem] flex-col border-border bg-surface shadow-lg",
-          side === "right" ? "ml-auto border-l" : "mr-auto border-r",
+          "relative z-10 flex h-full w-full max-w-[23rem] flex-col border-border bg-surface-overlay shadow-lg",
+          side === "right"
+            ? isExiting
+              ? "animate-drawer-right-out ml-auto border-l rounded-l-3xl"
+              : "animate-drawer-right ml-auto border-l rounded-l-3xl"
+            : isExiting
+              ? "animate-drawer-left-out mr-auto border-r rounded-r-3xl"
+              : "animate-drawer-left mr-auto border-r rounded-r-3xl",
         )}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
@@ -230,12 +294,12 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Tutup panel"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary cursor-pointer"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
       </div>
     </div>
   );

@@ -25,11 +25,11 @@ interface ToastContextValue {
 const ToastContext = React.createContext<ToastContextValue | null>(null);
 
 const TOAST_STYLES: Record<SemanticTone, string> = {
-  success: "border-success-border bg-surface text-text-primary",
-  warning: "border-warning-border bg-surface text-text-primary",
-  danger: "border-danger-border bg-surface text-text-primary",
-  info: "border-info-border bg-surface text-text-primary",
-  neutral: "border-border bg-surface text-text-primary",
+  success: "border-success-border bg-surface-overlay text-text-primary",
+  warning: "border-warning-border bg-surface-overlay text-text-primary",
+  danger: "border-danger-border bg-surface-overlay text-text-primary",
+  info: "border-info-border bg-surface-overlay text-text-primary",
+  neutral: "border-border bg-surface-overlay text-text-primary",
 };
 
 const TOAST_ICON_STYLES: Record<SemanticTone, string> = {
@@ -109,7 +109,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               key={toast.id}
               role={toast.tone === "danger" ? "alert" : "status"}
               className={cn(
-                "pointer-events-auto flex w-full items-start gap-3 rounded-xl border p-3.5 shadow-md",
+                "animate-toast-in pointer-events-auto flex w-full items-start gap-3 rounded-2xl border p-3.5 shadow-md",
                 TOAST_STYLES[toast.tone],
               )}
             >

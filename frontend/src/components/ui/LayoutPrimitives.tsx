@@ -8,6 +8,8 @@ export type CardVariant = "surface" | "tonal-blue" | "tonal-yellow" | "hero";
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   padding?: "none" | "sm" | "md" | "lg";
   variant?: CardVariant;
+  interactive?: boolean;
+  emphasis?: "default" | "strong";
 }
 
 const CARD_PADDING = {
@@ -18,28 +20,170 @@ const CARD_PADDING = {
 };
 
 const CARD_VARIANTS: Record<CardVariant, string> = {
-  surface: "border border-border/80 bg-surface text-text-primary shadow-sm",
-  "tonal-blue": "border border-primary-border/80 bg-primary-soft text-text-primary",
-  "tonal-yellow": "border border-secondary-border bg-secondary-soft text-text-primary",
-  hero: "border border-primary/20 bg-primary text-primary-foreground shadow-md",
+  surface: "border border-border bg-surface text-text-primary shadow-sm",
+  "tonal-blue": "border border-primary-border bg-primary-soft/85 text-text-primary shadow-xs",
+  "tonal-yellow": "border border-secondary-border bg-secondary-soft text-text-primary shadow-xs",
+  hero: "border border-hero-border bg-primary bg-[image:var(--hero-gradient-rich)] text-hero-foreground shadow-md",
 };
 
 export function Card({
   padding = "md",
   variant = "surface",
+  interactive = true,
+  emphasis = "default",
   className,
   ...props
 }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-3xl transition-shadow",
+        "relative rounded-3xl",
         CARD_VARIANTS[variant],
+        emphasis === "strong" &&
+          (variant === "surface"
+            ? "border-[3px] border-border-strong shadow-sm"
+            : variant === "tonal-yellow"
+              ? "border-[3px] border-secondary-border-strong"
+              : variant === "tonal-blue"
+                ? "border-[3px] border-primary"
+                : "border-[3px] border-hero-border-strong"),
+        interactive &&
+          (variant === "tonal-yellow"
+            ? "kulakan-card-interactive kulakan-card-pop-coral"
+            : variant === "hero"
+              ? "kulakan-card-interactive kulakan-card-pop-hero"
+              : "kulakan-card-interactive"),
         CARD_PADDING[padding],
         className,
       )}
       {...props}
     />
+  );
+}
+
+export interface KpiCardProps {
+  label: string;
+  value: React.ReactNode;
+  subtitle?: React.ReactNode;
+  icon?: React.ReactNode;
+  iconTone?: "primary" | "secondary" | "success" | "warning" | "danger";
+  footer?: React.ReactNode;
+  variant?: CardVariant;
+  className?: string;
+}
+
+const KPI_ICON_TONES = {
+  primary: "bg-primary-soft text-primary border-primary-border/70",
+  secondary: "bg-secondary-soft text-on-secondary-container border-secondary-border",
+  success: "bg-success-soft text-success border-success-border",
+  warning: "bg-warning-soft text-warning border-warning-border",
+  danger: "bg-danger-soft text-danger border-danger-border",
+};
+
+/**
+ * Reusable Material You KPI metric card with crisp tonal icon medallion & tactile hover lift.
+ */
+export function KpiCard({
+  label,
+  value,
+  subtitle,
+  icon,
+  iconTone = "primary",
+  footer,
+  variant = "surface",
+  className,
+}: KpiCardProps) {
+  return (
+    <Card variant={variant} interactive className={cn("group flex flex-col justify-between", className)}>
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">{label}</p>
+          {icon ? (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105",
+                KPI_ICON_TONES[iconTone],
+              )}
+            >
+              {icon}
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-text-primary">
+          {value}
+        </div>
+        {subtitle ? <div className="mt-1 text-xs leading-relaxed text-text-secondary">{subtitle}</div> : null}
+      </div>
+      {footer ? <div className="mt-3.5 pt-2.5 border-t border-border-subtle/80">{footer}</div> : null}
+    </Card>
+  );
+}
+
+export interface TabOption<T extends string = string> {
+  value: T;
+  label: string;
+  icon?: React.ReactNode;
+  badge?: number | string;
+}
+
+export function Tabs<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel = "Navigasi tab",
+  className,
+}: {
+  options: TabOption<T>[];
+  value: T;
+  onChange: (next: T) => void;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={cn(
+        "inline-flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-surface p-1.5 shadow-xs",
+        className,
+      )}
+    >
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(opt.value)}
+            className={cn(
+              "inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-medium cursor-pointer select-none",
+              "transition-[background-color,color,border-color] duration-150",
+              active
+                ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs hover:bg-surface hover:text-primary hover:border-primary"
+                : "border-border-subtle bg-surface-subtle/50 text-text-secondary hover:border-primary hover:bg-primary hover:text-primary-foreground",
+            )}
+          >
+            {opt.icon ? <span aria-hidden="true" className="shrink-0">{opt.icon}</span> : null}
+            <span>{opt.label}</span>
+            {opt.badge !== undefined ? (
+              <span
+                className={cn(
+                  "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none",
+                  active
+                    ? "bg-secondary text-secondary-foreground"
+                    : "bg-surface-subtle text-text-secondary",
+                )}
+              >
+                {opt.badge}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -70,7 +214,10 @@ export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDi
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4", className)}
+      className={cn(
+        "mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4",
+        className,
+      )}
       {...props}
     />
   );
@@ -107,16 +254,18 @@ export function Breadcrumb({
           const isLast = idx === items.length - 1;
           return (
             <li key={`${item.label}-${idx}`} className="inline-flex items-center gap-1.5">
-              {idx > 0 ? <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+              {idx > 0 ? (
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-border-strong" aria-hidden="true" />
+              ) : null}
               {item.href && !isLast ? (
                 <Link
                   href={item.href}
-                  className="hover:text-primary transition-colors"
+                  className="hover:text-primary transition-colors rounded px-0.5"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span aria-current={isLast ? "page" : undefined} className="text-text-secondary">
+                <span aria-current={isLast ? "page" : undefined} className="text-text-secondary font-semibold">
                   {item.label}
                 </span>
               )}
@@ -161,7 +310,7 @@ export function PageHeader({
           {badge}
         </div>
         {description ? (
-          <p className="mt-1 max-w-2xl text-sm text-text-secondary">{description}</p>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-secondary">{description}</p>
         ) : null}
       </div>
       {actions ? (
@@ -192,7 +341,7 @@ export function SectionHeader({
       )}
     >
       <div>
-        <h2 className="text-base font-semibold text-text-primary">{title}</h2>
+        <h2 className="text-base font-semibold tracking-tight text-text-primary">{title}</h2>
         {description ? <p className="text-xs text-text-secondary">{description}</p> : null}
       </div>
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}

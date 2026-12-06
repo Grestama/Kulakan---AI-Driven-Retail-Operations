@@ -5,11 +5,14 @@
 
 import { apiClient } from "@/lib/api/client";
 import type {
+  AnalyticsTransactionsQuery,
   CreateExpenseRequest,
   ExpenseCategory,
   ExpenseItem,
   ExpenseListResponse,
   ExpenseStatus,
+  FinancialAnalyticsQuery,
+  FinancialAnalyticsResponse,
   FinancialReportDetail,
   FinancialReportListResponse,
   FinancialReportStatus,
@@ -20,9 +23,42 @@ import type {
   SettlementStatus,
   SupplierSettlementListResponse,
   SupplierSettlementStatement,
+  TransactionDrilldownListResponse,
 } from "@/types/financial";
 
 export const financialService = {
+  async getAnalytics(
+    params?: FinancialAnalyticsQuery,
+  ): Promise<FinancialAnalyticsResponse> {
+    return apiClient.get<FinancialAnalyticsResponse>("/financial/analytics", {
+      params: params as Record<string, string | number | boolean | undefined>,
+    });
+  },
+
+  async listAnalyticsTransactions(
+    params?: AnalyticsTransactionsQuery,
+  ): Promise<TransactionDrilldownListResponse> {
+    return apiClient.get<TransactionDrilldownListResponse>(
+      "/financial/analytics/transactions",
+      {
+        params: params as Record<string, string | number | boolean | undefined>,
+      },
+    );
+  },
+
+  async exportAnalyticsBlob(
+    format: ReportExportFormat,
+    params?: Omit<FinancialAnalyticsQuery, "include_zero_sales" | "top_limit" | "tx_status">,
+  ): Promise<{ blob: Blob; filename: string | null }> {
+    const res = await apiClient.getBlob("/financial/analytics/export", {
+      params: {
+        format,
+        ...(params as Record<string, string | number | boolean | undefined>),
+      },
+    });
+    return { blob: res.blob, filename: res.filename };
+  },
+
   async listReports(params?: {
     report_type?: FinancialReportType;
     status?: FinancialReportStatus;

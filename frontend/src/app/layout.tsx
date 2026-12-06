@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { AppProviders } from "@/components/providers/AppProviders";
+import { THEME_INIT_SCRIPT } from "@/features/theme/ThemeProvider";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -30,7 +31,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#305a9c",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#39455b" },
+    { media: "(prefers-color-scheme: dark)", color: "#111720" },
+  ],
 };
 
 export default function RootLayout({
@@ -41,8 +45,13 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      data-theme="light"
+      suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-dvh bg-bg font-sans text-text-primary antialiased">
         <AppProviders>{children}</AppProviders>
       </body>

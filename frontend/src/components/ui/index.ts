@@ -1,16 +1,30 @@
-export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "@/components/ui/Button";
-export { Input, PasswordInput, type InputProps, type PasswordInputProps } from "@/components/ui/Input";
+export {
+  Button,
+  IconButton,
+  type ButtonProps,
+  type ButtonSize,
+  type ButtonVariant,
+  type IconButtonProps,
+} from "@/components/ui/Button";
+export {
+  Input,
+  PasswordInput,
+  type InputProps,
+  type PasswordInputProps,
+} from "@/components/ui/Input";
 export {
   Textarea,
   Select,
   Checkbox,
   RadioGroup,
+  Toggle,
   type TextareaProps,
   type SelectOption,
   type SelectProps,
   type CheckboxProps,
   type RadioOption,
   type RadioGroupProps,
+  type ToggleProps,
 } from "@/components/ui/FormControls";
 export {
   Badge,
@@ -26,6 +40,8 @@ export {
 } from "@/components/ui/DisplayPrimitives";
 export {
   Card,
+  KpiCard,
+  Tabs,
   CardHeader,
   CardTitle,
   CardDescription,
@@ -36,6 +52,9 @@ export {
   PageHeader,
   SectionHeader,
   type CardProps,
+  type CardVariant,
+  type KpiCardProps,
+  type TabOption,
   type BreadcrumbItem,
   type PageHeaderProps,
   type SectionHeaderProps,
@@ -57,3 +76,25 @@ export {
   type DataTableProps,
   type TablePaginationProps,
 } from "@/components/ui/DataDisplay";
+export {
+  AmbientBackground,
+  IsometricCommerce3D,
+  type AmbientVariant,
+  type AmbientBackgroundProps,
+  type IsometricCommerce3DProps,
+} from "@/components/ui/AmbientVisuals";
+export {
+  CardboardBoxes3D,
+  type CardboardBoxes3DProps,
+} from "@/components/ui/CardboardBoxes3D";
+export {
+  CompositionDonutChart,
+  InteractiveBarChart,
+  StackedProportionBar,
+  type DonutSegment,
+  type CompositionDonutChartProps,
+  type HorizontalBarDatum,
+  type InteractiveBarChartProps,
+  type StackedSegment,
+} from "@/components/ui/Charts";
+export { ScrollReveal, type ScrollRevealProps } from "@/components/ui/ScrollReveal";

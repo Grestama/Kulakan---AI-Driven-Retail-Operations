@@ -30,20 +30,28 @@ export function NavigationItemLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex min-h-11 items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition-all",
+        "group relative flex min-h-11 items-center gap-3 rounded-full border px-4 py-2.5 text-sm font-medium transition-[background-color,color,border-color] duration-150",
         active
-          ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-          : "text-text-secondary hover:bg-primary-soft/75 hover:text-primary",
+          ? "border-nav-active-border bg-nav-active-bg text-nav-active-fg font-semibold shadow-sm hover:bg-surface hover:text-primary hover:border-primary"
+          : "border-transparent text-text-secondary hover:border-primary-border hover:bg-primary-soft/80 hover:text-primary",
       )}
     >
       <NavIcon
         icon={item.icon}
         className={cn(
-          "h-5 w-5 shrink-0 transition-colors",
-          active ? "text-secondary" : "text-text-muted group-hover:text-primary",
+          "h-5 w-5 shrink-0 transition-colors duration-150",
+          active
+            ? "text-nav-active-icon group-hover:text-secondary"
+            : "text-text-muted group-hover:text-primary",
         )}
       />
       <span className="truncate">{item.label}</span>
+      {active ? (
+        <span
+          aria-hidden="true"
+          className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-nav-active-icon"
+        />
+      ) : null}
     </Link>
   );
 }

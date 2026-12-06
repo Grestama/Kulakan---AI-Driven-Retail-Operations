@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CalendarCheck,
+  Eye,
   History,
   Layers,
   Plus,
@@ -15,6 +16,7 @@ import { dashboardService, inventoryService, productService } from "@/services";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { hasPermission } from "@/lib/permissions/rbac";
 import { formatDateTimeID, formatNumber } from "@/lib/utils/format";
+import { KULAKAN_CHART_COLORS as KULAKAN_COLORS } from "@/styles/tokens";
 import { ApiClientError } from "@/types/api";
 import type { DashboardInventoryMetrics } from "@/types/dashboard";
 import type {
@@ -23,6 +25,7 @@ import type {
   BatchStatus,
   ExpirationStatus,
   FEFOPlanResponse,
+  InventoryBatchDetailResponse,
   InventoryBatchItem,
   StockMovementItem,
 } from "@/types/inventory";
@@ -30,8 +33,10 @@ import type { ProductItem } from "@/types/product";
 import {
   Alert,
   ConfirmationDialog,
+  Drawer,
   EmptyState,
   ErrorState,
+  InlineLoader,
   Modal,
   useToast,
 } from "@/components/feedback";
@@ -49,6 +54,8 @@ import {
   Input,
   PageHeader,
   Select,
+  Skeleton,
+  StackedProportionBar,
   StatusBadge,
   TablePagination,
   Textarea,
@@ -128,43 +135,105 @@ export function InventoryFeature() {
   const [fefoPlan, setFefoPlan] = React.useState<FEFOPlanResponse | null>(null);
   const [isPlanningFefo, setIsPlanningFefo] = React.useState(false);
 
+  // Batch Detail Drawer (Phase 17 wiring to inventoryService.getBatch)
+  const [detailBatchOpen, setDetailBatchOpen] = React.useState(false);
+  const [detailBatchPreview, setDetailBatchPreview] = React.useState<InventoryBatchItem | null>(
+    null,
+  );
+  const [detailBatchData, setDetailBatchData] = React.useState<InventoryBatchDetailResponse | null>(
+    null,
+  );
+  const [isLoadingBatchDetail, setIsLoadingBatchDetail] = React.useState(false);
+  const [batchDetailError, setBatchDetailError] = React.useState<string | null>(null);
+
+  const handleOpenBatchDetail = async (row: InventoryBatchItem) => {
+    setDetailBatchPreview(row);
+    setDetailBatchData(null);
+    setBatchDetailError(null);
+    setDetailBatchOpen(true);
+    setIsLoadingBatchDetail(true);
+    try {
+      const detail = await inventoryService.getBatch(row.id);
+      setDetailBatchData(detail);
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      setBatchDetailError(apiErr?.userMessage ?? "Riwayat mutasi detail batch belum dapat dimuat.");
+    } finally {
+      setIsLoadingBatchDetail(false);
+    }
+  };
+
+  const productsLoadedRef = React.useRef(false);
+
   const loadData = React.useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const [invDash, prodRes] = await Promise.all([
-        dashboardService.getInventorySummary({ limit: 1, offset: 0 }).catch(() => null),
-        productService.listProducts({ status: "active", limit: 200, offset: 0 }),
-      ]);
-      if (invDash) setMetrics(invDash.metrics);
-      setProducts(prodRes.items);
+      const invDashPromise = dashboardService
+        .getInventorySummary({ limit: 1, offset: 0 })
+        .catch(() => null);
+      const productsPromise = productsLoadedRef.current
+        ? Promise.resolve(null)
+        : productService.listProducts({ status: "active", limit: 200, offset: 0 });
 
       if (tab === "batches") {
-        const res = await inventoryService.listBatches({
-          product_id: productFilter || undefined,
-          source_type: sourceFilter || undefined,
-          status: statusFilter || undefined,
-          include_depleted: statusFilter === "depleted",
-          offset,
-          limit: 15,
-        });
+        const [invDash, prodRes, res] = await Promise.all([
+          invDashPromise,
+          productsPromise,
+          inventoryService.listBatches({
+            product_id: productFilter || undefined,
+            source_type: sourceFilter || undefined,
+            status: statusFilter || undefined,
+            include_depleted: statusFilter === "depleted",
+            offset,
+            limit: 15,
+          }),
+        ]);
+        if (invDash) setMetrics(invDash.metrics);
+        if (prodRes) {
+          productsLoadedRef.current = true;
+          setProducts(prodRes.items);
+        }
         setBatches(res.items);
         setBatchTotal(res.total);
       } else if (tab === "expiry") {
-        const [near, exp] = await Promise.all([
+        const [invDash, prodRes, near, exp] = await Promise.all([
+          invDashPromise,
+          productsPromise,
           inventoryService.listNearExpiry({ limit: 50, offset: 0 }),
           inventoryService.listExpired({ limit: 50, offset: 0 }),
         ]);
+        if (invDash) setMetrics(invDash.metrics);
+        if (prodRes) {
+          productsLoadedRef.current = true;
+          setProducts(prodRes.items);
+        }
         setNearBatches(near.items);
         setExpiredBatches(exp.items);
       } else if (tab === "movements") {
-        const mov = await inventoryService.listMovements({
-          product_id: productFilter || undefined,
-          offset,
-          limit: 20,
-        });
+        const [invDash, prodRes, mov] = await Promise.all([
+          invDashPromise,
+          productsPromise,
+          inventoryService.listMovements({
+            product_id: productFilter || undefined,
+            offset,
+            limit: 20,
+          }),
+        ]);
+        if (invDash) setMetrics(invDash.metrics);
+        if (prodRes) {
+          productsLoadedRef.current = true;
+          setProducts(prodRes.items);
+        }
         setMovements(mov.items);
         setMovementTotal(mov.total);
+      } else {
+        const [invDash, prodRes] = await Promise.all([invDashPromise, productsPromise]);
+        if (invDash) setMetrics(invDash.metrics);
+        if (prodRes) {
+          productsLoadedRef.current = true;
+          setProducts(prodRes.items);
+        }
       }
     } catch (err) {
       setError(
@@ -370,46 +439,57 @@ export function InventoryFeature() {
         />
       ),
     },
-    ...(canManage
-      ? [
-          {
-            key: "actions",
-            header: "Tindakan",
-            align: "right" as const,
-            render: (row: InventoryBatchItem) => (
-              <div className="flex justify-end gap-1.5">
-                {row.requires_expiry_inspection ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setInspectBatch(row);
-                      setInspectStatus("known");
-                      setInspectDate("");
-                    }}
-                    leftIcon={<CalendarCheck className="h-3.5 w-3.5" />}
-                  >
-                    Cek Tanggal
-                  </Button>
-                ) : null}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setAdjustBatch(row);
-                    setAdjustReason("damaged");
-                    setAdjustQtyChange("-1");
-                    setAdjustDesc("");
-                  }}
-                  leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
-                >
-                  Sesuaikan
-                </Button>
-              </div>
-            ),
-          } satisfies DataTableColumn<InventoryBatchItem>,
-        ]
-      : []),
+    {
+      key: "actions",
+      header: "Tindakan",
+      align: "right" as const,
+      render: (row: InventoryBatchItem) => (
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              void handleOpenBatchDetail(row);
+            }}
+            leftIcon={<Eye className="h-3.5 w-3.5" />}
+          >
+            Detail
+          </Button>
+          {canManage && row.requires_expiry_inspection ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setInspectBatch(row);
+                setInspectStatus("known");
+                setInspectDate("");
+              }}
+              leftIcon={<CalendarCheck className="h-3.5 w-3.5" />}
+            >
+              Cek Tanggal
+            </Button>
+          ) : null}
+          {canManage ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setAdjustBatch(row);
+                setAdjustReason("damaged");
+                setAdjustQtyChange("-1");
+                setAdjustDesc("");
+              }}
+              leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" />}
+            >
+              Sesuaikan
+            </Button>
+          ) : null}
+        </div>
+      ),
+    } satisfies DataTableColumn<InventoryBatchItem>,
   ];
 
   const movementColumns: DataTableColumn<StockMovementItem>[] = [
@@ -498,39 +578,75 @@ export function InventoryFeature() {
         }
       />
 
-      {metrics ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {isLoading && !metrics ? (
+        <div
+          role="status"
+          aria-label="Memuat ringkasan stok..."
+          className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+        >
           <Card variant="tonal-blue" padding="sm">
-            <p className="text-xs font-medium text-on-primary-container">Layak Jual</p>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatNumber(metrics.total_available_sellable_units)} unit
-            </p>
-            <p className="text-[11px] text-text-secondary">
+            <Skeleton className="h-3.5 w-20 rounded-lg" />
+            <Skeleton className="mt-2 h-7 w-24 rounded-xl" />
+            <Skeleton className="mt-1.5 h-3 w-28 max-w-full rounded-lg" />
+          </Card>
+          <Card variant="tonal-yellow" padding="sm">
+            <Skeleton className="h-3.5 w-24 rounded-lg" />
+            <Skeleton className="mt-2 h-7 w-24 rounded-xl" />
+            <Skeleton className="mt-1.5 h-3 w-28 max-w-full rounded-lg" />
+          </Card>
+          <Card padding="sm">
+            <Skeleton className="h-3.5 w-24 rounded-lg" />
+            <Skeleton className="mt-2 h-7 w-20 rounded-xl" />
+            <Skeleton className="mt-1.5 h-3 w-36 max-w-full rounded-lg" />
+          </Card>
+          <Card padding="sm">
+            <Skeleton className="h-3.5 w-28 rounded-lg" />
+            <Skeleton className="mt-2 h-7 w-20 rounded-xl" />
+            <Skeleton className="mt-1.5 h-3 w-32 max-w-full rounded-lg" />
+          </Card>
+          <span className="sr-only">Memuat ringkasan stok...</span>
+        </div>
+      ) : metrics ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Card variant="tonal-blue" padding="sm" className="flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-medium text-on-primary-container">Layak Jual</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">
+                {formatNumber(metrics.total_available_sellable_units)} unit
+              </p>
+            </div>
+            <p className="mt-1 text-[11px] text-text-secondary">
               Tereservasi: {formatNumber(metrics.total_reserved_units)}
             </p>
           </Card>
-          <Card variant="tonal-yellow" padding="sm">
-            <p className="text-xs font-medium text-on-secondary-container">Stok Konsinyasi</p>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatNumber(metrics.consignment_available_units)} unit
-            </p>
-            <p className="text-[11px] text-text-secondary">
+          <Card variant="tonal-yellow" padding="sm" className="flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-medium text-on-secondary-container">Stok Konsinyasi</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">
+                {formatNumber(metrics.consignment_available_units)} unit
+              </p>
+            </div>
+            <p className="mt-1 text-[11px] text-text-secondary">
               Milik toko: {formatNumber(metrics.store_owned_available_units)}
             </p>
           </Card>
-          <Card padding="sm">
-            <p className="text-xs font-medium text-text-muted">Perlu Cek Label</p>
-            <p className="mt-1 text-xl font-bold tabular-nums text-warning">
-              {formatNumber(metrics.pending_inspection_units)} unit
-            </p>
-            <p className="text-[11px] text-text-secondary">Belum bisa dijual sebelum diperiksa</p>
+          <Card padding="sm" className="flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-medium text-text-muted">Perlu Cek Label</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-warning">
+                {formatNumber(metrics.pending_inspection_units)} unit
+              </p>
+            </div>
+            <p className="mt-1 text-[11px] text-text-secondary">Belum bisa dijual sebelum diperiksa</p>
           </Card>
-          <Card padding="sm">
-            <p className="text-xs font-medium text-text-muted">Lewat Kedaluwarsa</p>
-            <p className="mt-1 text-xl font-bold tabular-nums text-danger">
-              {formatNumber(metrics.expired_stock_units)} unit
-            </p>
-            <p className="text-[11px] text-text-secondary">Otomatis diblokir dari POS</p>
+          <Card padding="sm" className="flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-medium text-text-muted">Lewat Kedaluwarsa</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-danger">
+                {formatNumber(metrics.expired_stock_units)} unit
+              </p>
+            </div>
+            <p className="mt-1 text-[11px] text-text-secondary">Otomatis diblokir dari POS</p>
           </Card>
         </div>
       ) : null}
@@ -599,7 +715,7 @@ export function InventoryFeature() {
                 { value: "", label: "Semua Produk" },
                 ...products.map((p) => ({ value: p.id, label: p.name })),
               ]}
-              containerClassName="w-full sm:w-60"
+              containerClassName="w-full sm:min-w-[14rem] sm:flex-1"
             />
             <Select
               aria-label="Filter sumber stok"
@@ -613,7 +729,7 @@ export function InventoryFeature() {
                 { value: "store_owned", label: "Milik Toko" },
                 { value: "consignment", label: "Titipan Konsinyasi" },
               ]}
-              containerClassName="w-full sm:w-48"
+              containerClassName="w-full sm:min-w-[12rem] sm:flex-1"
             />
             <Select
               aria-label="Filter status batch"
@@ -629,7 +745,7 @@ export function InventoryFeature() {
                 { value: "expired", label: "Kedaluwarsa" },
                 { value: "depleted", label: "Habis" },
               ]}
-              containerClassName="w-full sm:w-48"
+              containerClassName="w-full sm:min-w-[12rem] sm:flex-1"
             />
           </FilterBar>
 
@@ -637,6 +753,7 @@ export function InventoryFeature() {
             columns={batchColumns}
             data={batches}
             rowKey={(b) => b.id}
+            onRowClick={(row) => void handleOpenBatchDetail(row)}
             caption="Daftar batch inventori berdasarkan urutan FEFO"
             isLoading={isLoading}
             emptyState={
@@ -659,19 +776,39 @@ export function InventoryFeature() {
       ) : null}
 
       {tab === "expiry" ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Card>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-stretch">
+          <Card className="flex flex-col">
             <CardHeader>
-              <CardTitle>Sudah Kedaluwarsa ({expiredBatches.length})</CardTitle>
+              <CardTitle>
+                Sudah Kedaluwarsa{isLoading && expiredBatches.length === 0 ? "" : ` (${expiredBatches.length})`}
+              </CardTitle>
               <CardDescription>
                 Diblokir otomatis dari penjualan POS. Lakukan penyesuaian barang kedaluwarsa.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              {expiredBatches.length === 0 ? (
+            <CardContent className="flex flex-1 flex-col">
+              {isLoading && expiredBatches.length === 0 ? (
+                <div
+                  role="status"
+                  aria-label="Memuat batch kedaluwarsa..."
+                  className="flex flex-col gap-3"
+                >
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 py-2">
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-4 w-40 rounded-md" />
+                        <Skeleton className="h-5 w-28 rounded-full" />
+                      </div>
+                      <Skeleton className="h-4 w-16 rounded-md" />
+                    </div>
+                  ))}
+                  <span className="sr-only">Memuat batch kedaluwarsa...</span>
+                </div>
+              ) : expiredBatches.length === 0 ? (
                 <EmptyState
                   title="Tidak ada batch kedaluwarsa"
                   description="Semua stok dengan sisa > 0 masih dalam tanggal aman."
+                  className="flex-1"
                 />
               ) : (
                 <ul className="divide-y divide-border">
@@ -696,18 +833,38 @@ export function InventoryFeature() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="flex flex-col">
             <CardHeader>
-              <CardTitle>Mendekati Kedaluwarsa ({nearBatches.length})</CardTitle>
+              <CardTitle>
+                Mendekati Kedaluwarsa{isLoading && nearBatches.length === 0 ? "" : ` (${nearBatches.length})`}
+              </CardTitle>
               <CardDescription>
                 Prioritas penjualan pertama berdasarkan mesin FEFO backend.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              {nearBatches.length === 0 ? (
+            <CardContent className="flex flex-1 flex-col">
+              {isLoading && nearBatches.length === 0 ? (
+                <div
+                  role="status"
+                  aria-label="Memuat batch mendekati kedaluwarsa..."
+                  className="flex flex-col gap-3"
+                >
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 py-2">
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-4 w-40 rounded-md" />
+                        <Skeleton className="h-5 w-28 rounded-full" />
+                      </div>
+                      <Skeleton className="h-4 w-16 rounded-md" />
+                    </div>
+                  ))}
+                  <span className="sr-only">Memuat batch mendekati kedaluwarsa...</span>
+                </div>
+              ) : nearBatches.length === 0 ? (
                 <EmptyState
                   title="Tidak ada batch mendekati kedaluwarsa"
                   description="Belum ada batch dalam rentang hari peringatan toko."
+                  className="flex-1"
                 />
               ) : (
                 <ul className="divide-y divide-border">
@@ -799,6 +956,12 @@ export function InventoryFeature() {
                 Cek Urutan FEFO
               </Button>
             </form>
+
+            {isPlanningFefo ? (
+              <div className="mt-4">
+                <InlineLoader label="Menghitung simulasi urutan FEFO..." />
+              </div>
+            ) : null}
 
             {fefoPlan ? (
               <div className="mt-5 flex flex-col gap-3">
@@ -1019,6 +1182,149 @@ export function InventoryFeature() {
         tone="danger"
         isLoading={isAdjusting}
       />
+
+      {/* Batch Detail & Movement History Drawer */}
+      <Drawer
+        open={detailBatchOpen}
+        onClose={() => setDetailBatchOpen(false)}
+        title="Detail Batch Inventori"
+        side="right"
+      >
+        {(() => {
+          const active = detailBatchData ?? detailBatchPreview;
+          if (!active) return null;
+          const usedQty = Math.max(0, active.initial_quantity - active.remaining_quantity);
+          return (
+            <div className="flex flex-col gap-4">
+              <div className="rounded-2xl border border-border bg-surface-subtle/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-primary">
+                    {active.batch_code}
+                  </span>
+                  <Badge tone={active.source_type === "consignment" ? "warning" : "info"}>
+                    {active.source_type === "consignment" ? "Titipan Konsinyasi" : "Milik Toko"}
+                  </Badge>
+                </div>
+                <p className="mt-1.5 text-base font-bold text-text-primary">
+                  {active.product_name_snapshot}
+                </p>
+                <div className="mt-2.5">
+                  <DateTapeLabel
+                    expiryDate={active.expiry_date}
+                    daysUntilExpiry={active.days_until_expiry}
+                    expirationStatus={active.expiration_status}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Proporsi Kuantitas Batch ({formatNumber(active.initial_quantity)}{" "}
+                  {active.unit_snapshot} awal)
+                </p>
+                <StackedProportionBar
+                  segments={[
+                    {
+                      id: "remaining",
+                      label: "Sisa Aktif",
+                      value: active.remaining_quantity,
+                      displayValue: `${formatNumber(active.remaining_quantity)} ${active.unit_snapshot}`,
+                      color: active.is_allocatable
+                        ? KULAKAN_COLORS.primary
+                        : KULAKAN_COLORS.danger,
+                    },
+                    {
+                      id: "used",
+                      label: "Keluar / Terpakai",
+                      value: usedQty,
+                      displayValue: `${formatNumber(usedQty)} ${active.unit_snapshot}`,
+                      color: KULAKAN_COLORS.secondary,
+                    },
+                  ]}
+                />
+              </div>
+
+              <dl className="grid grid-cols-2 gap-2.5 rounded-2xl border border-border bg-surface p-3.5 text-xs">
+                <div>
+                  <dt className="text-text-muted">Status Batch</dt>
+                  <dd className="mt-0.5 font-semibold text-text-primary">
+                    {active.is_allocatable ? "Layak Jual (FEFO)" : active.status}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-text-muted">Diterima Pada</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-text-primary">
+                    {formatDateTimeID(active.received_at)}
+                  </dd>
+                </div>
+                {active.batch_reference ? (
+                  <div className="col-span-2">
+                    <dt className="text-text-muted">Referensi Batch</dt>
+                    <dd className="mt-0.5 font-mono text-text-primary">{active.batch_reference}</dd>
+                  </div>
+                ) : null}
+                {active.notes ? (
+                  <div className="col-span-2">
+                    <dt className="text-text-muted">Catatan</dt>
+                    <dd className="mt-0.5 text-text-secondary">{active.notes}</dd>
+                  </div>
+                ) : null}
+              </dl>
+
+              <div>
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  <History className="h-3.5 w-3.5" aria-hidden="true" />
+                  Riwayat Mutasi Batch
+                </p>
+                {isLoadingBatchDetail ? (
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-14 rounded-2xl" />
+                    <Skeleton className="h-14 rounded-2xl" />
+                  </div>
+                ) : batchDetailError ? (
+                  <Alert tone="warning" message={batchDetailError} />
+                ) : !detailBatchData || detailBatchData.movements.length === 0 ? (
+                  <p className="rounded-2xl border border-dashed border-border bg-surface-subtle/60 px-3.5 py-3 text-xs text-text-muted">
+                    Belum ada riwayat mutasi tercatat pada batch ini.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {detailBatchData.movements.map((mov) => (
+                      <li
+                        key={mov.id}
+                        className="rounded-2xl border border-border bg-surface p-3 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Badge tone={mov.quantity_change < 0 ? "warning" : "success"}>
+                            {MOVEMENT_LABELS[mov.movement_type] ?? mov.movement_type}
+                          </Badge>
+                          <span
+                            className={`font-bold tabular-nums ${
+                              mov.quantity_change < 0 ? "text-danger" : "text-success"
+                            }`}
+                          >
+                            {mov.quantity_change > 0
+                              ? `+${mov.quantity_change}`
+                              : mov.quantity_change}{" "}
+                            {active.unit_snapshot}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] tabular-nums text-text-muted">
+                          Stok: {mov.quantity_before} &rarr; {mov.quantity_after} &middot;{" "}
+                          {formatDateTimeID(mov.created_at)}
+                        </p>
+                        {mov.description ? (
+                          <p className="mt-1 text-text-secondary">{mov.description}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+      </Drawer>
     </div>
   );
 }

@@ -11,3 +11,7 @@ export {
   type PaymentStatusKind,
   type ExpiryStatusKind,
 } from "@/components/shared/BusinessComponents";
+export {
+  ThemeSwitcher,
+  type ThemeSwitcherProps,
+} from "@/components/shared/ThemeSwitcher";

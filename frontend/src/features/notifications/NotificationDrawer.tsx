@@ -62,6 +62,7 @@ export function NotificationDrawer({
   const [items, setItems] = React.useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(false);
+  const [hasLoaded, setHasLoaded] = React.useState(false);
   const [error, setError] = React.useState<ApiClientError | null>(null);
   const [isMarkingAll, setIsMarkingAll] = React.useState(false);
   const [resolvingItem, setResolvingItem] = React.useState<NotificationItem | null>(null);
@@ -100,6 +101,7 @@ export function NotificationDrawer({
       );
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
     }
   }, [filter, onUnreadCountChange]);
 
@@ -179,10 +181,10 @@ export function NotificationDrawer({
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+              className={`rounded-full border-2 px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-[0.97] cursor-pointer ${
                 filter === key
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-surface-subtle text-text-secondary hover:bg-primary-soft hover:text-primary"
+                  ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
+                  : "border-border bg-surface-subtle text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
               }`}
             >
               {label}
@@ -213,7 +215,7 @@ export function NotificationDrawer({
           ) : null}
         </div>
 
-        {isLoading ? (
+        {isLoading || (open && !hasLoaded && !error) ? (
           <div className="flex flex-col gap-3">
             {Array.from({ length: 4 }).map((_, idx) => (
               <div key={idx} className="rounded-2xl border border-border p-3.5">
@@ -244,7 +246,7 @@ export function NotificationDrawer({
               return (
                 <li
                   key={item.id}
-                  className={`rounded-2xl border p-3.5 transition-colors ${
+                  className={`kulakan-card-interactive rounded-2xl border p-3.5 ${
                     item.is_read
                       ? "border-border bg-surface"
                       : "border-primary-border bg-primary-soft/50"

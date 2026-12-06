@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Plus, Power, RefreshCw, Shield, Users } from "lucide-react";
+import { Bell, Palette, Plus, Power, RefreshCw, Shield, Users } from "lucide-react";
 import { notificationService, userService } from "@/services";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { hasPermission } from "@/lib/permissions/rbac";
@@ -21,7 +21,7 @@ import {
   Modal,
   useToast,
 } from "@/components/feedback";
-import { UserRoleBadge } from "@/components/shared";
+import { ThemeSwitcher, UserRoleBadge } from "@/components/shared";
 import {
   Badge,
   Button,
@@ -36,6 +36,7 @@ import {
   PageHeader,
   PasswordInput,
   Select,
+  Skeleton,
   StatusBadge,
   TablePagination,
   type DataTableColumn,
@@ -48,8 +49,16 @@ export function SettingsFeature() {
   const canManageUsers = hasPermission(user, "users:manage");
   const canReadAudit = hasPermission(user, "audit:read");
 
-  const defaultTab = canManageNotif ? "notifications" : canManageUsers ? "users" : "audit";
-  const [tab, setTab] = React.useState<"notifications" | "users" | "audit">(defaultTab);
+  const defaultTab = canManageNotif
+    ? "notifications"
+    : canManageUsers
+      ? "users"
+      : canReadAudit
+        ? "audit"
+        : "appearance";
+  const [tab, setTab] = React.useState<"notifications" | "users" | "audit" | "appearance">(
+    defaultTab,
+  );
 
   // Notification Settings state
   const [settings, setSettings] = React.useState<NotificationSettingsResponse | null>(null);
@@ -341,27 +350,78 @@ export function SettingsFeature() {
               role="tab"
               aria-selected={tab === "audit"}
               onClick={() => setTab("audit")}
-              className={`min-h-10 rounded-full px-4 text-sm font-medium transition-all cursor-pointer ${
+              className={`min-h-10 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
                 tab === "audit"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-surface text-text-secondary border border-border hover:bg-primary-soft hover:text-primary"
+                  ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
+                  : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
               }`}
             >
               Log Aktivitas Audit (FR-037)
             </button>
           ) : null}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "appearance"}
+            onClick={() => setTab("appearance")}
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
+              tab === "appearance"
+                ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
+                : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
+            }`}
+          >
+            <Palette className="h-4 w-4" aria-hidden="true" />
+            Tampilan &amp; Tema
+          </button>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => void loadTab()}
-          leftIcon={<RefreshCw className="h-4 w-4" />}
-        >
-          Muat Ulang
-        </Button>
+        {tab !== "appearance" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void loadTab()}
+            leftIcon={<RefreshCw className="h-4 w-4" />}
+          >
+            Muat Ulang
+          </Button>
+        ) : null}
       </div>
 
-      {error ? (
+      {tab === "appearance" ? (
+        <Card padding="lg">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Palette className="h-5 w-5 text-primary" aria-hidden="true" />
+              <CardTitle>Tema Tampilan Aplikasi</CardTitle>
+            </div>
+            <CardDescription>
+              Pilih tampilan siang (Terang), malam (Gelap), atau ikuti preferensi perangkat Anda.
+              Seluruh kode QR pembayaran dan foto nota OCR tetap dijaga agar akurat dan mudah
+              dipindai pada kedua tema.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ThemeSwitcher
+              variant="cards"
+              onThemeChange={(next) => {
+                const label =
+                  next === "dark"
+                    ? "Mode Gelap"
+                    : next === "light"
+                      ? "Mode Terang"
+                      : "Ikuti Sistem";
+                pushToast({
+                  tone: "success",
+                  title: "Tema tampilan diperbarui",
+                  message: `Aplikasi kini menggunakan ${label}.`,
+                  durationMs: 2600,
+                });
+              }}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {error && tab !== "appearance" ? (
         <ErrorState
           title={error.userTitle}
           description={error.userMessage}
@@ -382,80 +442,129 @@ export function SettingsFeature() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={(e) => void handleSaveNotificationSettings(e)} className="flex flex-col gap-4 max-w-xl">
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                <Input
-                  label="Hari Peringatan Kedaluwarsa"
-                  type="number"
-                  min="1"
-                  max="365"
-                  required
-                  value={expiryDays}
-                  onChange={(e) => setExpiryDays(e.target.value)}
-                  helperText="Contoh: 3 hari sebelum kedaluwarsa"
-                />
-                <Input
-                  label="Batas Stok Kritis Default (Opsional)"
-                  type="number"
-                  min="0"
-                  placeholder="Kosongkan = tidak otomatis"
-                  value={defaultMinStock}
-                  onChange={(e) => setDefaultMinStock(e.target.value)}
-                  helperText={
-                    settings?.is_default_min_stock_configured
-                      ? "Aktif untuk produk tanpa batas khusus"
-                      : "Saat ini belum dikonfigurasi"
-                  }
-                />
+            {isLoading && !settings && !error ? (
+              <div
+                role="status"
+                aria-label="Memuat pengaturan notifikasi..."
+                className="flex flex-col gap-5"
+              >
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+                  <div className="flex flex-col gap-4 lg:col-span-7">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-4 w-44 rounded-lg" />
+                        <Skeleton className="h-11 w-full rounded-2xl" />
+                        <Skeleton className="h-3 w-40 rounded-lg" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-4 w-48 rounded-lg" />
+                        <Skeleton className="h-11 w-full rounded-2xl" />
+                        <Skeleton className="h-3 w-36 rounded-lg" />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Skeleton className="h-4 w-48 rounded-lg" />
+                      <Skeleton className="h-11 w-full rounded-2xl" />
+                    </div>
+                  </div>
+                  <div className="space-y-3 rounded-2xl border border-border bg-surface-subtle p-5 lg:col-span-5">
+                    <Skeleton className="h-3.5 w-44 rounded-lg" />
+                    <Skeleton className="h-5 w-56 rounded-lg" />
+                    <Skeleton className="h-5 w-48 rounded-lg" />
+                    <Skeleton className="h-5 w-64 rounded-lg" />
+                    <Skeleton className="h-5 w-60 rounded-lg" />
+                  </div>
+                </div>
+                <div className="flex justify-end border-t border-border pt-4">
+                  <Skeleton className="h-10 w-40 rounded-full" />
+                </div>
+                <span className="sr-only">Memuat pengaturan notifikasi...</span>
+              </div>
+            ) : (
+            <form onSubmit={(e) => void handleSaveNotificationSettings(e)} className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface-subtle/40 p-5 lg:col-span-7">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Input
+                      label="Hari Peringatan Kedaluwarsa"
+                      type="number"
+                      min="1"
+                      max="365"
+                      required
+                      value={expiryDays}
+                      onChange={(e) => setExpiryDays(e.target.value)}
+                      helperText="Contoh: 3 hari sebelum kedaluwarsa"
+                    />
+                    <Input
+                      label="Batas Stok Kritis Default (Opsional)"
+                      type="number"
+                      min="0"
+                      placeholder="Kosongkan = tidak otomatis"
+                      value={defaultMinStock}
+                      onChange={(e) => setDefaultMinStock(e.target.value)}
+                      helperText={
+                        settings?.is_default_min_stock_configured
+                          ? "Aktif untuk produk tanpa batas khusus"
+                          : "Saat ini belum dikonfigurasi"
+                      }
+                    />
+                  </div>
+
+                  <Select
+                    label="Zona Waktu Operasional Toko"
+                    value={timezone}
+                    onChange={(e) => setTimezone(e.target.value)}
+                    options={[
+                      { value: "Asia/Jakarta", label: "WIB (Asia/Jakarta)" },
+                      { value: "Asia/Makassar", label: "WITA (Asia/Makassar)" },
+                      { value: "Asia/Jayapura", label: "WIT (Asia/Jayapura)" },
+                    ]}
+                  />
+                </div>
+
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-surface-subtle p-5 lg:col-span-5">
+                  <div className="flex flex-col gap-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                      Kategori Notifikasi In-App
+                    </p>
+                    <Checkbox
+                      label="Peringatan Kedaluwarsa Batch"
+                      checked={prefs.expiry_alerts_enabled}
+                      onChange={(e) => setPrefs((p) => ({ ...p, expiry_alerts_enabled: e.target.checked }))}
+                    />
+                    <Checkbox
+                      label="Peringatan Stok Kritis"
+                      checked={prefs.low_stock_alerts_enabled}
+                      onChange={(e) => setPrefs((p) => ({ ...p, low_stock_alerts_enabled: e.target.checked }))}
+                    />
+                    <Checkbox
+                      label="Peringatan Rekonsiliasi & Persetujuan Laporan"
+                      checked={prefs.reconciliation_alerts_enabled}
+                      onChange={(e) =>
+                        setPrefs((p) => ({ ...p, reconciliation_alerts_enabled: e.target.checked }))
+                      }
+                    />
+                    <Checkbox
+                      label="Peringatan Status Transaksi & Pembayaran"
+                      checked={prefs.transaction_alerts_enabled}
+                      onChange={(e) =>
+                        setPrefs((p) => ({ ...p, transaction_alerts_enabled: e.target.checked }))
+                      }
+                    />
+                  </div>
+                </div>
               </div>
 
-              <Select
-                label="Zona Waktu Operasional Toko"
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-                options={[
-                  { value: "Asia/Jakarta", label: "WIB (Asia/Jakarta)" },
-                  { value: "Asia/Makassar", label: "WITA (Asia/Makassar)" },
-                  { value: "Asia/Jayapura", label: "WIT (Asia/Jayapura)" },
-                ]}
-              />
-
-              <div className="flex flex-col gap-2.5 rounded-2xl bg-surface-subtle p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                  Kategori Notifikasi In-App
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <p className="text-xs text-text-muted">
+                  Perubahan berlaku langsung untuk evaluasi peringatan FEFO dan notifikasi berikutnya.
                 </p>
-                <Checkbox
-                  label="Peringatan Kedaluwarsa Batch"
-                  checked={prefs.expiry_alerts_enabled}
-                  onChange={(e) => setPrefs((p) => ({ ...p, expiry_alerts_enabled: e.target.checked }))}
-                />
-                <Checkbox
-                  label="Peringatan Stok Kritis"
-                  checked={prefs.low_stock_alerts_enabled}
-                  onChange={(e) => setPrefs((p) => ({ ...p, low_stock_alerts_enabled: e.target.checked }))}
-                />
-                <Checkbox
-                  label="Peringatan Rekonsiliasi & Persetujuan Laporan"
-                  checked={prefs.reconciliation_alerts_enabled}
-                  onChange={(e) =>
-                    setPrefs((p) => ({ ...p, reconciliation_alerts_enabled: e.target.checked }))
-                  }
-                />
-                <Checkbox
-                  label="Peringatan Status Transaksi & Pembayaran"
-                  checked={prefs.transaction_alerts_enabled}
-                  onChange={(e) =>
-                    setPrefs((p) => ({ ...p, transaction_alerts_enabled: e.target.checked }))
-                  }
-                />
-              </div>
-
-              <div>
                 <Button type="submit" variant="primary" isLoading={isSavingSettings}>
                   Simpan Pengaturan
                 </Button>
               </div>
             </form>
+            )}
           </CardContent>
         </Card>
       ) : null}

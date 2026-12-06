@@ -131,23 +131,33 @@ class NotificationService:
         related_entity_type: str | None = None,
         related_entity_id: uuid.UUID | None = None,
         metadata: dict[str, Any] | None = None,
+        existing_active_map: dict[tuple[uuid.UUID, str], Notification] | None = None,
     ) -> tuple[Notification, bool]:
         """Idempotently persist an active notification; never duplicates an unresolved alert.
 
+        When ``existing_active_map`` is provided by a batch evaluator, active
+        deduplication keys are checked in-memory first while keeping the
+        ``begin_nested()`` + ``IntegrityError`` race guard intact.
+
         Returns ``(notification, created_new)``.
         """
-        existing = self._repo.get_active_by_dedup_key(
-            store_id=store_id,
-            recipient_user_id=recipient_user_id,
-            deduplication_key=deduplication_key,
-        )
+        normalized_dedup_key = deduplication_key[:255]
+        map_key = (recipient_user_id, normalized_dedup_key)
+        if existing_active_map is not None:
+            existing = existing_active_map.get(map_key)
+        else:
+            existing = self._repo.get_active_by_dedup_key(
+                store_id=store_id,
+                recipient_user_id=recipient_user_id,
+                deduplication_key=deduplication_key,
+            )
         if existing is not None:
             # Update live metadata/severity in-place if escalated, preserving read status & ID
             if severity == NotificationSeverity.CRITICAL and existing.severity != "critical":
                 existing.severity = severity.value
                 existing.title = title[:200]
                 existing.message = message[:1000]
-            if metadata is not None:
+            if metadata is not None and existing.metadata_json != metadata:
                 existing.metadata_json = metadata
             return existing, False
 
@@ -161,7 +171,7 @@ class NotificationService:
             message=message[:1000],
             related_entity_type=related_entity_type,
             related_entity_id=related_entity_id,
-            deduplication_key=deduplication_key[:255],
+            deduplication_key=normalized_dedup_key,
             channel=NotificationChannel.IN_APP.value,
             metadata_json=metadata,
             is_read=False,
@@ -176,11 +186,16 @@ class NotificationService:
             raced = self._repo.get_active_by_dedup_key(
                 store_id=store_id,
                 recipient_user_id=recipient_user_id,
-                deduplication_key=deduplication_key,
+                deduplication_key=normalized_dedup_key,
             )
             if raced is not None:
+                if existing_active_map is not None:
+                    existing_active_map[map_key] = raced
                 return raced, False
             raise
+
+        if existing_active_map is not None:
+            existing_active_map[map_key] = notification
 
         self._provider.deliver(
             recipient_user_id=str(recipient_user_id),
@@ -198,15 +213,22 @@ class NotificationService:
         active_recipient_keys: set[tuple[uuid.UUID, str]],
         reason: str,
         key_prefix: str | None = None,
+        preloaded_active_rows: list[Notification] | None = None,
     ) -> int:
         """Auto-resolve active alerts whose underlying condition no longer holds."""
         now = datetime.now(UTC)
-        active_rows = self._repo.list_active_for_store_types(
-            store_id=store_id,
-            notification_types=notification_types,
+        active_rows = (
+            preloaded_active_rows
+            if preloaded_active_rows is not None
+            else self._repo.list_active_for_store_types(
+                store_id=store_id,
+                notification_types=notification_types,
+            )
         )
         resolved = 0
         for row in active_rows:
+            if row.resolved_at is not None:
+                continue
             if key_prefix is not None and not row.deduplication_key.startswith(key_prefix):
                 continue
             if (row.recipient_user_id, row.deduplication_key) not in active_recipient_keys:

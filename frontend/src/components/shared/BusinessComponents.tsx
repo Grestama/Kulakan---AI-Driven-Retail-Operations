@@ -25,7 +25,16 @@ export function BrandLogo({
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect width="36" height="36" rx="12" fill="#305A9C" />
+        <rect
+          x="1"
+          y="1"
+          width="34"
+          height="34"
+          rx="11"
+          fill="var(--color-brand-badge)"
+          stroke="var(--color-brand-badge-border)"
+          strokeWidth="1.5"
+        />
         <path
           d="M11 10.5V25.5M11 18L21.5 10.5M15.5 15L23.5 25.5"
           stroke="#FFFFFF"
@@ -33,7 +42,7 @@ export function BrandLogo({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="24.5" cy="11.5" r="3" fill="#FFC95F" />
+        <circle cx="24.5" cy="11.5" r="3" fill="#F08F5C" />
       </svg>
       {!compact ? (
         <span className="flex flex-col leading-none">
@@ -195,7 +204,7 @@ export function NotificationIndicator({
       onClick={onClick}
       aria-label={label}
       className={cn(
-        "relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-primary-soft hover:text-primary cursor-pointer",
+        "relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-[background-color,border-color,color] duration-150 hover:border-primary hover:bg-primary hover:text-primary-foreground cursor-pointer",
         className,
       )}
     >
@@ -203,7 +212,7 @@ export function NotificationIndicator({
       {unreadCount > 0 ? (
         <span
           aria-hidden="true"
-          className="absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-text-inverse tabular-nums shadow-xs"
+          className="absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-danger-fill px-1 text-[10px] font-bold text-text-inverse tabular-nums shadow-xs"
         >
           {displayCount}
         </span>

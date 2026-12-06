@@ -10,7 +10,8 @@ import {
   getRoleLandingRoute,
   matchesAccessPolicy,
 } from "@/lib/permissions/rbac";
-import { AccessDeniedState, LoadingState } from "@/components/feedback/StateViews";
+import { AccessDeniedState } from "@/components/feedback/StateViews";
+import { AppSplashLoader } from "@/components/feedback/KulakanLoader";
 import { Button } from "@/components/ui/Button";
 import type { Permission, UserRole } from "@/types/auth";
 
@@ -52,15 +53,7 @@ export function ProtectedRoute({
   }, [status, didExplicitLogout, pathname, router]);
 
   if (status === "loading" || status === "unauthenticated" || !user) {
-    return (
-      <div className="flex min-h-[60dvh] items-center justify-center p-4">
-        <LoadingState
-          title="Memverifikasi sesi Anda..."
-          description="Menyiapkan ruang kerja sesuai peran dan izin akun Anda."
-          className="w-full max-w-md"
-        />
-      </div>
-    );
+    return <AppSplashLoader title="Memverifikasi sesi Anda..." fullScreen />;
   }
 
   const routeAllowed = canAccessRoute(user, pathname);

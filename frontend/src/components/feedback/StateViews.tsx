@@ -3,12 +3,13 @@ import {
   AlertCircle,
   CheckCircle2,
   Inbox,
-  Loader2,
   RefreshCw,
   ShieldAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/Button";
+import { AmbientBackground } from "@/components/ui/AmbientVisuals";
+import { KulakanMotionLoader } from "@/components/feedback/KulakanLoader";
 
 export interface StateViewProps {
   title: string;
@@ -29,16 +30,19 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-border-strong bg-surface px-6 py-10 text-center",
+        "animate-card-enter relative overflow-hidden flex flex-col items-center justify-center rounded-3xl border border-dashed border-border-strong bg-surface px-6 py-10 text-center",
         className,
       )}
     >
-      <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-surface-subtle text-text-muted">
+      <AmbientBackground variant="empty" />
+      <span className="relative z-10 mb-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-primary-border/60 bg-primary-soft/75 text-primary shadow-xs">
         {icon ?? <Inbox className="h-6 w-6" aria-hidden="true" />}
       </span>
-      <h3 className="text-base font-semibold text-text-primary">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-text-secondary">{description}</p>
-      {action ? <div className="mt-4">{action}</div> : null}
+      <h3 className="relative z-10 text-base font-semibold text-text-primary">{title}</h3>
+      <p className="relative z-10 mt-1 max-w-md text-sm leading-relaxed text-text-secondary">
+        {description}
+      </p>
+      {action ? <div className="relative z-10 mt-4">{action}</div> : null}
     </div>
   );
 }
@@ -57,13 +61,16 @@ export function LoadingState({
       role="status"
       aria-live="polite"
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-border bg-surface px-6 py-12 text-center",
+        "animate-card-enter relative flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-border bg-surface px-6 py-12 text-center shadow-xs",
         className,
       )}
     >
-      <Loader2 className="mb-3 h-7 w-7 animate-spin text-primary" aria-hidden="true" />
-      <p className="text-sm font-semibold text-text-primary">{title}</p>
-      <p className="mt-1 max-w-sm text-xs text-text-secondary">{description}</p>
+      <AmbientBackground variant="empty" />
+      <KulakanMotionLoader size="md" label={title} className="relative z-10 mb-4" />
+      <p className="relative z-10 text-sm font-semibold text-text-primary">{title}</p>
+      <p className="relative z-10 mt-1 max-w-sm text-xs leading-relaxed text-text-secondary">
+        {description}
+      </p>
     </div>
   );
 }
@@ -89,7 +96,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-danger-border bg-surface px-6 py-10 text-center",
+        "animate-card-enter flex flex-col items-center justify-center rounded-3xl border border-danger-border bg-surface px-6 py-10 text-center shadow-xs",
         className,
       )}
     >
@@ -129,7 +136,7 @@ export function SuccessState({
     <div
       role="status"
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-success-border bg-surface px-6 py-10 text-center",
+        "animate-card-enter flex flex-col items-center justify-center rounded-3xl border border-success-border bg-surface px-6 py-10 text-center shadow-xs",
         className,
       )}
     >
@@ -154,7 +161,7 @@ export function AccessDeniedState({
     <div
       role="alert"
       className={cn(
-        "mx-auto flex max-w-lg flex-col items-center justify-center rounded-2xl border border-warning-border bg-surface px-6 py-10 text-center shadow-xs",
+        "animate-card-enter mx-auto flex max-w-lg flex-col items-center justify-center rounded-3xl border border-warning-border bg-surface px-6 py-10 text-center shadow-sm",
         className,
       )}
     >

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.config.settings import Settings
 from app.core.security.audit_events import emit_security_event
@@ -27,6 +27,32 @@ from app.shared.dependencies.database import get_db_session, get_settings_depend
 from app.shared.exceptions.base import ForbiddenError, UnauthorizedError
 
 _bearer_scheme = HTTPBearer(auto_error=False)
+_STORE_CACHE_KEY = "_kulakan_store_cache"
+
+
+def cache_store_in_session(session: Session, store: Store | None) -> None:
+    """Keep a strong request-scoped reference to Store in ``session.info``.
+
+    SQLAlchemy's ``Session.identity_map`` is a ``WeakInstanceDict``; pinning the
+    loaded ``Store`` avoids GC eviction and repeated ``SELECT stores`` lookups
+    within the same transaction while still honoring native SQLAlchemy expiration.
+    """
+    if store is None:
+        return
+    cache: dict[uuid.UUID, Store] = session.info.setdefault(_STORE_CACHE_KEY, {})
+    cache[store.id] = store
+
+
+def get_cached_store(session: Session, store_id: uuid.UUID) -> Store | None:
+    """Load ``Store`` via ``session.get`` and pin it strongly in ``session.info``."""
+    store = session.get(Store, store_id)
+    if store is not None:
+        cache_store_in_session(session, store)
+    else:
+        cache: dict[uuid.UUID, Store] | None = session.info.get(_STORE_CACHE_KEY)
+        if cache is not None:
+            cache.pop(store_id, None)
+    return store
 
 
 @dataclass(frozen=True)
@@ -76,15 +102,30 @@ def get_current_auth_context(
     payload = decode_access_token(credentials.credentials, settings)
     now = datetime.now(UTC)
 
-    session_record = db.get(UserSession, payload.sid)
-    if session_record is None or session_record.user_id != payload.sub:
+    supplier_store_alias = aliased(Store, name="supplier_store")
+    auth_stmt = (
+        select(UserSession, User, Store, Supplier, supplier_store_alias)
+        .outerjoin(User, User.id == UserSession.user_id)
+        .outerjoin(Store, Store.id == User.store_id)
+        .outerjoin(
+            Supplier,
+            (Supplier.user_id == User.id) & (User.role == UserRole.SUPPLIER.value),
+        )
+        .outerjoin(supplier_store_alias, supplier_store_alias.id == Supplier.store_id)
+        .where(UserSession.id == payload.sid)
+    )
+    row = db.execute(auth_stmt).first()
+    if row is None:
+        raise UnauthorizedError("Authentication session is invalid or has expired.")
+
+    session_record, user, store, linked_supplier, supplier_store = row
+    if session_record.user_id != payload.sub:
         raise UnauthorizedError("Authentication session is invalid or has expired.")
     if session_record.revoked_at is not None:
         raise UnauthorizedError("Authentication session has been revoked.")
     if ensure_utc(session_record.expires_at) <= now:
         raise UnauthorizedError("Authentication session has expired.")
 
-    user = db.get(User, payload.sub)
     if user is None or not user.is_active:
         raise UnauthorizedError("User account is inactive or unavailable.")
 
@@ -101,21 +142,19 @@ def get_current_auth_context(
         raise UnauthorizedError("Store-scoped account is missing store assignment.")
 
     if user.store_id is not None:
-        store = db.get(Store, user.store_id)
         if store is None or store.status != "active":
             raise UnauthorizedError("Associated store is inactive or unavailable.")
+        cache_store_in_session(db, store)
 
     resolved_supplier_id: uuid.UUID | None = None
     resolved_store_id = user.store_id
-    if role == UserRole.SUPPLIER:
-        linked_supplier = db.scalars(select(Supplier).where(Supplier.user_id == user.id)).first()
-        if linked_supplier is not None:
-            supplier_store = db.get(Store, linked_supplier.store_id)
-            if supplier_store is None or supplier_store.status != "active":
-                raise UnauthorizedError("Associated store is inactive or unavailable.")
-            resolved_supplier_id = linked_supplier.id
-            if resolved_store_id is None:
-                resolved_store_id = linked_supplier.store_id
+    if role == UserRole.SUPPLIER and linked_supplier is not None:
+        if supplier_store is None or supplier_store.status != "active":
+            raise UnauthorizedError("Associated store is inactive or unavailable.")
+        cache_store_in_session(db, supplier_store)
+        resolved_supplier_id = linked_supplier.id
+        if resolved_store_id is None:
+            resolved_store_id = linked_supplier.store_id
 
     return AuthContext(
         user_id=user.id,

@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 from app.core.security.dependencies import AuthContext, assert_same_store
 from app.core.security.permissions import Permission
 from app.db.models.sale import Sale
-from app.modules.inventory.fefo_service import FEFOAllocationService
-from app.modules.inventory.schemas import FEFOPlanRequest
+from app.modules.inventory.fefo_service import _compute_fefo_slices
+from app.modules.inventory.policy import DEFAULT_BUSINESS_TIMEZONE, get_business_today
+from app.modules.inventory.repository import InventoryRepository
+from app.modules.inventory.schemas import BatchSourceType, FEFOAllocationLine
 from app.modules.pos.exceptions import (
     EmptyCartError,
     InactiveProductSaleError,
@@ -29,7 +31,7 @@ class StockValidationService:
     Strictly enforces:
     - All products in the cart must exist, belong to the store, and be active.
     - Every item's quantity must be fulfillable from non-expired, non-quarantined, inspected
-      batches via Phase 6 ``FEFOAllocationService.plan_allocation``.
+      batches using Phase 6 FEFO ordering and slicing semantics.
     - Never decrements ``InventoryBatch.remaining_quantity`` and never writes ``StockMovement``.
     """
 
@@ -41,13 +43,30 @@ class StockValidationService:
     ) -> None:
         self._session = session
         self._repo = POSRepository(session)
-        self._fefo = FEFOAllocationService(session)
+        self._inv_repo = InventoryRepository(session)
         if reservation_port is not None:
             self._reservation_port: StockReservationPort = reservation_port
         else:
             from app.modules.payments.reservation_port import DatabaseStockReservationPort
 
             self._reservation_port = DatabaseStockReservationPort(session)
+
+    def _get_reserved_quantities_map(
+        self,
+        *,
+        store_id: uuid.UUID,
+        product_ids: list[uuid.UUID],
+    ) -> dict[uuid.UUID, int]:
+        bulk_fn = getattr(self._reservation_port, "get_reserved_quantities_bulk", None)
+        if callable(bulk_fn):
+            return bulk_fn(store_id=store_id, product_ids=product_ids)
+        return {
+            pid: self._reservation_port.get_reserved_quantity(
+                store_id=store_id,
+                product_id=pid,
+            )
+            for pid in product_ids
+        }
 
     def validate_sale_stock(
         self,
@@ -69,6 +88,35 @@ class StockValidationService:
 
         product_ids = [item.product_id for item in sale.items]
         products_map = self._repo.get_products_by_ids(product_ids)
+
+        active_product_ids = list(
+            dict.fromkeys(
+                item.product_id
+                for item in sale.items
+                if (product := products_map.get(item.product_id)) is not None
+                and product.store_id == sale.store_id
+                and product.status == ProductStatus.ACTIVE.value
+            )
+        )
+
+        effective_as_of_date = as_of_date
+        candidates_by_product = {}
+        reserved_by_product: dict[uuid.UUID, int] = {}
+        if active_product_ids:
+            if effective_as_of_date is None:
+                store = self._inv_repo.get_store_by_id(sale.store_id)
+                tz_name = store.timezone if store is not None else DEFAULT_BUSINESS_TIMEZONE
+                effective_as_of_date = get_business_today(tz_name)
+            candidates_by_product = self._inv_repo.list_fefo_candidates_bulk(
+                store_id=sale.store_id,
+                product_ids=active_product_ids,
+                reference_date=effective_as_of_date,
+                for_update=False,
+            )
+            reserved_by_product = self._get_reserved_quantities_map(
+                store_id=sale.store_id,
+                product_ids=active_product_ids,
+            )
 
         results: list[StockValidationItemResult] = []
         errors: list[str] = []
@@ -118,25 +166,15 @@ class StockValidationService:
                 errors.append(msg)
                 continue
 
-            # Delegate FEFO calculation directly to Phase 6 (read-only plan_allocation)
-            plan = self._fefo.plan_allocation(
-                actor,
-                FEFOPlanRequest(
-                    product_id=product.id,
-                    quantity=item.quantity,
-                    as_of_date=as_of_date,
-                ),
+            # Reuse Phase 6 deterministic FEFO slicing over bulk-fetched candidate batches
+            chosen, total_available, plan_shortage = _compute_fefo_slices(
+                candidates_by_product.get(product.id, []),
+                item.quantity,
             )
-            reserved_qty = max(
-                0,
-                self._reservation_port.get_reserved_quantity(
-                    store_id=sale.store_id,
-                    product_id=product.id,
-                ),
-            )
-            effective_available = max(0, plan.total_available_quantity - reserved_qty)
+            reserved_qty = max(0, reserved_by_product.get(product.id, 0))
+            effective_available = max(0, total_available - reserved_qty)
             shortage = max(0, item.quantity - effective_available)
-            can_fulfill = plan.can_fulfill and shortage == 0
+            can_fulfill = (plan_shortage == 0) and (shortage == 0)
 
             issue_code: str | None = None
             message: str | None = None
@@ -150,6 +188,25 @@ class StockValidationService:
                 )
                 errors.append(message)
 
+            planned_allocations = (
+                [
+                    FEFOAllocationLine(
+                        batch_id=batch.id,
+                        batch_code=batch.batch_code,
+                        supplier_id=batch.supplier_id,
+                        source_type=BatchSourceType(batch.source_type),
+                        expiry_date=batch.expiry_date,
+                        received_at=batch.received_at,
+                        available_before=batch.remaining_quantity,
+                        allocated_quantity=take,
+                        remaining_after=batch.remaining_quantity - take,
+                    )
+                    for batch, take in chosen
+                ]
+                if can_fulfill
+                else []
+            )
+
             results.append(
                 StockValidationItemResult(
                     sale_item_id=item.id,
@@ -162,8 +219,8 @@ class StockValidationService:
                     shortage_quantity=shortage,
                     issue_code=issue_code,
                     message=message,
-                    as_of_date=plan.as_of_date,
-                    planned_allocations=plan.allocations if can_fulfill else [],
+                    as_of_date=effective_as_of_date,
+                    planned_allocations=planned_allocations,
                 )
             )
 

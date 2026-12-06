@@ -16,6 +16,7 @@ import {
   CardTitle,
   DataTable,
   PageHeader,
+  Skeleton,
   StatusBadge,
   type DataTableColumn,
 } from "@/components/ui";
@@ -111,18 +112,22 @@ export function PlatformFeature() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Card variant="tonal-blue">
+        <Card variant="tonal-blue" className="flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wide text-on-primary-container">
               Status Backend API
             </p>
             <Activity className="h-5 w-5 text-primary" />
           </div>
-          <div className="mt-2 flex items-center gap-2">
-            <StatusBadge
-              tone={health?.status === "ready" ? "success" : "warning"}
-              label={health?.status === "ready" ? "Ready" : "Memeriksa..."}
-            />
+          <div className="mt-3 flex items-center gap-2">
+            {isLoading && !health ? (
+              <Skeleton className="h-6 w-24 rounded-full" />
+            ) : (
+              <StatusBadge
+                tone={health?.status === "ready" ? "success" : "warning"}
+                label={health?.status === "ready" ? "Ready" : "Tidak Siap"}
+              />
+            )}
             {health?.checks?.database?.latency_ms ? (
               <span className="text-xs tabular-nums text-text-secondary">
                 DB Latency: {health.checks.database.latency_ms.toFixed(1)} ms
@@ -131,14 +136,18 @@ export function PlatformFeature() {
           </div>
         </Card>
 
-        <Card variant="tonal-yellow">
+        <Card variant="tonal-yellow" className="flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wide text-on-secondary-container">
               Total Akun Terkelola
             </p>
             <ShieldCheck className="h-5 w-5 text-on-secondary-container" />
           </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums">{users.length} akun</p>
+          {isLoading && users.length === 0 ? (
+            <Skeleton className="mt-2 h-8 w-24 rounded-xl" />
+          ) : (
+            <p className="mt-2 text-2xl font-bold tabular-nums">{users.length} akun</p>
+          )}
         </Card>
       </div>
 

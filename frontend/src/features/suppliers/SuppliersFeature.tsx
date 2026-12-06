@@ -126,10 +126,23 @@ export function SuppliersFeature() {
     }
   }, [search, statusFilter, offset]);
 
+  const hasMountedRef = React.useRef(false);
+  const prevSearchRef = React.useRef(search);
+
   React.useEffect(() => {
+    const isInitialMount = !hasMountedRef.current;
+    const searchChanged = prevSearchRef.current !== search;
+    hasMountedRef.current = true;
+    prevSearchRef.current = search;
+
+    if (isInitialMount || !searchChanged) {
+      void loadSuppliers();
+      return;
+    }
+
     const timer = setTimeout(() => void loadSuppliers(), 200);
     return () => clearTimeout(timer);
-  }, [loadSuppliers]);
+  }, [loadSuppliers, search]);
 
   const openCreate = () => {
     setEditing(null);
@@ -469,7 +482,7 @@ export function SuppliersFeature() {
             setOffset(0);
           }}
           placeholder="Cari nama atau kode pemasok..."
-          className="w-full sm:w-72"
+          className="w-full sm:min-w-[16rem] sm:flex-1"
         />
         <Select
           aria-label="Filter status kemitraan"
@@ -484,7 +497,7 @@ export function SuppliersFeature() {
             { value: "suspended", label: "Ditangguhkan" },
             { value: "inactive", label: "Nonaktif" },
           ]}
-          containerClassName="w-full sm:w-48"
+          containerClassName="w-full sm:w-56 shrink-0"
         />
       </FilterBar>
 

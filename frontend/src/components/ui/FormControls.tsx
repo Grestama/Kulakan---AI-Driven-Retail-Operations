@@ -41,12 +41,12 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={cn(
-            "w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-text-primary",
-            "placeholder:text-text-muted transition-colors",
+            "w-full rounded-2xl border bg-surface-input px-3.5 py-2.5 text-sm text-text-primary",
+            "placeholder:text-text-muted transition-[border-color,box-shadow] duration-150",
             "disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-text-muted",
             error
-              ? "border-danger focus:border-danger"
-              : "border-border-strong hover:border-text-muted focus:border-primary",
+              ? "border-danger focus:border-danger focus:shadow-[var(--focus-ring-danger)]"
+              : "border-border-strong hover:border-primary-light focus:border-primary focus:shadow-[var(--focus-ring)]",
             className,
           )}
           {...props}
@@ -122,11 +122,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={cn(
-            "min-h-11 w-full rounded-lg border bg-surface px-3.5 py-2 text-sm text-text-primary transition-colors",
+            "min-h-11 w-full rounded-2xl border bg-surface-input px-3.5 py-2 text-sm text-text-primary transition-[border-color,box-shadow] duration-150",
             "disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-text-muted",
             error
-              ? "border-danger focus:border-danger"
-              : "border-border-strong hover:border-text-muted focus:border-primary",
+              ? "border-danger focus:border-danger focus:shadow-[var(--focus-ring-danger)]"
+              : "border-border-strong hover:border-primary-light focus:border-primary focus:shadow-[var(--focus-ring)]",
             className,
           )}
           {...props}
@@ -239,10 +239,10 @@ export function RadioGroup({
               key={opt.value}
               htmlFor={radioId}
               className={cn(
-                "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors cursor-pointer",
+                "flex items-start gap-2.5 rounded-2xl border px-3.5 py-2.5 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer",
                 checked
-                  ? "border-primary bg-primary-soft/50"
-                  : "border-border bg-surface hover:bg-surface-subtle",
+                  ? "border-primary bg-primary-soft/65 shadow-xs"
+                  : "border-border bg-surface hover:border-primary-border hover:bg-surface-subtle/75",
                 opt.disabled && "cursor-not-allowed opacity-60",
               )}
             >
@@ -267,5 +267,69 @@ export function RadioGroup({
         })}
       </div>
     </fieldset>
+  );
+}
+
+export interface ToggleProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+  className?: string;
+}
+
+/**
+ * Material You pill switch with accessible `role="switch"` and smooth thumb micro-interaction.
+ */
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  description,
+  disabled = false,
+  className,
+}: ToggleProps) {
+  const id = React.useId();
+  return (
+    <div className={cn("flex items-center justify-between gap-3", className)}>
+      <div className="min-w-0">
+        <label
+          htmlFor={id}
+          className={cn(
+            "text-sm font-medium text-text-primary cursor-pointer",
+            disabled && "cursor-not-allowed opacity-60",
+          )}
+        >
+          {label}
+        </label>
+        {description ? <p className="text-xs text-text-muted">{description}</p> : null}
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={cn(
+          "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors duration-200 cursor-pointer",
+          "disabled:cursor-not-allowed disabled:opacity-55",
+          checked
+            ? "border-primary-outline bg-primary"
+            : "border-border-strong bg-surface-subtle hover:border-primary hover:bg-surface-hover",
+        )}
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "inline-block h-5 w-5 rounded-full shadow-xs transition-transform duration-200 ease-[var(--ease-spring-soft)]",
+            checked
+              ? "translate-x-6 bg-secondary border-2 border-secondary-outline"
+              : "translate-x-0.5 bg-surface border-2 border-border-strong",
+          )}
+        />
+      </button>
+    </div>
   );
 }

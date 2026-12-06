@@ -41,6 +41,7 @@ import {
   PageHeader,
   SearchInput,
   Select,
+  Skeleton,
   StatusBadge,
   TablePagination,
   type DataTableColumn,
@@ -62,6 +63,7 @@ export function ProductsFeature() {
   const [products, setProducts] = React.useState<ProductItem[]>([]);
   const [total, setTotal] = React.useState(0);
   const [stockMap, setStockMap] = React.useState<Record<string, DashboardProductStockItem>>({});
+  const [isLoadingStock, setIsLoadingStock] = React.useState(canReadInventory);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<ApiClientError | null>(null);
 
@@ -90,34 +92,40 @@ export function ProductsFeature() {
   const [aliasWarning, setAliasWarning] = React.useState<string | null>(null);
   const [isAliasBusy, setIsAliasBusy] = React.useState(false);
 
+  const loadInventorySummary = React.useCallback(async () => {
+    if (!canReadInventory) {
+      setStockMap({});
+      setIsLoadingStock(false);
+      return;
+    }
+    try {
+      const invRes = await dashboardService.getInventorySummary({ limit: 200, offset: 0 });
+      const nextMap: Record<string, DashboardProductStockItem> = {};
+      for (const item of invRes.items) {
+        nextMap[item.product_id] = item;
+      }
+      setStockMap(nextMap);
+    } catch {
+      // Keep catalog listing usable if inventory summary momentarily fails
+    } finally {
+      setIsLoadingStock(false);
+    }
+  }, [canReadInventory]);
+
   const loadProducts = React.useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const [res, invRes] = await Promise.all([
-        productService.listProducts({
-          search: search.trim() || undefined,
-          status: statusFilter || undefined,
-          sort_by: sortBy,
-          sort_order: "asc",
-          offset,
-          limit: PAGE_LIMIT,
-        }),
-        canReadInventory
-          ? dashboardService
-              .getInventorySummary({ limit: 200, offset: 0 })
-              .catch(() => null)
-          : Promise.resolve(null),
-      ]);
+      const res = await productService.listProducts({
+        search: search.trim() || undefined,
+        status: statusFilter || undefined,
+        sort_by: sortBy,
+        sort_order: "asc",
+        offset,
+        limit: PAGE_LIMIT,
+      });
       setProducts(res.items);
       setTotal(res.total);
-      if (invRes) {
-        const nextMap: Record<string, DashboardProductStockItem> = {};
-        for (const item of invRes.items) {
-          nextMap[item.product_id] = item;
-        }
-        setStockMap(nextMap);
-      }
     } catch (err) {
       setError(
         err instanceof ApiClientError
@@ -134,14 +142,31 @@ export function ProductsFeature() {
     } finally {
       setIsLoading(false);
     }
-  }, [search, statusFilter, sortBy, offset, canReadInventory]);
+  }, [search, statusFilter, sortBy, offset]);
 
   React.useEffect(() => {
+    void loadInventorySummary();
+  }, [loadInventorySummary]);
+
+  const hasMountedRef = React.useRef(false);
+  const prevSearchRef = React.useRef(search);
+
+  React.useEffect(() => {
+    const isInitialMount = !hasMountedRef.current;
+    const searchChanged = prevSearchRef.current !== search;
+    hasMountedRef.current = true;
+    prevSearchRef.current = search;
+
+    if (isInitialMount || !searchChanged) {
+      void loadProducts();
+      return;
+    }
+
     const timer = setTimeout(() => {
       void loadProducts();
     }, 200);
     return () => clearTimeout(timer);
-  }, [loadProducts]);
+  }, [loadProducts, search]);
 
   const openCreateModal = () => {
     setEditingProduct(null);
@@ -236,7 +261,7 @@ export function ProductsFeature() {
       }
       setConfirmSaveOpen(false);
       setFormOpen(false);
-      await loadProducts();
+      await Promise.all([loadProducts(), loadInventorySummary()]);
     } catch (err) {
       const apiErr = err instanceof ApiClientError ? err : null;
       setFormError(apiErr?.userMessage ?? "Gagal menyimpan data produk.");
@@ -257,7 +282,7 @@ export function ProductsFeature() {
         message: `"${deactivatingProduct.name}" tidak lagi dapat dipilih pada transaksi kasir baru.`,
       });
       setDeactivatingProduct(null);
-      await loadProducts();
+      await Promise.all([loadProducts(), loadInventorySummary()]);
     } catch (err) {
       const apiErr = err instanceof ApiClientError ? err : null;
       pushToast({
@@ -388,6 +413,14 @@ export function ProductsFeature() {
             render: (row: ProductItem) => {
               const st = stockMap[row.id];
               if (!st) {
+                if (isLoadingStock) {
+                  return (
+                    <div className="flex flex-col items-start gap-1.5 py-0.5" aria-hidden="true">
+                      <Skeleton className="h-4 w-16 rounded-md" />
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </div>
+                  );
+                }
                 return <span className="text-xs text-text-muted">-</span>;
               }
               const stockKind = st.is_out_of_stock
@@ -498,7 +531,7 @@ export function ProductsFeature() {
             setOffset(0);
           }}
           placeholder="Cari nama produk atau kategori..."
-          className="w-full sm:w-72"
+          className="w-full sm:min-w-[16rem] sm:flex-1"
         />
         <Select
           aria-label="Filter status produk"
@@ -512,7 +545,7 @@ export function ProductsFeature() {
             { value: "active", label: "Aktif" },
             { value: "inactive", label: "Nonaktif" },
           ]}
-          containerClassName="w-full sm:w-44"
+          containerClassName="w-full sm:w-48 shrink-0"
         />
         <Select
           aria-label="Urutkan produk"
@@ -524,7 +557,7 @@ export function ProductsFeature() {
             { value: "category", label: "Urut: Kategori" },
             { value: "updated_at", label: "Urut: Terbaru Diubah" },
           ]}
-          containerClassName="w-full sm:w-48"
+          containerClassName="w-full sm:w-52 shrink-0"
         />
       </FilterBar>
 

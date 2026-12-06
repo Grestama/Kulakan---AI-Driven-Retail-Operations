@@ -2,10 +2,20 @@
 
 import uuid
 from datetime import date
+from typing import Literal
 
 from sqlalchemy.orm import Session
 
 from app.core.security.dependencies import AuthContext
+from app.modules.financial.analytics_schemas import (
+    AnalyticsPeriodMode,
+    FinancialAnalyticsResponse,
+    InputSourceFilter,
+    ProductSortMetric,
+    StockSourceFilter,
+    TransactionDrilldownListResponse,
+)
+from app.modules.financial.analytics_service import FinancialAnalyticsService
 from app.modules.financial.enums import (
     ExpenseCategory,
     ExpenseStatus,
@@ -46,6 +56,7 @@ class FinancialService:
         self._expenses = ExpenseService(session)
         self._reports = FinancialReportService(session)
         self._exports = FinancialExportService(session)
+        self._analytics = FinancialAnalyticsService(session)
 
     # Expenses (FR-029)
     def create_expense(
@@ -251,3 +262,133 @@ class FinancialService:
         export_format: ReportExportFormat,
     ) -> tuple[bytes, str, str]:
         return self._exports.export_report(actor, report_id, export_format=export_format)
+
+    # Financial Intelligence Dashboard & BI Analytics
+    def get_analytics(
+        self,
+        actor: AuthContext,
+        *,
+        mode: AnalyticsPeriodMode = AnalyticsPeriodMode.MONTHLY,
+        anchor_date: date | None = None,
+        period_start: date | None = None,
+        period_end: date | None = None,
+        monthly_granularity: Literal["day", "week"] = "day",
+        compare: bool = True,
+        category: str | None = None,
+        product_id: uuid.UUID | None = None,
+        payment_method: str | None = None,
+        input_source: InputSourceFilter | None = None,
+        stock_source: StockSourceFilter | None = None,
+        supplier_id: uuid.UUID | None = None,
+        tx_status: str | None = None,
+        product_sort: ProductSortMetric = ProductSortMetric.QUANTITY,
+        include_zero_sales: bool = True,
+        top_limit: int = 8,
+        store_id: uuid.UUID | None = None,
+    ) -> FinancialAnalyticsResponse:
+        return self._analytics.get_analytics(
+            actor,
+            mode=mode,
+            anchor_date=anchor_date,
+            period_start=period_start,
+            period_end=period_end,
+            monthly_granularity=monthly_granularity,
+            compare=compare,
+            category=category,
+            product_id=product_id,
+            payment_method=payment_method,
+            input_source=input_source,
+            stock_source=stock_source,
+            supplier_id=supplier_id,
+            tx_status=tx_status,
+            product_sort=product_sort,
+            include_zero_sales=include_zero_sales,
+            top_limit=top_limit,
+            store_id=store_id,
+        )
+
+    def list_drilldown_transactions(
+        self,
+        actor: AuthContext,
+        *,
+        mode: AnalyticsPeriodMode = AnalyticsPeriodMode.MONTHLY,
+        anchor_date: date | None = None,
+        period_start: date | None = None,
+        period_end: date | None = None,
+        monthly_granularity: Literal["day", "week"] = "day",
+        bucket_key: str | None = None,
+        category: str | None = None,
+        product_id: uuid.UUID | None = None,
+        payment_method: str | None = None,
+        input_source: InputSourceFilter | None = None,
+        stock_source: StockSourceFilter | None = None,
+        supplier_id: uuid.UUID | None = None,
+        tx_status: str | None = None,
+        search: str | None = None,
+        sort_by: Literal["date", "net_sales", "gross_sales", "items"] = "date",
+        sort_order: Literal["asc", "desc"] = "desc",
+        offset: int = 0,
+        limit: int = 20,
+        store_id: uuid.UUID | None = None,
+    ) -> TransactionDrilldownListResponse:
+        return self._analytics.list_drilldown_transactions(
+            actor,
+            mode=mode,
+            anchor_date=anchor_date,
+            period_start=period_start,
+            period_end=period_end,
+            monthly_granularity=monthly_granularity,
+            bucket_key=bucket_key,
+            category=category,
+            product_id=product_id,
+            payment_method=payment_method,
+            input_source=input_source,
+            stock_source=stock_source,
+            supplier_id=supplier_id,
+            tx_status=tx_status,
+            search=search,
+            sort_by=sort_by,
+            sort_order=sort_order,
+            offset=offset,
+            limit=limit,
+            store_id=store_id,
+        )
+
+    def export_analytics(
+        self,
+        actor: AuthContext,
+        *,
+        export_format: ReportExportFormat,
+        mode: AnalyticsPeriodMode = AnalyticsPeriodMode.MONTHLY,
+        anchor_date: date | None = None,
+        period_start: date | None = None,
+        period_end: date | None = None,
+        monthly_granularity: Literal["day", "week"] = "day",
+        compare: bool = True,
+        category: str | None = None,
+        product_id: uuid.UUID | None = None,
+        payment_method: str | None = None,
+        input_source: InputSourceFilter | None = None,
+        stock_source: StockSourceFilter | None = None,
+        supplier_id: uuid.UUID | None = None,
+        product_sort: ProductSortMetric = ProductSortMetric.QUANTITY,
+        store_id: uuid.UUID | None = None,
+    ) -> tuple[bytes, str, str]:
+        return self._analytics.export_analytics(
+            actor,
+            export_format=export_format,
+            mode=mode,
+            anchor_date=anchor_date,
+            period_start=period_start,
+            period_end=period_end,
+            monthly_granularity=monthly_granularity,
+            compare=compare,
+            category=category,
+            product_id=product_id,
+            payment_method=payment_method,
+            input_source=input_source,
+            stock_source=stock_source,
+            supplier_id=supplier_id,
+            product_sort=product_sort,
+            store_id=store_id,
+        )

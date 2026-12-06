@@ -9,6 +9,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* Keep normal wheel/touch scrolling instant & native; theme-aware thin scrollbar */
+    scrollbar-color: var(--color-border) transparent;
+    scrollbar-width: thin;
   }
 
   body {
@@ -17,6 +20,11 @@
     background-color: var(--color-bg);
     color: var(--color-text-primary);
     overflow-x: clip;
+  }
+
+  /* Ensure in-page anchor targets never hide behind the sticky Topbar */
+  :where(main, section, h1, h2, h3)[id] {
+    scroll-margin-top: 5.5rem;
   }
 
   /* Consistent, accessible keyboard focus indicator across all interactive controls */

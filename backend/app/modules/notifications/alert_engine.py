@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.security.dependencies import AuthContext, assert_store_parameter_matches_scope
 from app.core.security.permissions import Permission, UserRole
 from app.db.models.financial import FinancialReport, SupplierSettlementStatement
+from app.db.models.notification import Notification
+from app.db.models.store import Store
 from app.db.models.user import User
 from app.modules.dashboard.repository import DashboardRepository
 from app.modules.financial.enums import FinancialReportStatus, SettlementStatus
@@ -62,24 +64,32 @@ class OperationalAlertEngine:
         store_id: uuid.UUID,
         *,
         as_of_date: date | None = None,
+        store: Store | None = None,
+        store_managers: list[User] | None = None,
+        preloaded_active_rows: list[Notification] | None = None,
+        supplier_user_cache: dict[uuid.UUID, User | None] | None = None,
     ) -> _EngineSweepStats:
         """Detect near-expiry and expired batches with stock; auto-resolve cleared alerts."""
         stats = _EngineSweepStats()
-        store = self._notif_repo.get_store_by_id(store_id)
-        if store is None:
+        resolved_store = store if store is not None else self._notif_repo.get_store_by_id(store_id)
+        if resolved_store is None:
             return stats
 
-        prefs = parse_store_preferences(store.notification_preferences_json)
+        prefs = parse_store_preferences(resolved_store.notification_preferences_json)
         if not (prefs.in_app_enabled and prefs.expiry_alerts_enabled):
             return stats
 
-        tz_name = store.timezone or DEFAULT_BUSINESS_TIMEZONE
+        tz_name = resolved_store.timezone or DEFAULT_BUSINESS_TIMEZONE
         reference_date = as_of_date or get_business_today(tz_name)
-        threshold_days = store.expiry_warning_days
+        threshold_days = resolved_store.expiry_warning_days
 
-        recipients = self._notif_repo.list_active_store_users_by_roles(
-            store_id=store_id,
-            roles=(UserRole.STORE_OWNER, UserRole.STORE_ADMIN),
+        recipients = (
+            store_managers
+            if store_managers is not None
+            else self._notif_repo.list_active_store_users_by_roles(
+                store_id=store_id,
+                roles=(UserRole.STORE_OWNER, UserRole.STORE_ADMIN),
+            )
         )
         near_batches = self._inv_repo.list_near_expiry_batches(
             store_id=store_id,
@@ -93,17 +103,37 @@ class OperationalAlertEngine:
             include_zero_stock=False,
         )
 
-        active_pairs: set[tuple[uuid.UUID, str]] = set()
-        supplier_user_cache: dict[uuid.UUID, User | None] = {}
+        active_rows = (
+            preloaded_active_rows
+            if preloaded_active_rows is not None
+            else self._notif_repo.list_active_for_store_types(
+                store_id=store_id,
+                notification_types=(NotificationType.EXPIRY_WARNING,),
+            )
+        )
+        existing_active_map: dict[tuple[uuid.UUID, str], Notification] = {
+            (r.recipient_user_id, r.deduplication_key): r for r in active_rows
+        }
 
-        def _get_supplier_user(supplier_id: uuid.UUID | None) -> User | None:
-            if supplier_id is None:
-                return None
-            if supplier_id not in supplier_user_cache:
-                supplier_user_cache[supplier_id] = self._notif_repo.get_active_supplier_user(
-                    supplier_id
-                )
-            return supplier_user_cache[supplier_id]
+        sup_cache = supplier_user_cache if supplier_user_cache is not None else {}
+        missing_supplier_ids = list(
+            dict.fromkeys(
+                batch.supplier_id
+                for batch in (*near_batches, *expired_batches)
+                if batch.expiry_date is not None
+                and batch.source_type == "consignment"
+                and batch.supplier_id is not None
+                and batch.supplier_id not in sup_cache
+            )
+        )
+        if missing_supplier_ids:
+            loaded_suppliers = self._notif_repo.list_active_supplier_users_by_ids(
+                missing_supplier_ids
+            )
+            for sup_id in missing_supplier_ids:
+                sup_cache[sup_id] = loaded_suppliers.get(sup_id)
+
+        active_pairs: set[tuple[uuid.UUID, str]] = set()
 
         # Near-expiry (including expiring_today)
         for batch in near_batches:
@@ -145,7 +175,7 @@ class OperationalAlertEngine:
 
             target_users = list(recipients)
             if batch.source_type == "consignment" and batch.supplier_id is not None:
-                sup_user = _get_supplier_user(batch.supplier_id)
+                sup_user = sup_cache.get(batch.supplier_id)
                 if sup_user is not None:
                     target_users.append(sup_user)
 
@@ -163,6 +193,7 @@ class OperationalAlertEngine:
                     related_entity_type="inventory_batch",
                     related_entity_id=batch.id,
                     metadata=meta,
+                    existing_active_map=existing_active_map,
                 )
                 stats.active += 1
                 if created:
@@ -195,7 +226,7 @@ class OperationalAlertEngine:
 
             target_users = list(recipients)
             if batch.source_type == "consignment" and batch.supplier_id is not None:
-                sup_user = _get_supplier_user(batch.supplier_id)
+                sup_user = sup_cache.get(batch.supplier_id)
                 if sup_user is not None:
                     target_users.append(sup_user)
 
@@ -213,6 +244,7 @@ class OperationalAlertEngine:
                     related_entity_type="inventory_batch",
                     related_entity_id=batch.id,
                     metadata=meta,
+                    existing_active_map=existing_active_map,
                 )
                 stats.active += 1
                 if created:
@@ -225,6 +257,7 @@ class OperationalAlertEngine:
             notification_types=(NotificationType.EXPIRY_WARNING,),
             active_recipient_keys=active_pairs,
             reason="Batch tidak lagi berada dalam kondisi mendekati atau melewati kedaluwarsa.",
+            preloaded_active_rows=active_rows,
         )
         return stats
 
@@ -235,29 +268,47 @@ class OperationalAlertEngine:
         store_id: uuid.UUID,
         *,
         as_of_date: date | None = None,
+        store: Store | None = None,
+        store_managers: list[User] | None = None,
+        preloaded_active_rows: list[Notification] | None = None,
     ) -> _EngineSweepStats:
         """Detect products at or below configured min_stock_threshold; skip unconfigured ones."""
         stats = _EngineSweepStats()
-        store = self._notif_repo.get_store_by_id(store_id)
-        if store is None:
+        resolved_store = store if store is not None else self._notif_repo.get_store_by_id(store_id)
+        if resolved_store is None:
             return stats
 
-        prefs = parse_store_preferences(store.notification_preferences_json)
+        prefs = parse_store_preferences(resolved_store.notification_preferences_json)
         if not (prefs.in_app_enabled and prefs.low_stock_alerts_enabled):
             return stats
 
-        tz_name = store.timezone or DEFAULT_BUSINESS_TIMEZONE
+        tz_name = resolved_store.timezone or DEFAULT_BUSINESS_TIMEZONE
         reference_date = as_of_date or get_business_today(tz_name)
-        default_threshold = store.default_min_stock_threshold
+        default_threshold = resolved_store.default_min_stock_threshold
 
-        recipients = self._notif_repo.list_active_store_users_by_roles(
-            store_id=store_id,
-            roles=(UserRole.STORE_OWNER, UserRole.STORE_ADMIN),
+        recipients = (
+            store_managers
+            if store_managers is not None
+            else self._notif_repo.list_active_store_users_by_roles(
+                store_id=store_id,
+                roles=(UserRole.STORE_OWNER, UserRole.STORE_ADMIN),
+            )
         )
         rows = self._dash_repo.aggregate_inventory_by_product(
             store_id=store_id,
             reference_date=reference_date,
         )
+        active_rows = (
+            preloaded_active_rows
+            if preloaded_active_rows is not None
+            else self._notif_repo.list_active_for_store_types(
+                store_id=store_id,
+                notification_types=(NotificationType.LOW_STOCK,),
+            )
+        )
+        existing_active_map: dict[tuple[uuid.UUID, str], Notification] = {
+            (r.recipient_user_id, r.deduplication_key): r for r in active_rows
+        }
 
         active_pairs: set[tuple[uuid.UUID, str]] = set()
         for row in rows:
@@ -314,6 +365,7 @@ class OperationalAlertEngine:
                     related_entity_type="product",
                     related_entity_id=product_id,
                     metadata=meta,
+                    existing_active_map=existing_active_map,
                 )
                 stats.active += 1
                 if created:
@@ -326,6 +378,7 @@ class OperationalAlertEngine:
             notification_types=(NotificationType.LOW_STOCK,),
             active_recipient_keys=active_pairs,
             reason="Stok tersedia telah kembali di atas ambang minimum atau ambang dinonaktifkan.",
+            preloaded_active_rows=active_rows,
         )
         return stats
 
@@ -334,25 +387,31 @@ class OperationalAlertEngine:
     def evaluate_reconciliation_alerts(
         self,
         store_id: uuid.UUID,
+        *,
+        store: Store | None = None,
+        store_managers: list[User] | None = None,
+        preloaded_active_rows: list[Notification] | None = None,
+        supplier_user_cache: dict[uuid.UUID, User | None] | None = None,
     ) -> _EngineSweepStats:
         """Sync Phase 11 report approval & supplier settlement alerts without mutating data."""
         stats = _EngineSweepStats()
-        store = self._notif_repo.get_store_by_id(store_id)
-        if store is None:
+        resolved_store = store if store is not None else self._notif_repo.get_store_by_id(store_id)
+        if resolved_store is None:
             return stats
 
-        prefs = parse_store_preferences(store.notification_preferences_json)
+        prefs = parse_store_preferences(resolved_store.notification_preferences_json)
         if not (prefs.in_app_enabled and prefs.reconciliation_alerts_enabled):
             return stats
 
-        owners = self._notif_repo.list_active_store_users_by_roles(
-            store_id=store_id,
-            roles=(UserRole.STORE_OWNER,),
+        managers = (
+            store_managers
+            if store_managers is not None
+            else self._notif_repo.list_active_store_users_by_roles(
+                store_id=store_id,
+                roles=(UserRole.STORE_OWNER, UserRole.STORE_ADMIN),
+            )
         )
-        store_managers = self._notif_repo.list_active_store_users_by_roles(
-            store_id=store_id,
-            roles=(UserRole.STORE_OWNER, UserRole.STORE_ADMIN),
-        )
+        owners = [u for u in managers if u.role == UserRole.STORE_OWNER.value]
 
         reports = list(
             self._session.scalars(
@@ -374,6 +433,39 @@ class OperationalAlertEngine:
                 )
             ).all()
         )
+
+        active_rows = (
+            preloaded_active_rows
+            if preloaded_active_rows is not None
+            else self._notif_repo.list_active_for_store_types(
+                store_id=store_id,
+                notification_types=(
+                    NotificationType.REPORT_APPROVAL_REQUIRED,
+                    NotificationType.RECONCILIATION_REVIEW,
+                ),
+            )
+        )
+        existing_active_map: dict[tuple[uuid.UUID, str], Notification] = {
+            (r.recipient_user_id, r.deduplication_key): r for r in active_rows
+        }
+
+        sup_cache = supplier_user_cache if supplier_user_cache is not None else {}
+        missing_supplier_ids = list(
+            dict.fromkeys(
+                st.supplier_id
+                for report in reports
+                if report.status == FinancialReportStatus.APPROVED.value
+                for st in report.settlement_statements
+                if st.status == SettlementStatus.READY_FOR_SETTLEMENT.value
+                and st.supplier_id not in sup_cache
+            )
+        )
+        if missing_supplier_ids:
+            loaded_suppliers = self._notif_repo.list_active_supplier_users_by_ids(
+                missing_supplier_ids
+            )
+            for sup_id in missing_supplier_ids:
+                sup_cache[sup_id] = loaded_suppliers.get(sup_id)
 
         active_pairs: set[tuple[uuid.UUID, str]] = set()
 
@@ -411,6 +503,7 @@ class OperationalAlertEngine:
                         related_entity_type="financial_report",
                         related_entity_id=report.id,
                         metadata=meta,
+                        existing_active_map=existing_active_map,
                     )
                     stats.active += 1
                     if created:
@@ -439,7 +532,7 @@ class OperationalAlertEngine:
                     "version": report.version,
                     "warning_count": len(report.data_quality_warnings_json or []),
                 }
-                for mgr in store_managers:
+                for mgr in managers:
                     active_pairs.add((mgr.id, dedup_key))
                     _, created = self._notif_service.create_or_keep_alert(
                         store_id=store_id,
@@ -453,6 +546,7 @@ class OperationalAlertEngine:
                         related_entity_type="financial_report",
                         related_entity_id=report.id,
                         metadata=meta,
+                        existing_active_map=existing_active_map,
                     )
                     stats.active += 1
                     if created:
@@ -495,6 +589,7 @@ class OperationalAlertEngine:
                                 related_entity_type="supplier_settlement_statement",
                                 related_entity_id=st.id,
                                 metadata=meta,
+                                existing_active_map=existing_active_map,
                             )
                             stats.active += 1
                             if created:
@@ -503,7 +598,7 @@ class OperationalAlertEngine:
                                 stats.deduplicated += 1
 
                         # Supplier receives notification ONLY for their OWN approved statement!
-                        sup_user = self._notif_repo.get_active_supplier_user(st.supplier_id)
+                        sup_user = sup_cache.get(st.supplier_id)
                         if sup_user is not None:
                             sup_key = f"reconciliation:supplier_statement_ready:{st.id}"
                             active_pairs.add((sup_user.id, sup_key))
@@ -532,6 +627,7 @@ class OperationalAlertEngine:
                                     ),
                                     "status": st.status,
                                 },
+                                existing_active_map=existing_active_map,
                             )
                             stats.active += 1
                             if created:
@@ -541,7 +637,7 @@ class OperationalAlertEngine:
 
                     elif st.status == SettlementStatus.DISPUTED.value:
                         disp_key = f"reconciliation:settlement_disputed:{st.id}"
-                        for mgr in store_managers:
+                        for mgr in managers:
                             active_pairs.add((mgr.id, disp_key))
                             _, created = self._notif_service.create_or_keep_alert(
                                 store_id=store_id,
@@ -563,6 +659,7 @@ class OperationalAlertEngine:
                                     "supplier_id": str(st.supplier_id),
                                     "status": st.status,
                                 },
+                                existing_active_map=existing_active_map,
                             )
                             stats.active += 1
                             if created:
@@ -578,6 +675,7 @@ class OperationalAlertEngine:
             ),
             active_recipient_keys=active_pairs,
             reason="Laporan atau pernyataan bagi hasil terkait telah disetujui/diselesaikan.",
+            preloaded_active_rows=active_rows,
         )
         return stats
 
@@ -655,10 +753,63 @@ class OperationalAlertEngine:
             raise NotFoundError("Store was not found.")
         tz_name = store.timezone or DEFAULT_BUSINESS_TIMEZONE
         reference_date = as_of_date or get_business_today(tz_name)
+        prefs = parse_store_preferences(store.notification_preferences_json)
 
-        exp_stats = self.evaluate_expiry_alerts(store_id, as_of_date=reference_date)
-        stock_stats = self.evaluate_low_stock_alerts(store_id, as_of_date=reference_date)
-        recon_stats = self.evaluate_reconciliation_alerts(store_id)
+        enabled_types: list[NotificationType] = []
+        if prefs.in_app_enabled:
+            if prefs.expiry_alerts_enabled:
+                enabled_types.append(NotificationType.EXPIRY_WARNING)
+            if prefs.low_stock_alerts_enabled:
+                enabled_types.append(NotificationType.LOW_STOCK)
+            if prefs.reconciliation_alerts_enabled:
+                enabled_types.extend(
+                    (
+                        NotificationType.REPORT_APPROVAL_REQUIRED,
+                        NotificationType.RECONCILIATION_REVIEW,
+                    )
+                )
+
+        store_managers: list[User] = []
+        active_by_type: dict[str, list[Notification]] = {}
+        if enabled_types:
+            store_managers = self._notif_repo.list_active_store_users_by_roles(
+                store_id=store_id,
+                roles=(UserRole.STORE_OWNER, UserRole.STORE_ADMIN),
+            )
+            all_active_rows = self._notif_repo.list_active_for_store_types(
+                store_id=store_id,
+                notification_types=tuple(enabled_types),
+            )
+            for row in all_active_rows:
+                active_by_type.setdefault(row.notification_type, []).append(row)
+
+        shared_supplier_cache: dict[uuid.UUID, User | None] = {}
+        exp_stats = self.evaluate_expiry_alerts(
+            store_id,
+            as_of_date=reference_date,
+            store=store,
+            store_managers=store_managers,
+            preloaded_active_rows=active_by_type.get(NotificationType.EXPIRY_WARNING.value, []),
+            supplier_user_cache=shared_supplier_cache,
+        )
+        stock_stats = self.evaluate_low_stock_alerts(
+            store_id,
+            as_of_date=reference_date,
+            store=store,
+            store_managers=store_managers,
+            preloaded_active_rows=active_by_type.get(NotificationType.LOW_STOCK.value, []),
+        )
+        recon_active_rows = [
+            *active_by_type.get(NotificationType.REPORT_APPROVAL_REQUIRED.value, []),
+            *active_by_type.get(NotificationType.RECONCILIATION_REVIEW.value, []),
+        ]
+        recon_stats = self.evaluate_reconciliation_alerts(
+            store_id,
+            store=store,
+            store_managers=store_managers,
+            preloaded_active_rows=recon_active_rows,
+            supplier_user_cache=shared_supplier_cache,
+        )
 
         if commit:
             self._session.commit()

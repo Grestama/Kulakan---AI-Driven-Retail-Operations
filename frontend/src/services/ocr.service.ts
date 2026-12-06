@@ -10,7 +10,11 @@ import type {
   OCRDocumentListResponse,
   OCRDocumentStatus,
   OCRDocumentType,
+  OCRDuplicateMatch,
+  OCRExtractionRawResponse,
+  OCRProcessingHistoryResponse,
   OCRStructuredExtractionResponse,
+  ReviewDuplicateMatchRequest,
   UpdateOCRFieldsRequest,
 } from "@/types/ocr";
 
@@ -91,5 +95,24 @@ export const ocrService = {
 
   async rejectDocument(documentId: string, reason: string): Promise<OCRDocumentItem> {
     return apiClient.post<OCRDocumentItem>(`/ocr/documents/${documentId}/reject`, { reason });
+  },
+
+  async getRawExtraction(documentId: string): Promise<OCRExtractionRawResponse> {
+    return apiClient.get<OCRExtractionRawResponse>(`/ocr/documents/${documentId}/raw`);
+  },
+
+  async getProcessingHistory(documentId: string): Promise<OCRProcessingHistoryResponse> {
+    return apiClient.get<OCRProcessingHistoryResponse>(`/ocr/documents/${documentId}/history`);
+  },
+
+  async reviewDuplicateMatch(
+    documentId: string,
+    matchId: string,
+    payload: ReviewDuplicateMatchRequest,
+  ): Promise<OCRDuplicateMatch> {
+    return apiClient.post<OCRDuplicateMatch>(
+      `/ocr/documents/${documentId}/duplicates/${matchId}/review`,
+      payload,
+    );
   },
 };

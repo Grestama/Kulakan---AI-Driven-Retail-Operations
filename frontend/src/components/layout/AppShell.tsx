@@ -11,9 +11,14 @@ import {
   hasPermission,
 } from "@/lib/permissions/rbac";
 import { notificationService } from "@/services/notification.service";
+import {
+  hasActiveUnreadCountProvider,
+  UNREAD_COUNT_SYNC_EVENT,
+} from "@/lib/notifications/unreadSync";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { MobileNavigation } from "@/components/layout/MobileNavigation";
+import { NavigationProgressBar } from "@/components/navigation/NavigationProgressBar";
 import { ConfirmationDialog } from "@/components/feedback/Overlay";
 import { Container } from "@/components/ui/LayoutPrimitives";
 
@@ -29,8 +34,26 @@ function AuthenticatedShellInner({ children }: { children: React.ReactNode }) {
   const canReadNotifications = hasPermission(user, "notifications:read");
 
   React.useEffect(() => {
+    const handleUnreadSync = (event: Event) => {
+      const count = (event as CustomEvent<number>).detail;
+      if (typeof count === "number" && Number.isFinite(count)) {
+        setUnreadNotifications(Math.max(0, count));
+      }
+    };
+    window.addEventListener(UNREAD_COUNT_SYNC_EVENT, handleUnreadSync);
+    return () => {
+      window.removeEventListener(UNREAD_COUNT_SYNC_EVENT, handleUnreadSync);
+    };
+  }, []);
+
+  React.useEffect(() => {
     if (!canReadNotifications) {
       setUnreadNotifications(0);
+      return;
+    }
+    // Skip redundant /notifications/unread-count when the mounted page (e.g. DashboardFeature)
+    // already fetches unread_count and broadcasts it via publishUnreadCount().
+    if (hasActiveUnreadCountProvider()) {
       return;
     }
 
@@ -51,11 +74,15 @@ function AuthenticatedShellInner({ children }: { children: React.ReactNode }) {
     };
   }, [canReadNotifications, pathname]);
 
+  const navItems = React.useMemo(
+    () => (user ? getVisibleNavigationItems(user) : []),
+    [user],
+  );
+
   if (!user) {
     return null;
   }
 
-  const navItems = getVisibleNavigationItems(user);
   const currentRule = findRouteAccessRule(pathname);
   const currentTitle = currentRule?.label ?? "Kulakan";
 
@@ -71,6 +98,7 @@ function AuthenticatedShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-bg text-text-primary">
+      <NavigationProgressBar />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
@@ -100,7 +128,9 @@ function AuthenticatedShellInner({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="flex-1 py-6 pb-24 md:pb-8 focus:outline-none"
         >
-          <Container>{children}</Container>
+          <Container key={pathname} className="animate-page-enter">
+            {children}
+          </Container>
         </main>
       </div>
 

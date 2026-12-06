@@ -11,6 +11,7 @@ Covers Phase 11 functional requirements:
 
 import uuid
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Body, Depends, Header, Query, Response, status
 from sqlalchemy.orm import Session
@@ -22,6 +23,14 @@ from app.core.security.dependencies import (
     require_store_scope,
 )
 from app.core.security.permissions import Permission
+from app.modules.financial.analytics_schemas import (
+    AnalyticsPeriodMode,
+    FinancialAnalyticsResponse,
+    InputSourceFilter,
+    ProductSortMetric,
+    StockSourceFilter,
+    TransactionDrilldownListResponse,
+)
 from app.modules.financial.enums import (
     ExpenseCategory,
     ExpenseStatus,
@@ -232,6 +241,167 @@ def get_sales_summary(
         period_start=period_start,
         period_end=period_end,
         store_id=store_id,
+    )
+
+
+# ---- Financial Intelligence Dashboard & BI Analytics ----
+
+
+@router.get(
+    "/analytics",
+    response_model=FinancialAnalyticsResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def get_financial_analytics(
+    mode: AnalyticsPeriodMode = Query(default=AnalyticsPeriodMode.MONTHLY),
+    anchor_date: date | None = Query(default=None),
+    period_start: date | None = Query(default=None),
+    period_end: date | None = Query(default=None),
+    monthly_granularity: Literal["day", "week"] = Query(default="day"),
+    compare: bool = Query(default=True),
+    category: str | None = Query(default=None),
+    product_id: uuid.UUID | None = Query(default=None),
+    payment_method: str | None = Query(default=None),
+    input_source: InputSourceFilter | None = Query(default=None),
+    stock_source: StockSourceFilter | None = Query(default=None),
+    supplier_id: uuid.UUID | None = Query(default=None),
+    tx_status: str | None = Query(default=None),
+    product_sort: ProductSortMetric = Query(default=ProductSortMetric.QUANTITY),
+    include_zero_sales: bool = Query(default=True),
+    top_limit: int = Query(default=8, ge=1, le=50),
+    store_id: uuid.UUID | None = Query(default=None),
+    actor: AuthContext = Depends(_require_reports_read),
+    db: Session = Depends(get_db_session),
+) -> FinancialAnalyticsResponse:
+    """Compute unified read-only Financial BI analytics strictly from verified actual data."""
+    service = FinancialService(db)
+    return service.get_analytics(
+        actor,
+        mode=mode,
+        anchor_date=anchor_date,
+        period_start=period_start,
+        period_end=period_end,
+        monthly_granularity=monthly_granularity,
+        compare=compare,
+        category=category,
+        product_id=product_id,
+        payment_method=payment_method,
+        input_source=input_source,
+        stock_source=stock_source,
+        supplier_id=supplier_id,
+        tx_status=tx_status,
+        product_sort=product_sort,
+        include_zero_sales=include_zero_sales,
+        top_limit=top_limit,
+        store_id=store_id,
+    )
+
+
+@router.get(
+    "/analytics/transactions",
+    response_model=TransactionDrilldownListResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def list_financial_analytics_transactions(
+    mode: AnalyticsPeriodMode = Query(default=AnalyticsPeriodMode.MONTHLY),
+    anchor_date: date | None = Query(default=None),
+    period_start: date | None = Query(default=None),
+    period_end: date | None = Query(default=None),
+    monthly_granularity: Literal["day", "week"] = Query(default="day"),
+    bucket_key: str | None = Query(default=None),
+    category: str | None = Query(default=None),
+    product_id: uuid.UUID | None = Query(default=None),
+    payment_method: str | None = Query(default=None),
+    input_source: InputSourceFilter | None = Query(default=None),
+    stock_source: StockSourceFilter | None = Query(default=None),
+    supplier_id: uuid.UUID | None = Query(default=None),
+    tx_status: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    sort_by: Literal["date", "net_sales", "gross_sales", "items"] = Query(default="date"),
+    sort_order: Literal["asc", "desc"] = Query(default="desc"),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=200),
+    store_id: uuid.UUID | None = Query(default=None),
+    actor: AuthContext = Depends(_require_reports_read),
+    db: Session = Depends(get_db_session),
+) -> TransactionDrilldownListResponse:
+    """List paginated, searchable, sortable transactions backing the active BI analytics view."""
+    service = FinancialService(db)
+    return service.list_drilldown_transactions(
+        actor,
+        mode=mode,
+        anchor_date=anchor_date,
+        period_start=period_start,
+        period_end=period_end,
+        monthly_granularity=monthly_granularity,
+        bucket_key=bucket_key,
+        category=category,
+        product_id=product_id,
+        payment_method=payment_method,
+        input_source=input_source,
+        stock_source=stock_source,
+        supplier_id=supplier_id,
+        tx_status=tx_status,
+        search=search,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        offset=offset,
+        limit=limit,
+        store_id=store_id,
+    )
+
+
+@router.get(
+    "/analytics/export",
+    dependencies=[Depends(require_store_scope)],
+)
+def export_financial_analytics(
+    export_format: ReportExportFormat = Query(..., alias="format"),
+    mode: AnalyticsPeriodMode = Query(default=AnalyticsPeriodMode.MONTHLY),
+    anchor_date: date | None = Query(default=None),
+    period_start: date | None = Query(default=None),
+    period_end: date | None = Query(default=None),
+    monthly_granularity: Literal["day", "week"] = Query(default="day"),
+    compare: bool = Query(default=True),
+    category: str | None = Query(default=None),
+    product_id: uuid.UUID | None = Query(default=None),
+    payment_method: str | None = Query(default=None),
+    input_source: InputSourceFilter | None = Query(default=None),
+    stock_source: StockSourceFilter | None = Query(default=None),
+    supplier_id: uuid.UUID | None = Query(default=None),
+    product_sort: ProductSortMetric = Query(default=ProductSortMetric.QUANTITY),
+    store_id: uuid.UUID | None = Query(default=None),
+    actor: AuthContext = Depends(_require_reports_read),
+    db: Session = Depends(get_db_session),
+) -> Response:
+    """Export the exact active filtered Financial BI view as UTF-8-BOM CSV or PDF 1.4."""
+    service = FinancialService(db)
+    content, media_type, filename = service.export_analytics(
+        actor,
+        export_format=export_format,
+        mode=mode,
+        anchor_date=anchor_date,
+        period_start=period_start,
+        period_end=period_end,
+        monthly_granularity=monthly_granularity,
+        compare=compare,
+        category=category,
+        product_id=product_id,
+        payment_method=payment_method,
+        input_source=input_source,
+        stock_source=stock_source,
+        supplier_id=supplier_id,
+        product_sort=product_sort,
+        store_id=store_id,
+    )
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

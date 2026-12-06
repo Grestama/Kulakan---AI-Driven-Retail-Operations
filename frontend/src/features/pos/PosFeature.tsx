@@ -4,6 +4,7 @@ import * as React from "react";
 import QRCode from "qrcode";
 import {
   CheckCircle2,
+  Clock,
   CreditCard,
   Mic,
   Minus,
@@ -40,7 +41,10 @@ import {
   Alert,
   ConfirmationDialog,
   EmptyState,
+  ErrorState,
   Modal,
+  OperationStatusBanner,
+  PosCatalogSkeleton,
   ScenarioAlert,
   SuccessState,
   useToast,
@@ -58,7 +62,9 @@ import {
   PageHeader,
   SearchInput,
   Select,
+  Skeleton,
   StatusBadge,
+  Textarea,
 } from "@/components/ui";
 
 interface EditableVoiceCandidate {
@@ -73,6 +79,8 @@ export function PosFeature() {
 
   // Catalog & Payment Summary
   const [products, setProducts] = React.useState<ProductItem[]>([]);
+  const [isLoadingCatalog, setIsLoadingCatalog] = React.useState(true);
+  const [catalogError, setCatalogError] = React.useState<ApiClientError | null>(null);
   const [productSearch, setProductSearch] = React.useState("");
   const [paymentSummary, setPaymentSummary] =
     React.useState<DashboardPaymentSummaryResponse | null>(null);
@@ -84,6 +92,8 @@ export function PosFeature() {
   const [micDenied, setMicDenied] = React.useState(false);
   const [isProcessingVoice, setIsProcessingVoice] = React.useState(false);
   const [voiceResult, setVoiceResult] = React.useState<VoiceProcessResponse | null>(null);
+  const [editableTranscript, setEditableTranscript] = React.useState("");
+  const [isEditingTranscript, setIsEditingTranscript] = React.useState(false);
   const [voiceDraftItems, setVoiceDraftItems] = React.useState<EditableVoiceCandidate[]>([]);
   const [voiceError, setVoiceError] = React.useState<string | null>(null);
   const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
@@ -101,18 +111,36 @@ export function PosFeature() {
   const [activeSale, setActiveSale] = React.useState<SaleRecord | null>(null);
   const [payment, setPayment] = React.useState<PaymentRecord | null>(null);
   const [renderedQrDataUrl, setRenderedQrDataUrl] = React.useState<string | null>(null);
+  const [qrisSecondsLeft, setQrisSecondsLeft] = React.useState<number | null>(null);
   const [isPaymentBusy, setIsPaymentBusy] = React.useState(false);
   const [cancelPaymentOpen, setCancelPaymentOpen] = React.useState(false);
   const [receiptModal, setReceiptModal] = React.useState<PosReceiptResponse | null>(null);
 
   const loadPosContext = React.useCallback(async () => {
-    const [prodRes, paySum, salesRes] = await Promise.all([
-      productService.listProducts({ status: "active", limit: 200, offset: 0 }).catch(() => ({
-        items: [],
-        total: 0,
-        offset: 0,
-        limit: 200,
-      })),
+    setIsLoadingCatalog(true);
+    setCatalogError(null);
+    try {
+      const [prodRes, paySum, salesRes] = await Promise.all([
+        productService.listProducts({ status: "active", limit: 200, offset: 0 }).catch((err) => {
+          setCatalogError(
+            err instanceof ApiClientError
+            ? err
+            : new ApiClientError({
+                status: 0,
+                code: "CATALOG_LOAD_FAILED",
+                userTitle: "Gagal memuat katalog produk",
+                userMessage: "Daftar produk aktif tidak dapat dimuat dari server.",
+                nextStep: "Periksa koneksi lalu coba muat ulang.",
+                isRetryable: true,
+              }),
+        );
+        return {
+          items: [],
+          total: 0,
+          offset: 0,
+          limit: 200,
+        };
+      }),
       dashboardService.getPaymentSummary({ period: "today" }).catch(() => null),
       posService.listSales({ limit: 8, offset: 0 }).catch(() => ({
         items: [],
@@ -121,9 +149,12 @@ export function PosFeature() {
         limit: 8,
       })),
     ]);
-    setProducts(prodRes.items);
-    setPaymentSummary(paySum);
-    setRecentSales(salesRes.items);
+      setProducts(prodRes.items);
+      setPaymentSummary(paySum);
+      setRecentSales(salesRes.items);
+    } finally {
+      setIsLoadingCatalog(false);
+    }
   }, []);
 
   React.useEffect(() => {
@@ -150,6 +181,25 @@ export function PosFeature() {
     };
   }, [payment?.active_attempt?.qr_string]);
 
+  React.useEffect(() => {
+    const expiresAt = payment?.active_attempt?.qris_expires_at;
+    if (!expiresAt || payment?.status !== "pending") {
+      setQrisSecondsLeft(null);
+      return;
+    }
+    const targetMs = new Date(expiresAt).getTime();
+    if (Number.isNaN(targetMs)) {
+      setQrisSecondsLeft(null);
+      return;
+    }
+    const computeRemaining = () => Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+    setQrisSecondsLeft(computeRemaining());
+    const id = setInterval(() => {
+      setQrisSecondsLeft(computeRemaining());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [payment?.active_attempt?.qris_expires_at, payment?.status]);
+
   const stopRecordingTracks = () => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -169,6 +219,8 @@ export function PosFeature() {
     try {
       const res = await voiceService.processAudio(blob, filename, "id");
       setVoiceResult(res);
+      setEditableTranscript(res.transcript ?? "");
+      setIsEditingTranscript(false);
       setVoiceDraftItems(
         res.evaluation.items.map((item) => ({
           original: item,
@@ -275,7 +327,7 @@ export function PosFeature() {
         const created = await posService.createCartFromVoice({
           voice_status: voiceResult?.status,
           intent: voiceResult?.intent,
-          transcript: voiceResult?.transcript,
+          transcript: editableTranscript.trim() || voiceResult?.transcript,
           allow_partial_valid: true,
           items: chosen.map((c) => ({
             product_mention: c.original.product_mention,
@@ -301,6 +353,8 @@ export function PosFeature() {
         setCart(updated);
       }
       setVoiceResult(null);
+      setEditableTranscript("");
+      setIsEditingTranscript(false);
       setVoiceDraftItems([]);
       pushToast({
         tone: "success",
@@ -570,63 +624,116 @@ export function PosFeature() {
         breadcrumbs={[{ label: "Kulakan" }, { label: "Point of Sale" }]}
       />
 
-      {paymentSummary ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {isLoadingCatalog && !paymentSummary ? (
+        <div
+          role="status"
+          aria-label="Memuat ringkasan transaksi hari ini..."
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
           <Card variant="tonal-blue" padding="sm">
-            <p className="text-xs font-medium text-on-primary-container">Transaksi Lunas Hari Ini</p>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatNumber(paymentSummary.payments.paid_count)} transaksi
-            </p>
-            <p className="text-xs text-text-secondary">
+            <Skeleton className="h-3.5 w-36 rounded-lg" />
+            <Skeleton className="mt-2 h-7 w-28 rounded-xl" />
+            <Skeleton className="mt-1.5 h-3.5 w-40 max-w-full rounded-lg" />
+          </Card>
+          <Card variant="tonal-yellow" padding="sm">
+            <Skeleton className="h-3.5 w-40 rounded-lg" />
+            <Skeleton className="mt-2 h-7 w-24 rounded-xl" />
+            <Skeleton className="mt-1.5 h-3.5 w-44 max-w-full rounded-lg" />
+          </Card>
+          <Card padding="sm">
+            <Skeleton className="h-3.5 w-36 rounded-lg" />
+            <Skeleton className="mt-2 h-7 w-16 rounded-xl" />
+            <Skeleton className="mt-1.5 h-3.5 w-44 max-w-full rounded-lg" />
+          </Card>
+          <span className="sr-only">Memuat ringkasan transaksi hari ini...</span>
+        </div>
+      ) : paymentSummary ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Card variant="tonal-blue" padding="sm" className="flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-medium text-on-primary-container">Transaksi Lunas Hari Ini</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">
+                {formatNumber(paymentSummary.payments.paid_count)} transaksi
+              </p>
+            </div>
+            <p className="mt-1 text-xs text-text-secondary">
               Diterima: <CurrencyDisplay amount={paymentSummary.payments.total_payments_received} />
             </p>
           </Card>
-          <Card variant="tonal-yellow" padding="sm">
-            <p className="text-xs font-medium text-on-secondary-container">Menunggu Pembayaran QRIS</p>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatNumber(paymentSummary.payments.pending_count)} order
-            </p>
-            <p className="text-xs text-text-secondary">Belum memotong stok sebelum lunas</p>
+          <Card variant="tonal-yellow" padding="sm" className="flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-medium text-on-secondary-container">Menunggu Pembayaran QRIS</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">
+                {formatNumber(paymentSummary.payments.pending_count)} order
+              </p>
+            </div>
+            <p className="mt-1 text-xs text-text-secondary">Belum memotong stok sebelum lunas</p>
           </Card>
-          <Card padding="sm">
-            <p className="text-xs font-medium text-text-muted">Perlu Rekonsiliasi / Gagal</p>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatNumber(
-                paymentSummary.payments.reconciliation_required_count +
-                  paymentSummary.payments.failed_count +
-                  paymentSummary.payments.expired_count,
-              )}
-            </p>
-            <p className="text-xs text-text-secondary">Status langsung dari payment gateway</p>
+          <Card padding="sm" className="flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-medium text-text-muted">Perlu Rekonsiliasi / Gagal</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">
+                {formatNumber(
+                  paymentSummary.payments.reconciliation_required_count +
+                    paymentSummary.payments.failed_count +
+                    paymentSummary.payments.expired_count,
+                )}
+              </p>
+            </div>
+            <p className="mt-1 text-xs text-text-secondary">Status langsung dari payment gateway</p>
           </Card>
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
         {/* Left: Voice AI Input + Manual Catalog */}
         <div className="flex flex-col gap-5 lg:col-span-7">
           <Card variant="hero" padding="lg">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+              <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
                   <Mic className="h-3.5 w-3.5" />
                   Kasir Suara Bahasa Indonesia
                 </span>
-                <h2 className="mt-2.5 text-lg font-bold text-primary-foreground">
+                <h2 className="mt-2.5 text-lg font-bold text-hero-foreground">
                   Rekam Pesanan Pelanggan
                 </h2>
-                <p className="mt-0.5 text-xs text-primary-foreground/80">
+                <p className="mt-0.5 text-xs leading-relaxed text-hero-foreground/80">
                   Contoh: &ldquo;Dua kotak bakpia kacang hijau sama satu keripik tempe&rdquo;
                 </p>
+                {isRecording ? (
+                  <div
+                    aria-hidden="true"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-secondary animate-pulse" />
+                    <div className="flex h-4 items-center gap-0.5">
+                      {[0, 120, 240, 80, 190, 310, 140].map((delay, i) => (
+                        <span
+                          key={i}
+                          className="animate-voice-bar w-1 rounded-full bg-secondary"
+                          style={{
+                            height: "100%",
+                            animationDelay: `${delay}ms`,
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <span className="ml-1 text-[11px] font-medium text-white tabular-nums">
+                      Merekam audio {formatDuration(recordingSeconds)}
+                    </span>
+                  </div>
+                ) : null}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:min-w-[11.5rem] sm:flex-col sm:items-stretch">
                 {isRecording ? (
                   <Button
                     variant="danger"
                     size="lg"
                     onClick={handleStopRecording}
                     leftIcon={<Square className="h-4 w-4" />}
+                    className="sm:w-full"
                   >
                     Hentikan ({formatDuration(recordingSeconds)})
                   </Button>
@@ -638,6 +745,7 @@ export function PosFeature() {
                     loadingText="Memproses suara..."
                     onClick={() => void handleStartRecording()}
                     leftIcon={<Mic className="h-5 w-5" />}
+                    className="sm:w-full"
                   >
                     Mulai Rekam
                   </Button>
@@ -656,7 +764,7 @@ export function PosFeature() {
                   disabled={isProcessingVoice || isRecording}
                   onClick={() => fileInputRef.current?.click()}
                   leftIcon={<Upload className="h-4 w-4" />}
-                  className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                  className="border-white/30 bg-white/10 text-white hover:bg-white/20 sm:w-full"
                 >
                   Unggah Audio
                 </Button>
@@ -664,6 +772,13 @@ export function PosFeature() {
             </div>
           </Card>
 
+          {isProcessingVoice ? (
+            <OperationStatusBanner
+              tone="info"
+              label="Memproses & mencocokkan perintah suara..."
+              description="Audio sedang ditranskripsikan dan dicocokkan dengan katalog produk resmi backend."
+            />
+          ) : null}
           {micDenied ? (
             <ScenarioAlert scenario="microphone_denied" onDismiss={() => setMicDenied(false)} />
           ) : null}
@@ -679,11 +794,34 @@ export function PosFeature() {
                   <CardTitle>Hasil Transkripsi &amp; Konfirmasi Item</CardTitle>
                   <Badge tone="warning">Wajib Konfirmasi Kasir</Badge>
                 </div>
-                <CardDescription>
-                  Transkripsi: <strong className="text-text-primary">&ldquo;{voiceResult.transcript}&rdquo;</strong>
-                </CardDescription>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                  <CardDescription>
+                    Transkripsi:{" "}
+                    <strong className="text-text-primary">
+                      &ldquo;{editableTranscript || voiceResult.transcript}&rdquo;
+                    </strong>
+                  </CardDescription>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingTranscript((prev) => !prev)}
+                    className="rounded-full border border-secondary-border bg-surface px-2.5 py-1 text-[11px] font-semibold text-on-secondary-container transition-colors hover:bg-secondary/20 cursor-pointer"
+                  >
+                    {isEditingTranscript ? "Selesai Ubah" : "Ubah Transkripsi"}
+                  </button>
+                </div>
               </CardHeader>
               <CardContent>
+                {isEditingTranscript ? (
+                  <div className="mb-3.5">
+                    <Textarea
+                      label="Koreksi Catatan Transkripsi"
+                      rows={2}
+                      value={editableTranscript}
+                      onChange={(e) => setEditableTranscript(e.target.value)}
+                      helperText="Koreksi teks di sini sebelum memasukkan item ke keranjang; produk final tetap mengikuti pilihan resmi di bawah."
+                    />
+                  </div>
+                ) : null}
                 <div className="flex flex-col gap-3">
                   {voiceDraftItems.map((entry, idx) => (
                     <div
@@ -809,10 +947,10 @@ export function PosFeature() {
           ) : null}
 
           {/* Manual Product Catalog Fallback */}
-          <Card>
+          <Card className="flex flex-1 flex-col">
             <CardHeader>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+                <div className="min-w-0 flex-1">
                   <CardTitle>Katalog Produk Aktif (Input Manual)</CardTitle>
                   <CardDescription>
                     Harga selalu mengikuti katalog resmi backend.
@@ -822,22 +960,34 @@ export function PosFeature() {
                   value={productSearch}
                   onChange={setProductSearch}
                   placeholder="Cari produk / alias..."
-                  className="w-full sm:w-60"
+                  className="w-full sm:w-64 shrink-0"
                 />
               </div>
             </CardHeader>
-            <CardContent>
-              {filteredProducts.length === 0 ? (
+            <CardContent className="flex flex-1 flex-col">
+              {isLoadingCatalog && products.length === 0 ? (
+                <PosCatalogSkeleton count={6} />
+              ) : catalogError && products.length === 0 ? (
+                <ErrorState
+                  title={catalogError.userTitle}
+                  description={catalogError.userMessage}
+                  nextStep={catalogError.nextStep}
+                  requestId={catalogError.requestId}
+                  onRetry={() => void loadPosContext()}
+                  className="flex-1"
+                />
+              ) : filteredProducts.length === 0 ? (
                 <EmptyState
                   title="Produk tidak ditemukan"
                   description="Coba kata kunci lain atau pastikan produk berstatus Aktif."
+                  className="flex-1"
                 />
               ) : (
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {filteredProducts.slice(0, 12).map((prod) => (
                     <div
                       key={prod.id}
-                      className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-surface-subtle/60 p-3.5 transition-colors hover:border-primary-border hover:bg-primary-soft/35"
+                      className="kulakan-card-interactive flex items-center justify-between gap-2 rounded-2xl border border-border bg-surface-subtle/60 p-3.5 hover:bg-primary-soft/35"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-text-primary">
@@ -885,7 +1035,53 @@ export function PosFeature() {
                 No. Transaksi: {activeSale.transaction_number ?? activeSale.id}
               </p>
 
-              <div className="mt-4 rounded-2xl bg-primary-soft p-4 text-center">
+              {/* Explicit 3-way status separation: Transaksi / Pembayaran / Stok */}
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-surface-subtle/70 p-2.5 text-center">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                    Transaksi
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-bold text-text-primary">
+                    {activeSale.status === "paid"
+                      ? "Selesai"
+                      : activeSale.status === "awaiting_payment"
+                        ? "Menunggu Bayar"
+                        : activeSale.status === "cancelled"
+                          ? "Dibatalkan"
+                          : activeSale.status}
+                  </p>
+                </div>
+                <div className="border-x border-border px-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                    Pembayaran
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-bold text-primary">
+                    {payment?.status === "paid"
+                      ? "Lunas"
+                      : payment?.status === "pending"
+                        ? "Menunggu QRIS"
+                        : payment?.status === "expired"
+                          ? "Kedaluwarsa"
+                          : payment?.status === "failed"
+                            ? "Gagal"
+                            : "Belum Dibuat"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                    Stok FEFO
+                  </p>
+                  <p
+                    className={`mt-0.5 text-[11px] font-bold ${
+                      payment?.status === "paid" ? "text-success" : "text-warning"
+                    }`}
+                  >
+                    {payment?.status === "paid" ? "Terpotong" : "Belum Dipotong"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3.5 rounded-2xl border border-primary-border/60 bg-primary-soft p-4 text-center">
                 <p className="text-xs font-medium text-on-primary-container">Total Tagihan</p>
                 <p className="mt-1 text-2xl font-bold text-primary">
                   <CurrencyDisplay amount={payment?.amount ?? activeSale.grand_total} />
@@ -941,12 +1137,22 @@ export function PosFeature() {
                         />
                       )}
                       {payment.active_attempt?.qris_expires_at ? (
-                        <p className="text-xs text-text-secondary">
-                          Berlaku sampai:{" "}
-                          <strong className="tabular-nums">
-                            {formatDateTimeID(payment.active_attempt.qris_expires_at)}
-                          </strong>
-                        </p>
+                        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-text-secondary">
+                          <span>
+                            Berlaku sampai:{" "}
+                            <strong className="tabular-nums">
+                              {formatDateTimeID(payment.active_attempt.qris_expires_at)}
+                            </strong>
+                          </span>
+                          {qrisSecondsLeft !== null ? (
+                            <Badge tone={qrisSecondsLeft === 0 ? "danger" : qrisSecondsLeft <= 120 ? "warning" : "info"}>
+                              <Clock className="mr-1 inline h-3 w-3" aria-hidden="true" />
+                              {qrisSecondsLeft === 0
+                                ? "Waktu Habis"
+                                : `Sisa ${formatDuration(qrisSecondsLeft)}`}
+                            </Badge>
+                          ) : null}
+                        </div>
                       ) : null}
                       <ScenarioAlert scenario="payment_unconfirmed" className="w-full" />
                     </>
@@ -957,6 +1163,15 @@ export function PosFeature() {
                       message="Order belum lunas dan stok tidak dipotong. Anda dapat membuat ulang QRIS untuk order ini atau membatalkan."
                     />
                   )}
+
+                  {isPaymentBusy ? (
+                    <OperationStatusBanner
+                      tone="info"
+                      label="Memverifikasi status pembayaran ke server..."
+                      description="Status transaksi selalu mengikuti respons resmi payment gateway backend."
+                      className="w-full text-left"
+                    />
+                  ) : null}
 
                   <div className="flex w-full flex-wrap justify-center gap-2 pt-2">
                     <Button
@@ -999,6 +1214,18 @@ export function PosFeature() {
                     ) : null}
                   </div>
                 </div>
+              ) : isPaymentBusy ? (
+                <div className="mt-4 flex flex-col items-center gap-3">
+                  <div className="flex h-60 w-60 items-center justify-center rounded-3xl border border-border bg-surface-subtle p-4">
+                    <Skeleton className="h-52 w-52 rounded-2xl" />
+                  </div>
+                  <OperationStatusBanner
+                    tone="info"
+                    label="Menyiapkan kode QRIS Dinamis..."
+                    description="Menghubungkan status pembayaran resmi dengan backend."
+                    className="w-full text-left"
+                  />
+                </div>
               ) : (
                 <div className="mt-4 flex flex-col gap-3">
                   <ScenarioAlert scenario="payment_gateway_unavailable" />
@@ -1017,7 +1244,13 @@ export function PosFeature() {
           ) : null}
 
           {/* Active Cart Card */}
-          <Card>
+          <Card
+            className={
+              isLoadingCatalog || recentSales.length > 0
+                ? "flex flex-col"
+                : "flex flex-1 flex-col"
+            }
+          >
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -1032,15 +1265,16 @@ export function PosFeature() {
                 Periksa kuantitas &amp; harga katalog sebelum konfirmasi checkout.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-1 flex-col">
               {!cart || cart.items.length === 0 ? (
                 <EmptyState
                   icon={<ShoppingCart className="h-6 w-6" />}
                   title="Keranjang masih kosong"
                   description="Rekam perintah suara atau pilih produk dari katalog di sebelah kiri."
+                  className="flex-1"
                 />
               ) : (
-                <>
+                <div className="flex flex-1 flex-col">
                   {validation && !validation.stock_validation.is_valid ? (
                     <ScenarioAlert scenario="insufficient_stock" className="mb-3" />
                   ) : null}
@@ -1100,33 +1334,60 @@ export function PosFeature() {
                     ))}
                   </ul>
 
-                  <div className="mt-4 flex items-center justify-between rounded-2xl bg-surface-subtle px-4 py-3">
-                    <span className="text-sm font-semibold text-text-secondary">Total Belanja</span>
-                    <span className="text-xl font-bold text-primary">
-                      <CurrencyDisplay amount={cart.grand_total} />
-                    </span>
-                  </div>
+                  <div className="mt-auto pt-4">
+                    <div className="flex items-center justify-between rounded-2xl bg-surface-subtle px-4 py-3">
+                      <span className="text-sm font-semibold text-text-secondary">Total Belanja</span>
+                      <span className="text-xl font-bold text-primary">
+                        <CurrencyDisplay amount={cart.grand_total} />
+                      </span>
+                    </div>
 
-                  <div className="mt-4 flex flex-col gap-2">
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      fullWidth
-                      isLoading={isCartBusy}
-                      onClick={() => void handleValidateBeforeCheckout()}
-                      leftIcon={<CheckCircle2 className="h-5 w-5" />}
-                    >
-                      Validasi FEFO &amp; Konfirmasi Checkout
-                    </Button>
+                    <div className="mt-4 flex flex-col gap-2">
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        isLoading={isCartBusy}
+                        onClick={() => void handleValidateBeforeCheckout()}
+                        leftIcon={<CheckCircle2 className="h-5 w-5" />}
+                      >
+                        Validasi FEFO &amp; Konfirmasi Checkout
+                      </Button>
+                    </div>
                   </div>
-                </>
+                </div>
               )}
             </CardContent>
           </Card>
 
           {/* Recent Sales (Resume Pending QRIS / View Receipt) */}
-          {recentSales.length > 0 ? (
-            <Card>
+          {isLoadingCatalog && recentSales.length === 0 ? (
+            <Card className="flex flex-1 flex-col">
+              <CardHeader>
+                <CardTitle>Transaksi Terakhir</CardTitle>
+                <CardDescription>Lanjutkan cek pembayaran QRIS atau cetak struk.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-1">
+                <div
+                  role="status"
+                  aria-label="Memuat transaksi terakhir..."
+                  className="flex flex-col gap-3"
+                >
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 py-1">
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-3.5 w-32 rounded-md" />
+                        <Skeleton className="h-3 w-40 rounded-md" />
+                      </div>
+                      <Skeleton className="h-6 w-16 rounded-full" />
+                    </div>
+                  ))}
+                  <span className="sr-only">Memuat transaksi terakhir...</span>
+                </div>
+              </CardContent>
+            </Card>
+          ) : recentSales.length > 0 ? (
+            <Card className="flex flex-1 flex-col">
               <CardHeader>
                 <CardTitle>Transaksi Terakhir</CardTitle>
                 <CardDescription>Lanjutkan cek pembayaran QRIS atau cetak struk.</CardDescription>

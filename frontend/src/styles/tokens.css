@@ -1,73 +1,129 @@
 /*
- * Kulakan Material You (M3) Centralized Design Tokens (Phase 14)
+ * Kulakan Material You (M3) Centralized Design & Motion Tokens (Phase 17)
  *
- * Brand Seed Palette (User-specified):
- * - Primary Blue:   #305a9c  (trustworthy cobalt blue — actions, active rail, focus)
- * - Secondary Gold: #ffc95f  (warm sunlit yellow accent — highlights, tonal containers, Label Tanggal)
+ * Brand Seed Palette — Nordic Slate & Warm Terracotta Coral:
+ * - Primary Slate Navy:     #39455b  (calm architectural slate — actions, active rail, focus)
+ * - Hero Steel Gradient:    #5d6f87 -> #485d72 -> #39455b  (soft matte steel wall backdrop)
+ * - Secondary Coral Peach:  #f08f5c  (warm terracotta coral accent — CTAs, tonal highlights, Label Tanggal)
+ * - Gallery Neutrals:       #f3f4f7 / #ffffff / #eaeff4  (clean cool off-white canvas & cards)
  *
- * Synthesized with docs/DESIGN.md principles:
- * - Light, calm, breathable tonal surfaces (no neon purple glow or AI-slop decoration)
- * - Generous Material You rounded geometry (cards 24px, inputs 14px, pills 9999px)
- * - Urgent items first, clear status text + icon pairing, tabular-nums for financial precision
+ * Principles:
+ * - Light, calm, editorial Material You surfaces with WCAG AA+/AAA contrast verified
+ * - Consistent tonal outline system & subtle layered elevation
+ * - GPU-accelerated transform/opacity motion with prefers-reduced-motion compliance
  */
 
 :root {
-  /* Material You Primary Palette — Seed #305a9c */
-  --color-primary: #305a9c;
-  --color-primary-hover: #254880;
-  --color-primary-active: #1c3967;
-  --color-primary-soft: #e8effa;
-  --color-primary-border: #c5d7f2;
-  --color-primary-foreground: #ffffff;
-  --color-on-primary-container: #152e57;
+  color-scheme: light;
 
-  /* Material You Secondary Palette — Seed #ffc95f */
-  --color-secondary: #ffc95f;
-  --color-secondary-hover: #f2b741;
-  --color-secondary-soft: #fff6df;
-  --color-secondary-border: #f7df9e;
-  --color-secondary-foreground: #2e2000;
-  --color-on-secondary-container: #543900;
+  /* Primary Palette — Nordic Slate & Steel Blue (Seed #39455b) */
+  --color-primary: #39455b;
+  --color-primary-mid: #485d72;
+  --color-primary-light: #5d6f87;
+  --color-primary-hover: #2d384b;
+  --color-primary-active: #253042;
+  --color-primary-soft: #ebf0f5;
+  --color-primary-border: #6f829b;
+  --color-primary-foreground: #ffffff;
+  --color-on-primary-container: #253042;
+  --color-primary-outline: #1d2736;
+  --color-primary-outline-hover: #121923;
+  --hero-gradient: linear-gradient(135deg, #5d6f87 0%, #485d72 48%, #39455b 100%);
+  --hero-gradient-rich: linear-gradient(135deg, #637790 0%, #495e74 44%, #344156 100%);
+  --color-hero-foreground: #ffffff;
+  --color-hero-border: #202b3b;
+  --color-hero-border-strong: #1d2736;
+  --color-hero-tile-bg: rgba(255, 255, 255, 0.1);
+  --color-hero-tile-bg-hover: rgba(255, 255, 255, 0.15);
+  --color-hero-tile-border: rgba(255, 255, 255, 0.3);
+  --color-hero-tile-border-hover: rgba(255, 255, 255, 0.5);
+
+  /* Secondary Palette — Warm Terracotta Coral Peach (Seed #f08f5c) */
+  --color-secondary: #f08f5c;
+  --color-secondary-hover: #e27a46;
+  --color-secondary-active: #d36a36;
+  --color-secondary-soft: #fdf1ea;
+  --color-secondary-border: #df8654;
+  --color-secondary-border-strong: #cf723e;
+  --color-secondary-foreground: #2a160b;
+  --color-on-secondary-container: #5e2e14;
+  --color-secondary-outline: #b55020;
+  --color-secondary-outline-hover: #943e15;
+  --color-secondary-hover-text: #c25520;
 
   /* Signature Date Tape Label (docs/DESIGN.md §6) */
-  --color-tape: #fff1c7;
-  --color-tape-border: #e7c976;
+  --color-tape: #fdebe0;
+  --color-tape-border: #cf723e;
 
-  /* Material You Tonal Neutral Surfaces */
-  --color-bg: #f4f6fa;
+  /* Gallery Cool Neutral Surfaces (M3 Tonal Step Hierarchy — Light Mode Baseline Preserved) */
+  --color-bg: #f3f4f7;
   --color-surface: #ffffff;
-  --color-surface-subtle: #edf1f7;
-  --color-surface-hover: #e2e8f2;
-  --color-border: #d7dfec;
-  --color-border-strong: #b4c2d6;
+  --color-surface-sidebar: #ffffff;
+  --color-surface-topbar: rgba(255, 255, 255, 0.92);
+  --color-surface-overlay: #ffffff;
+  --color-surface-input: #ffffff;
+  --color-surface-elevated: #fcfcfd;
+  --color-surface-subtle: #eaeff4;
+  --color-surface-hover: #dfe6ee;
+  --color-border: #8a9bb0;
+  --color-border-subtle: #b1bfd0;
+  --color-border-strong: #5d6f87;
 
-  /* Ink / Typography Hierarchy (WCAG AA+ verified) */
-  --color-text-primary: #131b26;
-  --color-text-secondary: #465266;
-  --color-text-muted: #667387;
+  /* Active Navigation Pill & Brand Badge */
+  --color-nav-active-bg: #39455b;
+  --color-nav-active-fg: #ffffff;
+  --color-nav-active-icon: #f08f5c;
+  --color-nav-active-border: #1d2736;
+  --color-brand-badge: #39455b;
+  --color-brand-badge-border: transparent;
+
+  /* Backdrop & Tooltip */
+  --color-backdrop: rgba(37, 48, 66, 0.45);
+  --color-tooltip-bg: #253042;
+  --color-tooltip-fg: #ffffff;
+  --color-tooltip-border: transparent;
+
+  /* Ambient Background Gradients (Light Mode Baseline Preserved) */
+  --ambient-auth-1: radial-gradient(circle, rgba(93, 111, 135, 0.28) 0%, rgba(93, 111, 135, 0) 70%);
+  --ambient-auth-2: radial-gradient(circle, rgba(240, 143, 92, 0.24) 0%, rgba(240, 143, 92, 0) 70%);
+  --ambient-auth-3: radial-gradient(circle, rgba(57, 69, 91, 0.18) 0%, rgba(57, 69, 91, 0) 72%);
+  --ambient-hero-1: radial-gradient(circle, rgba(240, 143, 92, 0.34) 0%, rgba(240, 143, 92, 0) 68%);
+  --ambient-hero-2: radial-gradient(circle, rgba(162, 178, 201, 0.45) 0%, rgba(162, 178, 201, 0) 70%);
+  --ambient-peach-1: radial-gradient(circle, rgba(240, 143, 92, 0.34) 0%, rgba(240, 143, 92, 0) 72%);
+  --ambient-peach-2: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 70%);
+  --ambient-empty-1: radial-gradient(circle, rgba(235, 240, 245, 0.95) 0%, rgba(253, 241, 234, 0.6) 55%, rgba(255, 255, 255, 0) 75%);
+
+  /* Ink / Typography Hierarchy (WCAG AA+/AAA verified) */
+  --color-text-primary: #253042;
+  --color-text-secondary: #4e5e72;
+  --color-text-muted: #667588;
   --color-text-inverse: #ffffff;
 
-  /* Semantic Status Colors */
-  --color-success: #166f45;
-  --color-success-soft: #e8f6ee;
-  --color-success-border: #b4e0c8;
+  /* Semantic Status Colors (Harmonized Botanical Sage, Burnt Terracotta & Clay Crimson) */
+  --color-success: #2e694c;
+  --color-success-soft: #ebf4ef;
+  --color-success-border: #5a9c7a;
 
-  --color-warning: #8a5300;
-  --color-warning-soft: #fff4dc;
-  --color-warning-border: #f5d28e;
+  --color-warning: #964b1b;
+  --color-warning-soft: #fdf1e7;
+  --color-warning-border: #cf8245;
 
-  --color-danger: #b42318;
-  --color-danger-hover: #911c13;
-  --color-danger-soft: #fdeeee;
-  --color-danger-border: #f5b8b4;
+  --color-danger: #b2352c;
+  --color-danger-hover: #922921;
+  --color-danger-fill: #b2352c;
+  --color-danger-fill-hover: #922921;
+  --color-danger-outline: #731c16;
+  --color-danger-outline-hover: #55120e;
+  --color-danger-soft: #fdeeec;
+  --color-danger-border: #d16b63;
 
-  --color-info: #305a9c;
-  --color-info-soft: #e8effa;
-  --color-info-border: #c5d7f2;
+  --color-info: #485d72;
+  --color-info-soft: #ebf0f5;
+  --color-info-border: #6f829b;
 
-  --color-neutral: #465266;
-  --color-neutral-soft: #edf1f7;
-  --color-neutral-border: #d7dfec;
+  --color-neutral: #4e5e72;
+  --color-neutral-soft: #eaeff4;
+  --color-neutral-border: #8a9bb0;
 
   /* Typography */
   --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, -apple-system,
@@ -94,19 +150,62 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* Material You Generous Radii */
-  --radius-sm: 0.5rem;
+  /* Border Width Hierarchy (Bold, crisp Material You outlines across all DPI scales) */
+  --border-width-subtle: 2px;
+  --border-width-divider: 2px;
+  --border-width-default: 3px;
+  --border-width-emphasis: 3px;
+  --border-width-focus: 3px;
+
+  /* Material You Generous Shape System */
+  --radius-sm: 0.625rem;
   --radius-md: 0.875rem;
   --radius-lg: 1.25rem;
   --radius-xl: 1.5rem;
   --radius-2xl: 1.75rem;
   --radius-full: 9999px;
 
-  /* Soft Material You Elevation */
-  --shadow-xs: 0 1px 2px rgba(19, 27, 38, 0.04);
-  --shadow-sm: 0 2px 8px rgba(48, 90, 156, 0.06), 0 1px 2px rgba(19, 27, 38, 0.04);
-  --shadow-md: 0 8px 24px -4px rgba(48, 90, 156, 0.1), 0 2px 6px -2px rgba(19, 27, 38, 0.05);
-  --shadow-lg: 0 18px 36px -8px rgba(19, 27, 38, 0.14), 0 6px 12px -4px rgba(19, 27, 38, 0.06);
+  /* Soft Slate-Tinted Elevation Scale */
+  --shadow-xs: 0 1px 2px rgba(37, 48, 66, 0.05), 0 0 0 1px rgba(57, 69, 91, 0.02);
+  --shadow-sm: 0 2px 8px -1px rgba(57, 69, 91, 0.07), 0 1px 3px rgba(37, 48, 66, 0.04);
+  --shadow-md: 0 10px 26px -6px rgba(57, 69, 91, 0.14), 0 3px 8px -2px rgba(37, 48, 66, 0.06);
+  --shadow-lg: 0 20px 42px -10px rgba(37, 48, 66, 0.19), 0 8px 16px -6px rgba(37, 48, 66, 0.07);
+  --shadow-card-hover: 0 14px 30px -8px rgba(57, 69, 91, 0.15), 0 4px 10px -3px rgba(37, 48, 66, 0.06);
+  --shadow-card-pop: 0 24px 48px -12px rgba(37, 48, 66, 0.28), 0 10px 20px -6px rgba(57, 69, 91, 0.16), 0 0 0 1px rgba(57, 69, 91, 0.08);
+  --shadow-card-pop-coral: 0 24px 48px -12px rgba(211, 106, 54, 0.34), 0 10px 20px -6px rgba(240, 143, 92, 0.22), 0 0 0 1px rgba(240, 143, 92, 0.2);
+  --shadow-card-pop-hero: 0 28px 54px -12px rgba(29, 39, 54, 0.44), 0 12px 24px -8px rgba(240, 143, 92, 0.22);
+  --shadow-coral-glow: 0 8px 20px -6px rgba(240, 143, 92, 0.42);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Motion Duration & Material 3 Emphasized Easing Tokens */
+  --duration-instant: 110ms;
+  --duration-fast: 160ms;
+  --duration-normal: 220ms;
+  --duration-slow: 340ms;
+  --duration-overlay-exit: 140ms;
+  --duration-loader: 1500ms;
+  --duration-ambient: 18s;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Phase 19 — Canonical Motion Aliases & Dedicated Light Skeleton Shimmer Palette */
+  --motion-duration-instant: var(--duration-instant);
+  --motion-duration-fast: var(--duration-fast);
+  --motion-duration-normal: var(--duration-normal);
+  --motion-duration-slow: var(--duration-slow);
+  --motion-duration-overlay-exit: var(--duration-overlay-exit);
+  --motion-duration-loader: var(--duration-loader);
+  --motion-duration-ambient: var(--duration-ambient);
+  --motion-easing-standard: var(--ease-standard);
+  --motion-easing-emphasized: var(--ease-emphasized-decel);
+  --motion-easing-decelerate: var(--ease-emphasized-decel);
+  --motion-easing-accelerate: var(--ease-emphasized-accel);
+  --motion-easing-spring: var(--ease-spring-soft);
+  --motion-easing-pop: var(--ease-pop);
+  --color-skeleton-base: #eaeff4;
+  --color-skeleton-highlight: #f7f9fc;
 
   /* Layout & Component Dimensions */
   --sidebar-width: 17rem;
@@ -117,9 +216,11 @@
   --container-max-width: 82rem;
 
   /* Focus Ring */
-  --focus-ring: 0 0 0 3px rgba(48, 90, 156, 0.25);
+  --focus-ring: 0 0 0 3px rgba(72, 93, 114, 0.28);
+  --focus-ring-danger: 0 0 0 3px rgba(178, 53, 44, 0.22);
 
   /* Z-index Scale */
+  --z-ambient: 0;
   --z-sticky: 20;
   --z-topbar: 30;
   --z-sidebar: 40;
@@ -129,8 +230,196 @@
   --z-toast: 80;
 }
 
+/* ============================================================================
+ * Phase 18 — Material You Dark Mode Tokens
+ * Derived directly from the exact Light Mode hue family:
+ * - Nordic Slate Steel (~214 deg) + Warm Terracotta Coral (~21 deg)
+ * - 10 distinct tonal surface tiers (no pure black, no neon, WCAG 2.2 AA verified)
+ * - ZERO impact on Light Mode (:root baseline stays completely untouched)
+ * ============================================================================ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Primary — Softened Nordic Steel Blue (hue ~214 deg, sibling of #39455b / #5d6f87) */
+  --color-primary: #9ab4cf;
+  --color-primary-mid: #7d9ab8;
+  --color-primary-light: #b4c8de;
+  --color-primary-hover: #aec5dd;
+  --color-primary-active: #839fba;
+  --color-primary-soft: #223044;
+  --color-primary-border: #637c9a;
+  --color-primary-foreground: #101823;
+  --color-on-primary-container: #dae6f3;
+  --color-primary-outline: #c6d6e8;
+  --color-primary-outline-hover: #e1ebf5;
+
+  /* Hero Steel Wall Gradient (night counterpart of #637790 -> #495e74 -> #344156) */
+  --hero-gradient: linear-gradient(135deg, #2d3c51 0%, #233042 48%, #1a2433 100%);
+  --hero-gradient-rich: linear-gradient(135deg, #32435b 0%, #253347 46%, #1a2433 100%);
+  --color-hero-foreground: #eef3f8;
+  --color-hero-border: #5a718e;
+  --color-hero-border-strong: #6f87a5;
+  --color-hero-tile-bg: rgba(17, 23, 32, 0.36);
+  --color-hero-tile-bg-hover: rgba(17, 23, 32, 0.52);
+  --color-hero-tile-border: rgba(154, 180, 207, 0.34);
+  --color-hero-tile-border-hover: rgba(154, 180, 207, 0.56);
+
+  /* Secondary — Softened Warm Terracotta Coral (hue ~21 deg, comfortable on dark slate) */
+  --color-secondary: #e99668;
+  --color-secondary-hover: #f0a77e;
+  --color-secondary-active: #dc8353;
+  --color-secondary-soft: #2e221d;
+  --color-secondary-border: #c2744a;
+  --color-secondary-border-strong: #d8875b;
+  --color-secondary-foreground: #231209;
+  --color-on-secondary-container: #f6d2bc;
+  --color-secondary-outline: #f4bca0;
+  --color-secondary-outline-hover: #fae0cf;
+  --color-secondary-hover-text: #f0a77e;
+
+  /* Signature Date Tape Label */
+  --color-tape: #34261f;
+  --color-tape-border: #cf7d52;
+
+  /* 10-Tier Tonal Dark Slate Surface Hierarchy */
+  --color-bg: #111720;
+  --color-surface-sidebar: #151d28;
+  --color-surface-topbar: rgba(23, 32, 44, 0.92);
+  --color-surface: #1b2432;
+  --color-surface-input: #161f2b;
+  --color-surface-overlay: #202b3b;
+  --color-surface-elevated: #232f41;
+  --color-surface-subtle: #243143;
+  --color-surface-hover: #2d3c52;
+  --color-border: #556a84;
+  --color-border-subtle: #38485e;
+  --color-border-strong: #748ba7;
+
+  /* Active Navigation Pill & Brand Badge (preserves navy + coral identity) */
+  --color-nav-active-bg: #2c3d54;
+  --color-nav-active-fg: #eef3f8;
+  --color-nav-active-icon: #f09c6d;
+  --color-nav-active-border: #768eab;
+  --color-brand-badge: #2c3d54;
+  --color-brand-badge-border: #6f86a3;
+
+  /* Backdrop & Tooltip */
+  --color-backdrop: rgba(6, 10, 16, 0.72);
+  --color-tooltip-bg: #2a384c;
+  --color-tooltip-fg: #eef3f8;
+  --color-tooltip-border: #748ba7;
+
+  /* Ambient Background Gradients (low-noise serene dark mode lighting) */
+  --ambient-auth-1: radial-gradient(circle, rgba(93, 111, 135, 0.24) 0%, rgba(93, 111, 135, 0) 70%);
+  --ambient-auth-2: radial-gradient(circle, rgba(233, 150, 104, 0.16) 0%, rgba(233, 150, 104, 0) 70%);
+  --ambient-auth-3: radial-gradient(circle, rgba(72, 93, 114, 0.22) 0%, rgba(72, 93, 114, 0) 72%);
+  --ambient-hero-1: radial-gradient(circle, rgba(233, 150, 104, 0.24) 0%, rgba(233, 150, 104, 0) 68%);
+  --ambient-hero-2: radial-gradient(circle, rgba(154, 180, 207, 0.22) 0%, rgba(154, 180, 207, 0) 70%);
+  --ambient-peach-1: radial-gradient(circle, rgba(233, 150, 104, 0.2) 0%, rgba(233, 150, 104, 0) 72%);
+  --ambient-peach-2: radial-gradient(circle, rgba(246, 210, 188, 0.08) 0%, rgba(246, 210, 188, 0) 70%);
+  --ambient-empty-1: radial-gradient(circle, rgba(50, 67, 91, 0.55) 0%, rgba(46, 34, 29, 0.28) 55%, rgba(27, 36, 50, 0) 75%);
+
+  /* Ink / Typography Hierarchy (WCAG 2.2 AA+/AAA verified) */
+  --color-text-primary: #e8edf4;
+  --color-text-secondary: #b4c0cf;
+  --color-text-muted: #8f9fb3;
+  --color-text-inverse: #ffffff;
+
+  /* Semantic Status Colors (Harmonized Sage, Warm Amber, Soft Clay Crimson, Muted Steel) */
+  --color-success: #6ec999;
+  --color-success-soft: #172e24;
+  --color-success-border: #438a67;
+
+  --color-warning: #f0ab6a;
+  --color-warning-soft: #312418;
+  --color-warning-border: #b3733a;
+
+  --color-danger: #f08a82;
+  --color-danger-hover: #f5a09a;
+  --color-danger-fill: #b83d34;
+  --color-danger-fill-hover: #cc4a40;
+  --color-danger-outline: #f0958e;
+  --color-danger-outline-hover: #f7bab5;
+  --color-danger-soft: #331d1e;
+  --color-danger-border: #b55751;
+
+  --color-info: #9ab4cf;
+  --color-info-soft: #1e2d40;
+  --color-info-border: #5f7a9b;
+
+  --color-neutral: #b4c0cf;
+  --color-neutral-soft: #243143;
+  --color-neutral-border: #556a84;
+
+  /* Soft Deep Slate Elevation Scale (no neon glow) */
+  --shadow-xs: 0 1px 3px rgba(5, 8, 14, 0.32), 0 0 0 1px rgba(154, 180, 207, 0.04);
+  --shadow-sm: 0 4px 12px -2px rgba(5, 8, 14, 0.42), 0 1px 3px rgba(5, 8, 14, 0.28);
+  --shadow-md: 0 12px 28px -6px rgba(4, 7, 12, 0.58), 0 4px 10px -2px rgba(4, 7, 12, 0.36);
+  --shadow-lg: 0 22px 46px -10px rgba(3, 5, 10, 0.68), 0 8px 18px -6px rgba(3, 5, 10, 0.44);
+  --shadow-card-hover: 0 14px 32px -8px rgba(4, 7, 12, 0.62), 0 4px 12px -3px rgba(4, 7, 12, 0.4);
+  --shadow-card-pop: 0 26px 52px -12px rgba(2, 4, 8, 0.85), 0 10px 24px -6px rgba(154, 180, 207, 0.16), 0 0 0 1px rgba(154, 180, 207, 0.22);
+  --shadow-card-pop-coral: 0 26px 52px -12px rgba(2, 4, 8, 0.85), 0 10px 24px -6px rgba(233, 150, 104, 0.26), 0 0 0 1px rgba(233, 150, 104, 0.28);
+  --shadow-card-pop-hero: 0 30px 58px -12px rgba(2, 4, 8, 0.9), 0 12px 26px -8px rgba(233, 150, 104, 0.22);
+  --shadow-coral-glow: 0 8px 20px -6px rgba(233, 150, 104, 0.3);
+
+  /* Focus Ring */
+  --focus-ring: 0 0 0 3px rgba(154, 180, 207, 0.36);
+  --focus-ring-danger: 0 0 0 3px rgba(240, 138, 130, 0.3);
+
+  /* Phase 19 — Dedicated Dark Skeleton Shimmer Palette */
+  --color-skeleton-base: #222d3e;
+  --color-skeleton-highlight: #2f3f57;
+}
+
+/* Smooth brief transition applied ONLY while switching themes (no initial-load flash) */
+html.kulakan-theme-transition,
+html.kulakan-theme-transition *,
+html.kulakan-theme-transition *::before,
+html.kulakan-theme-transition *::after {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 160ms ease,
+    box-shadow 180ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.kulakan-theme-transition,
+  html.kulakan-theme-transition *,
+  html.kulakan-theme-transition *::before,
+  html.kulakan-theme-transition *::after {
+    transition: none !important;
+  }
+}
+
 @theme inline {
+  --color-primary-outline: var(--color-primary-outline);
+  --color-primary-outline-hover: var(--color-primary-outline-hover);
+  --color-hero-foreground: var(--color-hero-foreground);
+  --color-hero-border: var(--color-hero-border);
+  --color-hero-border-strong: var(--color-hero-border-strong);
+  --color-secondary-outline: var(--color-secondary-outline);
+  --color-secondary-outline-hover: var(--color-secondary-outline-hover);
+  --color-secondary-border-strong: var(--color-secondary-border-strong);
+  --color-surface-sidebar: var(--color-surface-sidebar);
+  --color-surface-topbar: var(--color-surface-topbar);
+  --color-surface-overlay: var(--color-surface-overlay);
+  --color-surface-input: var(--color-surface-input);
+  --color-nav-active-bg: var(--color-nav-active-bg);
+  --color-nav-active-fg: var(--color-nav-active-fg);
+  --color-nav-active-icon: var(--color-nav-active-icon);
+  --color-nav-active-border: var(--color-nav-active-border);
+  --color-backdrop: var(--color-backdrop);
+  --color-tooltip-bg: var(--color-tooltip-bg);
+  --color-tooltip-fg: var(--color-tooltip-fg);
+  --color-tooltip-border: var(--color-tooltip-border);
+  --color-danger-fill: var(--color-danger-fill);
+  --color-danger-fill-hover: var(--color-danger-fill-hover);
+  --color-danger-outline: var(--color-danger-outline);
+  --color-danger-outline-hover: var(--color-danger-outline-hover);
   --color-primary: var(--color-primary);
+  --color-primary-mid: var(--color-primary-mid);
+  --color-primary-light: var(--color-primary-light);
   --color-primary-hover: var(--color-primary-hover);
   --color-primary-active: var(--color-primary-active);
   --color-primary-soft: var(--color-primary-soft);
@@ -140,6 +429,7 @@
 
   --color-secondary: var(--color-secondary);
   --color-secondary-hover: var(--color-secondary-hover);
+  --color-secondary-active: var(--color-secondary-active);
   --color-secondary-soft: var(--color-secondary-soft);
   --color-secondary-border: var(--color-secondary-border);
   --color-secondary-foreground: var(--color-secondary-foreground);
@@ -150,9 +440,11 @@
 
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
+  --color-surface-elevated: var(--color-surface-elevated);
   --color-surface-subtle: var(--color-surface-subtle);
   --color-surface-hover: var(--color-surface-hover);
   --color-border: var(--color-border);
+  --color-border-subtle: var(--color-border-subtle);
   --color-border-strong: var(--color-border-strong);
 
   --color-text-primary: var(--color-text-primary);
@@ -183,4 +475,552 @@
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+}
+
+/* Global Material You Border Weight System (placed after @import "tailwindcss" inside @layer utilities) */
+@layer utilities {
+  .border {
+    border-width: var(--border-width-default);
+  }
+
+  .border-0 {
+    border-width: 0;
+  }
+
+  .border-t {
+    border-top-width: var(--border-width-divider);
+  }
+
+  .border-r {
+    border-right-width: var(--border-width-divider);
+  }
+
+  .border-b {
+    border-bottom-width: var(--border-width-divider);
+  }
+
+  .border-l {
+    border-left-width: var(--border-width-divider);
+  }
+
+  .border-x {
+    border-inline-width: var(--border-width-divider);
+  }
+
+  .border-y {
+    border-block-width: var(--border-width-divider);
+  }
+
+  .border-t-0 {
+    border-top-width: 0;
+  }
+
+  .border-2 {
+    border-width: 2px;
+  }
+
+  .border-\[1\.5px\] {
+    border-width: var(--border-width-subtle);
+  }
+
+  .border-\[3px\] {
+    border-width: 3px;
+  }
+
+  .divide-y > :not(:last-child) {
+    border-top-width: calc(var(--border-width-subtle) * var(--tw-divide-y-reverse));
+    border-bottom-width: calc(var(--border-width-subtle) * calc(1 - var(--tw-divide-y-reverse)));
+  }
+
+  .divide-x > :not(:last-child) {
+    border-inline-start-width: calc(var(--border-width-subtle) * var(--tw-divide-x-reverse));
+    border-inline-end-width: calc(var(--border-width-subtle) * calc(1 - var(--tw-divide-x-reverse)));
+  }
+
+  @media (min-width: 40rem) {
+    .sm\:border-t-0 {
+      border-top-width: 0;
+    }
+  }
+}
+
+/* ============================================================================
+ * Material You Motion & Keyframe System (transform & opacity only — zero CLS)
+ * ============================================================================ */
+
+@keyframes kulakan-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kulakan-card-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kulakan-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kulakan-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kulakan-drawer-right {
+  from {
+    opacity: 0.6;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kulakan-drawer-left {
+  from {
+    opacity: 0.6;
+    transform: translate3d(-28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kulakan-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kulakan-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kulakan-float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -16px, 0) scale(1.04);
+  }
+}
+
+@keyframes kulakan-float-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 12px, 0) scale(0.96);
+  }
+}
+
+@keyframes kulakan-float-3d {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes kulakan-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes kulakan-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes kulakan-voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Phase 19 — Branded Kulakan Loader, Route Progress & Smooth Overlay Exit Keyframes */
+@keyframes kulakan-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kulakan-logo-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes kulakan-dot-wave {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translate3d(0, 0, 0) scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(0, -2.5px, 0) scale(1.1);
+  }
+}
+
+@keyframes kulakan-route-indeterminate {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
+@keyframes kulakan-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes kulakan-modal-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+}
+
+@keyframes kulakan-drawer-right-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+}
+
+@keyframes kulakan-drawer-left-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+}
+
+.animate-page-enter {
+  animation: kulakan-page-enter var(--duration-normal) var(--ease-emphasized-decel) backwards;
+}
+
+.animate-card-enter {
+  animation: kulakan-card-enter var(--duration-slow) var(--ease-spring-soft) backwards;
+}
+
+.stagger-1 {
+  animation-delay: 40ms;
+}
+.stagger-2 {
+  animation-delay: 85ms;
+}
+.stagger-3 {
+  animation-delay: 130ms;
+}
+.stagger-4 {
+  animation-delay: 175ms;
+}
+
+.animate-backdrop-in {
+  animation: kulakan-backdrop-in var(--duration-fast) var(--ease-standard) both;
+}
+
+.animate-backdrop-out {
+  animation: kulakan-backdrop-out var(--duration-overlay-exit) var(--ease-emphasized-accel) both;
+}
+
+.animate-modal-in {
+  animation: kulakan-modal-in var(--duration-normal) var(--ease-emphasized-decel) both;
+}
+
+.animate-modal-out {
+  animation: kulakan-modal-out var(--duration-overlay-exit) var(--ease-emphasized-accel) both;
+}
+
+.animate-drawer-right {
+  animation: kulakan-drawer-right var(--duration-normal) var(--ease-emphasized-decel) both;
+}
+
+.animate-drawer-right-out {
+  animation: kulakan-drawer-right-out var(--duration-overlay-exit) var(--ease-emphasized-accel) both;
+}
+
+.animate-drawer-left {
+  animation: kulakan-drawer-left var(--duration-normal) var(--ease-emphasized-decel) both;
+}
+
+.animate-drawer-left-out {
+  animation: kulakan-drawer-left-out var(--duration-overlay-exit) var(--ease-emphasized-accel) both;
+}
+
+.animate-dropdown-in {
+  animation: kulakan-dropdown-in var(--duration-fast) var(--ease-emphasized-decel) both;
+}
+
+.animate-toast-in {
+  animation: kulakan-toast-in var(--duration-normal) var(--ease-spring-soft) both;
+}
+
+.animate-orbit {
+  animation: kulakan-orbit var(--duration-loader) cubic-bezier(0.42, 0.14, 0.58, 0.86) infinite;
+}
+
+.animate-logo-breathe {
+  animation: kulakan-logo-breathe 2.2s ease-in-out infinite;
+}
+
+.animate-dot-wave {
+  animation: kulakan-dot-wave 1.15s ease-in-out infinite;
+}
+
+.animate-route-bar {
+  animation: kulakan-route-indeterminate 1.25s var(--ease-standard) infinite;
+}
+
+.animate-float-a {
+  animation: kulakan-float-a 16s ease-in-out infinite;
+}
+
+.animate-float-b {
+  animation: kulakan-float-b 21s ease-in-out infinite;
+}
+
+.animate-float-3d {
+  animation: kulakan-float-3d 6s ease-in-out infinite;
+}
+
+.animate-float-3d-delayed {
+  animation: kulakan-float-3d 7.5s ease-in-out 1.4s infinite;
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-skeleton-base) 25%,
+    var(--color-skeleton-highlight) 50%,
+    var(--color-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: kulakan-shimmer 1.5s linear infinite;
+}
+
+.animate-bar-grow {
+  transform-origin: left center;
+  animation: kulakan-bar-grow 480ms var(--ease-spring-soft) both;
+}
+
+.animate-voice-bar {
+  transform-origin: center bottom;
+  animation: kulakan-voice-bar 0.85s ease-in-out infinite;
+}
+
+/* Selective below-the-fold scroll reveal (transform & opacity only, zero CLS) */
+.kulakan-reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity var(--duration-slow) var(--ease-emphasized-decel),
+    transform var(--duration-slow) var(--ease-spring-soft);
+}
+
+.kulakan-reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Expressive spring pop-up hover system for containers & cards (desktop pointer devices) */
+.kulakan-card-interactive,
+.kulakan-container-pop,
+.kulakan-subtile-pop {
+  position: relative;
+  transition:
+    transform 260ms var(--ease-pop),
+    box-shadow 240ms var(--ease-standard),
+    border-color 180ms var(--ease-standard),
+    background-color 180ms var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kulakan-card-interactive:not(.border-dashed):hover,
+  .kulakan-container-pop:not(.border-dashed):hover,
+  .kulakan-subtile-pop:not(.border-dashed):hover {
+    will-change: transform;
+  }
+
+  .kulakan-card-interactive:not(.border-dashed):hover {
+    z-index: 10;
+    transform: translate3d(0, -10px, 0) scale(1.022);
+    box-shadow: var(--shadow-card-pop);
+    border-color: var(--color-primary);
+  }
+
+  .kulakan-card-interactive.kulakan-card-pop-coral:not(.border-dashed):hover {
+    box-shadow: var(--shadow-card-pop-coral);
+    border-color: var(--color-secondary);
+  }
+
+  .kulakan-card-interactive.kulakan-card-pop-hero:not(.border-dashed):hover {
+    transform: translate3d(0, -8px, 0) scale(1.012);
+    box-shadow: var(--shadow-card-pop-hero);
+    border-color: var(--color-secondary);
+  }
+
+  .kulakan-container-pop:not(.border-dashed):hover {
+    z-index: 8;
+    transform: translate3d(0, -6px, 0) scale(1.008);
+    box-shadow: var(--shadow-card-pop);
+    border-color: var(--color-primary);
+  }
+
+  .kulakan-subtile-pop:not(.border-dashed):hover {
+    z-index: 5;
+    transform: translate3d(0, -6px, 0) scale(1.03);
+    box-shadow: 0 14px 28px -8px rgba(10, 16, 26, 0.42);
+  }
+}
+
+.kulakan-3d-stage {
+  perspective: 960px;
+}
+
+.kulakan-3d-card {
+  transform-style: preserve-3d;
+  transition: transform 280ms var(--ease-spring-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kulakan-3d-card:hover {
+    will-change: transform;
+  }
+}
+
+/* Lighter decorative ambient motion on smaller mobile viewports for smooth 60fps scrolling */
+@media (max-width: 767px) {
+  .animate-float-a,
+  .animate-float-b {
+    animation-duration: 28s;
+    opacity: 0.72;
+  }
+
+  .kulakan-reveal {
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-card-enter,
+  .animate-backdrop-in,
+  .animate-backdrop-out,
+  .animate-modal-in,
+  .animate-modal-out,
+  .animate-drawer-right,
+  .animate-drawer-right-out,
+  .animate-drawer-left,
+  .animate-drawer-left-out,
+  .animate-dropdown-in,
+  .animate-toast-in,
+  .animate-orbit,
+  .animate-logo-breathe,
+  .animate-dot-wave,
+  .animate-route-bar,
+  .animate-float-a,
+  .animate-float-b,
+  .animate-float-3d,
+  .animate-float-3d-delayed,
+  .animate-shimmer,
+  .animate-bar-grow,
+  .animate-voice-bar {
+    animation: none !important;
+  }
+
+  .kulakan-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .kulakan-card-interactive:hover,
+  .kulakan-container-pop:hover,
+  .kulakan-subtile-pop:hover,
+  .kulakan-3d-card {
+    transform: none !important;
+    will-change: auto !important;
+  }
 }

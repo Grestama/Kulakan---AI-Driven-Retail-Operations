@@ -48,7 +48,6 @@ from app.modules.inventory.policy import (
     to_business_date,
 )
 from app.modules.payments.enums import PaymentStatus, ReconciliationStatus
-from app.modules.pos.enums import SaleStatus
 
 MAX_REPORT_PERIOD_DAYS = 366
 
@@ -182,6 +181,7 @@ class FinancialCalculationEngine:
         store_id: uuid.UUID,
         period_start: date,
         period_end: date,
+        include_inventory_snapshot: bool = True,
     ) -> FinancialCalculationResult:
         store = self._repo.get_store(store_id)
         tz_name = store.timezone if store is not None else DEFAULT_BUSINESS_TIMEZONE
@@ -194,25 +194,23 @@ class FinancialCalculationEngine:
             timezone_name=tz_name,
         )
 
-        # 1. Fetch verified paid sales (by paid_at) & non-paid sales in window (for exclusion count)
+        # 1. Fetch verified paid sales (by paid_at) & lightweight non-paid sales IDs in window
         candidate_paid_sales = self._repo.list_paid_sales_by_paid_at_window(
             store_id=store_id,
             start_utc=start_utc,
             end_utc=end_utc,
         )
-        window_sales = self._repo.list_sales_in_utc_window(
+        non_paid_sales = self._repo.list_non_paid_sales_in_utc_window(
             store_id=store_id,
             start_utc=start_utc,
             end_utc=end_utc,
         )
-        paid_ids_set = {s.id for s in candidate_paid_sales}
-        non_paid_sales = [
-            s
-            for s in window_sales
-            if s.id not in paid_ids_set and s.status != SaleStatus.PAID.value
-        ]
 
-        all_sale_ids = list({s.id for s in candidate_paid_sales})
+        all_sale_ids = list(
+            dict.fromkeys(
+                [*(s.id for s in candidate_paid_sales), *(sid for sid, _ in non_paid_sales)]
+            )
+        )
         payments_map: dict[uuid.UUID, Payment] = self._repo.get_payments_by_sale_ids(all_sale_ids)
 
         warnings: list[DataQualityWarning] = []
@@ -295,9 +293,8 @@ class FinancialCalculationEngine:
             verified_sales.append(sale)
 
         # Also check for non-paid sales that have Payments flagged reconciliation_required
-        non_paid_payments = self._repo.get_payments_by_sale_ids([s.id for s in non_paid_sales])
-        for sale in non_paid_sales:
-            pay = non_paid_payments.get(sale.id)
+        for sale_id, tx_number in non_paid_sales:
+            pay = payments_map.get(sale_id)
             if pay is not None and pay.status == PaymentStatus.RECONCILIATION_REQUIRED.value:
                 has_unresolved = True
                 warnings.append(
@@ -305,7 +302,7 @@ class FinancialCalculationEngine:
                         code="PAYMENT_RECONCILIATION_REQUIRED",
                         severity="warning",
                         message=(
-                            f"Transaksi {sale.transaction_number or sale.id} memiliki pembayaran "
+                            f"Transaksi {tx_number or sale_id} memiliki pembayaran "
                             "yang memerlukan rekonsiliasi dan dikecualikan dari laporan final."
                         ),
                         reference_type="payment",
@@ -951,17 +948,23 @@ class FinancialCalculationEngine:
         estimated_net_profit = quantize_money(gross_profit - total_operating_expenses)
 
         # 7. Operational Inventory & Expiry Context Snapshot (PRD §9.4 Step 9)
-        active_batches = self._repo.list_active_store_batches(store_id)
-        expiry_cutoff = period_end + timedelta(days=warning_days)
-        total_remaining_stock_units = sum(b.remaining_quantity for b in active_batches)
-        near_expiry_batch_count = sum(
-            1
-            for b in active_batches
-            if b.expiry_date is not None and period_end <= b.expiry_date <= expiry_cutoff
-        )
-        expired_batch_count = sum(
-            1 for b in active_batches if b.expiry_date is not None and b.expiry_date < period_end
-        )
+        if include_inventory_snapshot:
+            expiry_cutoff = period_end + timedelta(days=warning_days)
+            (
+                active_batch_count,
+                total_remaining_stock_units,
+                near_expiry_batch_count,
+                expired_batch_count,
+            ) = self._repo.aggregate_active_store_batches_snapshot(
+                store_id=store_id,
+                period_end=period_end,
+                expiry_cutoff=expiry_cutoff,
+            )
+        else:
+            active_batch_count = 0
+            total_remaining_stock_units = 0
+            near_expiry_batch_count = 0
+            expired_batch_count = 0
 
         payment_breakdown = [
             PaymentMethodBreakdownResponse(
@@ -1026,7 +1029,7 @@ class FinancialCalculationEngine:
             "source_sale_ids": [str(s.id) for s in verified_sales],
             "source_expense_ids": [str(e.id) for e in recorded_expenses],
             "inventory_snapshot": {
-                "active_batch_count": len(active_batches),
+                "active_batch_count": active_batch_count,
                 "total_remaining_stock_units": total_remaining_stock_units,
                 "near_expiry_batch_count": near_expiry_batch_count,
                 "expired_batch_count": expired_batch_count,

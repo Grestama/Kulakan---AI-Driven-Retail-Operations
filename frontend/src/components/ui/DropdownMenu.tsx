@@ -16,6 +16,7 @@ export interface DropdownMenuProps {
   trigger: React.ReactNode;
   triggerLabel: string;
   header?: React.ReactNode;
+  section?: React.ReactNode;
   items: DropdownMenuItem[];
   align?: "left" | "right";
   className?: string;
@@ -25,6 +26,7 @@ export function DropdownMenu({
   trigger,
   triggerLabel,
   header,
+  section,
   items,
   align = "right",
   className,
@@ -74,11 +76,12 @@ export function DropdownMenu({
           id={menuId}
           role="menu"
           className={cn(
-            "absolute top-full z-50 mt-2 w-60 rounded-xl border border-border bg-surface py-1.5 shadow-lg",
+            "animate-dropdown-in absolute top-full z-50 mt-2 w-64 rounded-2xl border border-border bg-surface-overlay py-1.5 shadow-lg",
             align === "right" ? "right-0" : "left-0",
           )}
         >
           {header ? <div className="border-b border-border px-3.5 py-2.5">{header}</div> : null}
+          {section ? <div className="border-b border-border px-3.5 py-2.5">{section}</div> : null}
           <div className="py-1">
             {items.map((item) => (
               <button

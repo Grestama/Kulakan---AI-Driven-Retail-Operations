@@ -233,6 +233,7 @@ class DashboardService:
         store_id: uuid.UUID,
         reference_date: date,
         default_min_stock_threshold: int | None,
+        include_items: bool = True,
     ) -> tuple[DashboardInventoryMetrics, list[DashboardProductStockItem]]:
         raw_rows = self._repo.aggregate_inventory_by_product(
             store_id=store_id,
@@ -284,27 +285,28 @@ class DashboardService:
             expired_units += int(row["expired_units"])
             pending_inspection_units += int(row["pending_inspection_units"])
 
-            items.append(
-                DashboardProductStockItem(
-                    product_id=row["product_id"],
-                    product_name=row["product_name"],
-                    category=row["category"],
-                    unit=row["unit"],
-                    on_hand_units=int(row["on_hand_units"]),
-                    reserved_units=int(row["reserved_units"]),
-                    available_sellable_units=avail,
-                    expired_units=int(row["expired_units"]),
-                    pending_inspection_units=int(row["pending_inspection_units"]),
-                    active_batch_count=int(row["active_batch_count"]),
-                    effective_min_stock_threshold=effective_threshold,
-                    threshold_source=threshold_source,
-                    is_low_stock=is_low,
-                    is_out_of_stock=is_oos,
+            if include_items:
+                items.append(
+                    DashboardProductStockItem(
+                        product_id=row["product_id"],
+                        product_name=row["product_name"],
+                        category=row["category"],
+                        unit=row["unit"],
+                        on_hand_units=int(row["on_hand_units"]),
+                        reserved_units=int(row["reserved_units"]),
+                        available_sellable_units=avail,
+                        expired_units=int(row["expired_units"]),
+                        pending_inspection_units=int(row["pending_inspection_units"]),
+                        active_batch_count=int(row["active_batch_count"]),
+                        effective_min_stock_threshold=effective_threshold,
+                        threshold_source=threshold_source,
+                        is_low_stock=is_low,
+                        is_out_of_stock=is_oos,
+                    )
                 )
-            )
 
         metrics = DashboardInventoryMetrics(
-            active_products_count=len(items),
+            active_products_count=len(raw_rows),
             total_on_hand_units=total_on_hand,
             total_reserved_units=total_reserved,
             total_available_sellable_units=total_available,
@@ -396,12 +398,15 @@ class DashboardService:
             store_id=scoped_store_id,
             period_start=period_start,
             period_end=period_end,
+            include_inventory_snapshot=False,
         )
-        exp_count, exp_total, exp_by_cat = self._repo.aggregate_expenses_summary(
-            store_id=scoped_store_id,
-            period_start=period_start,
-            period_end=period_end,
-        )
+        exp_count = int(fin.snapshot.get("expense_count", 0))
+        exp_total = fin.total_operating_expenses
+        raw_exp_by_cat = fin.snapshot.get("expenses_by_category", {})
+        exp_by_cat = {
+            str(cat): Decimal(str(amt)).quantize(Decimal("0.01"))
+            for cat, amt in raw_exp_by_cat.items()
+        }
         if period_start == biz_today and period_end == biz_today:
             today_expenses = exp_total
         else:
@@ -423,16 +428,21 @@ class DashboardService:
             end_utc=end_utc,
         )
 
-        # 3. Inventory & Expiry
+        # 3. Inventory & Expiry (skip discarded per-product/batch ORM hydration)
         inv_metrics, _ = self._build_inventory_metrics_and_items(
             store_id=scoped_store_id,
             reference_date=biz_today,
             default_min_stock_threshold=default_min_stock,
+            include_items=False,
         )
-        expiry_metrics, _, _ = self._build_expiry_metrics_and_batches(
+        expiry_agg = self._repo.aggregate_expiry_metrics(
             store_id=scoped_store_id,
             reference_date=biz_today,
             threshold_days=expiry_days,
+        )
+        expiry_metrics = DashboardExpiryMetrics(
+            expiry_warning_days=expiry_days,
+            **expiry_agg,
         )
 
         # 4. Consignment Queue & Active Alerts

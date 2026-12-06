@@ -41,7 +41,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border-[1.5px] font-medium whitespace-nowrap",
         size === "sm" ? "px-2.5 py-0.5 text-xs" : "px-3 py-1 text-sm",
         TONE_CLASSES[tone],
         className,
@@ -118,7 +118,7 @@ export function Tooltip({ content, children, className }: TooltipProps) {
       <span
         id={tooltipId}
         role="tooltip"
-        className="pointer-events-none invisible absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-text-primary px-2.5 py-1 text-xs font-medium text-text-inverse opacity-0 shadow-md transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+        className="pointer-events-none invisible absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-xl bg-tooltip-bg px-3 py-1.5 text-xs font-medium text-tooltip-fg ring-1 ring-tooltip-border opacity-0 shadow-md transition-[opacity,transform] duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100"
       >
         {content}
       </span>
@@ -137,9 +137,9 @@ export function Divider({ label, className }: DividerProps) {
   }
   return (
     <div className={cn("flex items-center gap-3", className)} role="separator">
-      <span className="h-px flex-1 bg-border" />
+      <span className="h-[2px] flex-1 rounded-full bg-border" />
       <span className="text-xs font-medium text-text-muted">{label}</span>
-      <span className="h-px flex-1 bg-border" />
+      <span className="h-[2px] flex-1 rounded-full bg-border" />
     </div>
   );
 }

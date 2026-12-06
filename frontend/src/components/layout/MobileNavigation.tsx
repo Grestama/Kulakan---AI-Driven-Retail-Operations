@@ -7,6 +7,7 @@ import { NavIcon } from "@/components/navigation/NavIcon";
 import { isNavItemActive, NavigationItemLink } from "@/components/navigation/NavigationItemLink";
 import { Drawer } from "@/components/feedback/Overlay";
 import { UserRoleBadge } from "@/components/shared/BusinessComponents";
+import { ThemeSwitcher } from "@/components/shared/ThemeSwitcher";
 import { Avatar, Button } from "@/components/ui";
 import type { NavigationItem } from "@/lib/permissions/rbac";
 import type { AuthenticatedUser } from "@/types/auth";
@@ -48,7 +49,8 @@ export function MobileNavigation({
           </nav>
 
           <div className="border-t border-border pt-4">
-            <div className="mb-3 flex items-center gap-3 rounded-xl bg-surface-subtle p-3">
+            <ThemeSwitcher variant="compact" className="mb-3.5" />
+            <div className="mb-3 flex items-center gap-3 rounded-xl border border-border bg-surface-subtle p-3">
               <Avatar name={user.full_name} size="md" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-text-primary">
@@ -79,7 +81,7 @@ export function MobileNavigation({
       {quickItems.length > 1 ? (
         <nav
           aria-label="Navigasi cepat bawah"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur-xs md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface-topbar backdrop-blur-xs md:hidden"
         >
           <ul
             className="grid"
@@ -93,11 +95,18 @@ export function MobileNavigation({
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium transition-colors",
+                      "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors",
                       active ? "text-primary font-semibold" : "text-text-muted hover:text-text-primary",
                     )}
                   >
-                    <NavIcon icon={item.icon} className="h-5 w-5 shrink-0" />
+                    <span
+                      className={cn(
+                        "inline-flex h-7 w-12 items-center justify-center rounded-full transition-all duration-150",
+                        active ? "bg-nav-active-bg text-nav-active-icon shadow-xs" : "bg-transparent",
+                      )}
+                    >
+                      <NavIcon icon={item.icon} className="h-4 w-4 shrink-0" />
+                    </span>
                     <span className="max-w-full truncate">{item.shortLabel}</span>
                   </Link>
                 </li>

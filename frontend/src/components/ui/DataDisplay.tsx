@@ -9,7 +9,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-md bg-surface-hover", className)}
+      className={cn("animate-shimmer rounded-xl", className)}
     />
   );
 }
@@ -49,14 +49,14 @@ export function SearchInput({
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="min-h-11 w-full rounded-lg border border-border-strong bg-surface pl-10 pr-9 text-sm text-text-primary placeholder:text-text-muted transition-colors hover:border-text-muted focus:border-primary disabled:bg-surface-subtle"
+        className="min-h-11 w-full rounded-2xl border border-border-strong bg-surface-input pl-10 pr-9 text-sm text-text-primary placeholder:text-text-muted transition-[border-color,box-shadow] duration-150 hover:border-primary-light focus:border-primary focus:shadow-[var(--focus-ring)] disabled:bg-surface-subtle"
       />
       {value ? (
         <button
           type="button"
           onClick={() => onChange("")}
           aria-label="Hapus kata kunci pencarian"
-          className="absolute right-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-primary cursor-pointer"
+          className="absolute right-2 inline-flex h-7 w-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary cursor-pointer"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -75,7 +75,7 @@ export function FilterBar({ children, actions, className }: FilterBarProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+        "kulakan-container-pop flex flex-col gap-3 rounded-3xl border border-border bg-surface p-3.5 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
         className,
       )}
     >
@@ -104,6 +104,7 @@ export interface DataTableProps<T> {
   isLoading?: boolean;
   loadingRows?: number;
   emptyState?: React.ReactNode;
+  onRowClick?: (row: T) => void;
   className?: string;
 }
 
@@ -115,6 +116,7 @@ export function DataTable<T>({
   isLoading = false,
   loadingRows = 5,
   emptyState,
+  onRowClick,
   className,
 }: DataTableProps<T>) {
   const alignClass = (align?: "left" | "center" | "right", numeric?: boolean) => {
@@ -125,7 +127,7 @@ export function DataTable<T>({
 
   if (!isLoading && data.length === 0 && emptyState) {
     return (
-      <div className={cn("rounded-xl border border-border bg-surface p-6", className)}>
+      <div className={cn("rounded-3xl border border-border bg-surface p-6 shadow-xs", className)}>
         {emptyState}
       </div>
     );
@@ -134,7 +136,7 @@ export function DataTable<T>({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-surface shadow-xs",
+        "kulakan-container-pop overflow-hidden rounded-3xl border border-border bg-surface shadow-sm",
         className,
       )}
     >
@@ -142,13 +144,13 @@ export function DataTable<T>({
         <table className="w-full min-w-[36rem] border-collapse text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead>
-            <tr className="border-b border-border bg-surface-subtle">
+            <tr className="border-b border-border bg-surface-subtle/90">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   scope="col"
                   className={cn(
-                    "px-4 py-3 text-xs font-semibold uppercase tracking-wide text-text-secondary whitespace-nowrap",
+                    "px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-text-secondary whitespace-nowrap",
                     alignClass(col.align, col.numeric),
                     col.className,
                   )}
@@ -158,7 +160,7 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border-subtle">
             {isLoading
               ? Array.from({ length: loadingRows }).map((_, rIdx) => (
                   <tr key={`skeleton-${rIdx}`}>
@@ -172,7 +174,11 @@ export function DataTable<T>({
               : data.map((row, idx) => (
                   <tr
                     key={rowKey(row, idx)}
-                    className="transition-colors hover:bg-surface-subtle/60"
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    className={cn(
+                      "transition-colors duration-150 hover:bg-primary-soft/45",
+                      onRowClick && "cursor-pointer",
+                    )}
                   >
                     {columns.map((col) => (
                       <td
@@ -220,7 +226,7 @@ export function TablePagination({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
+        "kulakan-container-pop flex flex-col gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >

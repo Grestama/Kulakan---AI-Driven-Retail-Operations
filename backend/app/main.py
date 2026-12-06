@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_v1_router
@@ -95,8 +96,9 @@ def create_app(
 
     # Starlette executes add_middleware in LIFO order:
     # RequestLoggingMiddleware -> SecurityHeadersMiddleware -> CORSMiddleware
-    # -> UnhandledExceptionMiddleware -> ExceptionMiddleware/Router.
+    # -> GZipMiddleware -> UnhandledExceptionMiddleware -> ExceptionMiddleware/Router.
     application.add_middleware(UnhandledExceptionMiddleware)
+    application.add_middleware(GZipMiddleware, minimum_size=1024)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=app_settings.cors_origins,
