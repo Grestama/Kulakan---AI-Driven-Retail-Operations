@@ -40,7 +40,7 @@ def _make_settings(**overrides: object) -> Settings:
         "storage_provider": "local",
     }
     base.update(overrides)
-    return Settings(**base)
+    return Settings(_env_file=None, **base)
 
 
 def _make_actor(role: UserRole = UserRole.STORE_OWNER) -> AuthContext:

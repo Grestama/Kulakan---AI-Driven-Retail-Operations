@@ -918,9 +918,7 @@ class OCRVerificationService:
             actor.has_permission(Permission.OCR_PROCESS)
             and actor.has_permission(Permission.PURCHASES_APPROVE)
         ):
-            raise ForbiddenError(
-                "Persetujuan akhir nota pembelian memerlukan izin Pemilik Toko."
-            )
+            raise ForbiddenError("Persetujuan akhir nota pembelian memerlukan izin Pemilik Toko.")
 
         document = self._repo.get_document_by_id(document_id, for_update=True)
         if document is None:

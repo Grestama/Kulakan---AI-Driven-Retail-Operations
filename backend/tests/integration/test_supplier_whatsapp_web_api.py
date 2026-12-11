@@ -177,9 +177,7 @@ def test_customizable_supplier_wa_templates_isolation_and_link_builder(
         json={"templates": [{"key": "wa_web_supplier_receipt", "body": custom_body}]},
     )
     assert put_res.status_code == 200
-    receipt_item = next(
-        i for i in put_res.json()["items"] if i["key"] == "wa_web_supplier_receipt"
-    )
+    receipt_item = next(i for i in put_res.json()["items"] if i["key"] == "wa_web_supplier_receipt")
     assert receipt_item["is_custom"] is True
     assert receipt_item["body"] == custom_body
 
@@ -230,7 +228,5 @@ def test_customizable_supplier_wa_templates_isolation_and_link_builder(
         json={"key": "wa_web_supplier_receipt"},
     )
     assert reset_res.status_code == 200
-    reset_item = next(
-        i for i in reset_res.json()["items"] if i["key"] == "wa_web_supplier_receipt"
-    )
+    reset_item = next(i for i in reset_res.json()["items"] if i["key"] == "wa_web_supplier_receipt")
     assert reset_item["is_custom"] is False

@@ -485,9 +485,7 @@ class WhatsAppUsageAndTemplateService:
 
     # ---- Customizable Supplier WhatsApp Web Chat Templates & Link Builder ----
 
-    def get_supplier_web_templates(
-        self, store_id: uuid.UUID
-    ) -> SupplierWhatsAppTemplatesResponse:
+    def get_supplier_web_templates(self, store_id: uuid.UUID) -> SupplierWhatsAppTemplatesResponse:
         """Return store-customized supplier WhatsApp Web formats merged with defaults."""
         store = self._session.get(Store, store_id)
         if store is None:

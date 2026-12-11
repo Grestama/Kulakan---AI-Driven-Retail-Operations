@@ -275,8 +275,7 @@ def _is_non_item_name(name: str) -> bool:
     if any(kw in tokens for kw in _NON_ITEM_META_KEYWORDS if " " not in kw):
         return True
     return any(
-        kw in lower
-        for kw in ("sub total", "total sub", "grand total", "net total", "change due")
+        kw in lower for kw in ("sub total", "total sub", "grand total", "net total", "change due")
     )
 
 
@@ -285,6 +284,7 @@ def _is_plausible_plain_amount(raw_token: str, val: Decimal | None) -> bool:
         return False
     stripped = raw_token.strip()
     return not (stripped.isdigit() and len(stripped) == 4 and 1900 <= int(stripped) <= 2099)
+
 
 # Unreadable / garbled line marker (e.g., "???" or "[buram]" with a product hint)
 _UNREADABLE_MARKER_RE = re.compile(r"(\?\?\?|\[buram\]|\[tidak terbaca\]|###|___)", re.IGNORECASE)

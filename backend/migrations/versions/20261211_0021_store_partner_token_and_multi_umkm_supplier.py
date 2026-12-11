@@ -8,7 +8,7 @@ Create Date: 2026-12-11
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
+from alembic import context, op
 
 revision: str = "20261211_0021"
 down_revision: str | None = "20261210_0020"
@@ -26,10 +26,14 @@ def upgrade() -> None:
         batch_op.create_index("ix_stores_partner_token", ["partner_token"], unique=True)
 
     # 2. Allow a supplier User account to link to multiple distinct UMKM stores (unique per store)
-    bind = op.get_bind()
-    inspector = sa.inspect(bind)
-    existing_indexes = {idx["name"]: idx for idx in inspector.get_indexes("suppliers")}
-    existing_uniques = {uc["name"]: uc for uc in inspector.get_unique_constraints("suppliers")}
+    if context.is_offline_mode():
+        existing_indexes = {"ix_suppliers_user_id": {}}
+        existing_uniques: dict[str, dict[str, list[str]]] = {}
+    else:
+        bind = op.get_bind()
+        inspector = sa.inspect(bind)
+        existing_indexes = {idx["name"]: idx for idx in inspector.get_indexes("suppliers")}
+        existing_uniques = {uc["name"]: uc for uc in inspector.get_unique_constraints("suppliers")}
 
     with op.batch_alter_table("suppliers") as batch_op:
         if "ix_suppliers_user_id" in existing_indexes:

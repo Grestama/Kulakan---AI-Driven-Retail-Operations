@@ -893,8 +893,7 @@ class DashboardService:
         cashier_scope = (
             actor.user_id
             if (
-                actor.role == UserRole.CASHIER
-                and not actor.has_permission(Permission.REPORTS_READ)
+                actor.role == UserRole.CASHIER and not actor.has_permission(Permission.REPORTS_READ)
             )
             else None
         )

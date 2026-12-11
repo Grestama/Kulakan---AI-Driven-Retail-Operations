@@ -66,9 +66,7 @@ class ShiftRepository:
         if status is not None:
             filters.append(CashierShift.status == status)
 
-        total = int(
-            self._session.scalar(select(func.count(CashierShift.id)).where(*filters)) or 0
-        )
+        total = int(self._session.scalar(select(func.count(CashierShift.id)).where(*filters)) or 0)
         stmt = (
             select(CashierShift)
             .options(selectinload(CashierShift.cashier))

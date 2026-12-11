@@ -393,9 +393,7 @@ class StockCountService:
             actor.has_permission(Permission.INVENTORY_MANAGE)
             and actor.has_permission(Permission.STOCK_OPNAME_APPROVE)
         ):
-            raise ForbiddenError(
-                "Persetujuan akhir stock opname memerlukan izin Pemilik Toko."
-            )
+            raise ForbiddenError("Persetujuan akhir stock opname memerlukan izin Pemilik Toko.")
         sess = self._get_session_model(session_id)
         if sess is None:
             raise NotFoundError("Sesi stock opname tidak ditemukan.")

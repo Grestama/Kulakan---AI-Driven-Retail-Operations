@@ -117,11 +117,15 @@ class SQLProfiler:
         event.listen(engine, "before_cursor_execute", self._before)
         event.listen(engine, "after_cursor_execute", self._after)
 
-    def _before(self, conn: Any, cursor: Any, stmt: str, params: Any, context: Any, execmany: bool) -> None:
+    def _before(
+        self, conn: Any, cursor: Any, stmt: str, params: Any, context: Any, execmany: bool
+    ) -> None:
         if self._bucket.active:
             context._p20_start = time.perf_counter()
 
-    def _after(self, conn: Any, cursor: Any, stmt: str, params: Any, context: Any, execmany: bool) -> None:
+    def _after(
+        self, conn: Any, cursor: Any, stmt: str, params: Any, context: Any, execmany: bool
+    ) -> None:
         start = getattr(context, "_p20_start", None)
         if start is not None and self._bucket.active:
             elapsed_ms = (time.perf_counter() - start) * 1000.0
@@ -153,6 +157,7 @@ class SQLProfiler:
 # ---------------------------------------------------------------------------
 # Synthetic Assets (Deterministic, Local, Zero Paid Calls)
 # ---------------------------------------------------------------------------
+
 
 def make_synthetic_wav(duration_sec: float = 1.6, sample_rate: int = 16000) -> bytes:
     num_frames = int(duration_sec * sample_rate)
@@ -210,6 +215,7 @@ def make_receipt_png(*, variant: str = "clean", idx: int = 0) -> bytes:
 # ---------------------------------------------------------------------------
 # Isolated Dataset Seeder (Realistic MSME Scale)
 # ---------------------------------------------------------------------------
+
 
 def make_sqlite_engine(db_path: Path, *, wal: bool = True) -> Any:
     engine = create_engine(
@@ -738,6 +744,7 @@ def compute_stats(values: list[float]) -> dict[str, float]:
 # Main Benchmark Runner
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     run_ts = datetime.now(UTC).isoformat()
     out_dir = REPO_ROOT / "docs" / "performance"
@@ -789,7 +796,8 @@ def main() -> None:
         app.state.ocr_storage = LocalPrivateObjectStorage(storage_path)
         app.state.ocr_provider = MockOCRProvider()
 
-        # Also create a separate app instance with real production AI guard (development + whisper/paddleocr)
+        # Also create a separate app instance with real production AI guard
+        # (development + whisper/paddleocr)
         guard_settings = Settings(
             _env_file=None,
             app_env="development",
@@ -932,12 +940,18 @@ def main() -> None:
             # 5.0 Health / Meta
             # ------------------------------------------------------------------
             record_scenario(
-                "Health", "Liveness probe", "GET /health",
-                lambda _: client.get("/health"), warm_runs=50,
+                "Health",
+                "Liveness probe",
+                "GET /health",
+                lambda _: client.get("/health"),
+                warm_runs=50,
             )
             record_scenario(
-                "Health", "Readiness probe (DB SELECT 1)", "GET /ready",
-                lambda _: client.get("/ready"), warm_runs=50,
+                "Health",
+                "Readiness probe (DB SELECT 1)",
+                "GET /ready",
+                lambda _: client.get("/ready"),
+                warm_runs=50,
             )
 
             # ------------------------------------------------------------------
@@ -956,18 +970,24 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "Auth & RBAC", "Login valid (Argon2id + session + JWT)", "POST /api/v1/auth/login",
-                _login_owner, warm_runs=15,
+                "Auth & RBAC",
+                "Login valid (Argon2id + session + JWT)",
+                "POST /api/v1/auth/login",
+                _login_owner,
+                warm_runs=15,
             )
             owner_hdr = {"Authorization": f"Bearer {last_owner_auth['token']}"}
 
             record_scenario(
-                "Auth & RBAC", "Login invalid password (Argon2id constant-work)", "POST /api/v1/auth/login",
+                "Auth & RBAC",
+                "Login invalid password (Argon2id constant-work)",
+                "POST /api/v1/auth/login",
                 lambda _: client.post(
                     "/api/v1/auth/login",
                     json={"email": seed["owner_email"], "password": "WrongPassword!999"},
                 ),
-                warm_runs=10, expected_codes={401},
+                warm_runs=10,
+                expected_codes={401},
             )
 
             # Cashier & Supplier login
@@ -983,21 +1003,34 @@ def main() -> None:
             sup_hdr = {"Authorization": f"Bearer {sup_res.json()['access_token']}"}
 
             record_scenario(
-                "Auth & RBAC", "Verify current user profile (/auth/me)", "GET /api/v1/auth/me",
-                lambda _: client.get("/api/v1/auth/me", headers=owner_hdr), warm_runs=100,
+                "Auth & RBAC",
+                "Verify current user profile (/auth/me)",
+                "GET /api/v1/auth/me",
+                lambda _: client.get("/api/v1/auth/me", headers=owner_hdr),
+                warm_runs=100,
             )
             record_scenario(
-                "Auth & RBAC", "Verify supplier role context (/auth/me)", "GET /api/v1/auth/me",
-                lambda _: client.get("/api/v1/auth/me", headers=sup_hdr), warm_runs=30,
+                "Auth & RBAC",
+                "Verify supplier role context (/auth/me)",
+                "GET /api/v1/auth/me",
+                lambda _: client.get("/api/v1/auth/me", headers=sup_hdr),
+                warm_runs=30,
             )
             record_scenario(
-                "Auth & RBAC", "Unauthorized request rejection (401)", "GET /api/v1/auth/me",
-                lambda _: client.get("/api/v1/auth/me"), warm_runs=30, expected_codes={401},
+                "Auth & RBAC",
+                "Unauthorized request rejection (401)",
+                "GET /api/v1/auth/me",
+                lambda _: client.get("/api/v1/auth/me"),
+                warm_runs=30,
+                expected_codes={401},
             )
             record_scenario(
-                "Auth & RBAC", "RBAC forbidden check (cashier -> reports)", "GET /api/v1/financial/reports",
+                "Auth & RBAC",
+                "RBAC forbidden check (cashier -> reports)",
+                "GET /api/v1/financial/reports",
                 lambda _: client.get("/api/v1/financial/reports", headers=cashier_hdr),
-                warm_runs=30, expected_codes={403},
+                warm_runs=30,
+                expected_codes={403},
             )
 
             # Session refresh token rotation (isolated client cookie jar)
@@ -1016,8 +1049,11 @@ def main() -> None:
                     )
 
                 record_scenario(
-                    "Auth & RBAC", "Session refresh rotation (cookie + CSRF)", "POST /api/v1/auth/refresh",
-                    _do_refresh, warm_runs=20,
+                    "Auth & RBAC",
+                    "Session refresh rotation (cookie + CSRF)",
+                    "POST /api/v1/auth/refresh",
+                    _do_refresh,
+                    warm_runs=20,
                 )
 
                 def _do_logout(_: int) -> Any:
@@ -1030,8 +1066,13 @@ def main() -> None:
                     return r
 
                 record_scenario(
-                    "Auth & RBAC", "Logout revoke session", "POST /api/v1/auth/logout",
-                    _do_logout, warm_runs=1, include_cold=False, expected_codes={200, 204},
+                    "Auth & RBAC",
+                    "Logout revoke session",
+                    "POST /api/v1/auth/logout",
+                    _do_logout,
+                    warm_runs=1,
+                    include_cold=False,
+                    expected_codes={200, 204},
                 )
 
             # ------------------------------------------------------------------
@@ -1039,37 +1080,62 @@ def main() -> None:
             # ------------------------------------------------------------------
             sample_pid = seed["product_ids"][0]
             record_scenario(
-                "Products", "Initial paginated list (limit=15)", "GET /api/v1/products",
-                lambda _: client.get("/api/v1/products?limit=15&offset=0&sort_by=name&sort_order=asc", headers=owner_hdr),
+                "Products",
+                "Initial paginated list (limit=15)",
+                "GET /api/v1/products",
+                lambda _: client.get(
+                    "/api/v1/products?limit=15&offset=0&sort_by=name&sort_order=asc",
+                    headers=owner_hdr,
+                ),
                 warm_runs=100,
             )
             record_scenario(
-                "Products", "Full active catalog load (limit=200, POS)", "GET /api/v1/products",
-                lambda _: client.get("/api/v1/products?status=active&limit=200&offset=0", headers=owner_hdr),
+                "Products",
+                "Full active catalog load (limit=200, POS)",
+                "GET /api/v1/products",
+                lambda _: client.get(
+                    "/api/v1/products?status=active&limit=200&offset=0", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Products", "Search query ('bakpia')", "GET /api/v1/products?search=bakpia",
-                lambda _: client.get("/api/v1/products?search=bakpia&limit=15&offset=0", headers=owner_hdr),
+                "Products",
+                "Search query ('bakpia')",
+                "GET /api/v1/products?search=bakpia",
+                lambda _: client.get(
+                    "/api/v1/products?search=bakpia&limit=15&offset=0", headers=owner_hdr
+                ),
                 warm_runs=100,
             )
             record_scenario(
-                "Products", "Category + status filter", "GET /api/v1/products?category=Bakpia",
-                lambda _: client.get("/api/v1/products?category=Bakpia&status=active&limit=15", headers=owner_hdr),
+                "Products",
+                "Category + status filter",
+                "GET /api/v1/products?category=Bakpia",
+                lambda _: client.get(
+                    "/api/v1/products?category=Bakpia&status=active&limit=15", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Products", "Product lookup / matching query", "GET /api/v1/products/lookup",
-                lambda _: client.get("/api/v1/products/lookup?q=bakpia%20kacang", headers=owner_hdr),
+                "Products",
+                "Product lookup / matching query",
+                "GET /api/v1/products/lookup",
+                lambda _: client.get(
+                    "/api/v1/products/lookup?q=bakpia%20kacang", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Products", "Product detail load", "GET /api/v1/products/{id}",
+                "Products",
+                "Product detail load",
+                "GET /api/v1/products/{id}",
                 lambda _: client.get(f"/api/v1/products/{sample_pid}", headers=owner_hdr),
                 warm_runs=50,
             )
             record_scenario(
-                "Products", "Product aliases list", "GET /api/v1/products/{id}/aliases",
+                "Products",
+                "Product aliases list",
+                "GET /api/v1/products/{id}/aliases",
                 lambda _: client.get(f"/api/v1/products/{sample_pid}/aliases", headers=owner_hdr),
                 warm_runs=50,
             )
@@ -1094,11 +1160,16 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "Products", "Create product", "POST /api/v1/products",
-                _create_prod, warm_runs=15,
+                "Products",
+                "Create product",
+                "POST /api/v1/products",
+                _create_prod,
+                warm_runs=15,
             )
             record_scenario(
-                "Products", "Update product", "PATCH /api/v1/products/{id}",
+                "Products",
+                "Update product",
+                "PATCH /api/v1/products/{id}",
                 lambda i: client.patch(
                     f"/api/v1/products/{created_pids[i % len(created_pids)]}",
                     headers=owner_hdr,
@@ -1107,17 +1178,22 @@ def main() -> None:
                 warm_runs=15,
             )
             record_scenario(
-                "Products", "Deactivate product", "POST /api/v1/products/{id}/deactivate",
-                lambda i: client.post(
-                    f"/api/v1/products/{created_pids[i]}",
-                    headers=owner_hdr,
-                )
-                if False
-                else client.post(
-                    f"/api/v1/products/{created_pids[i]}/deactivate",
-                    headers=owner_hdr,
+                "Products",
+                "Deactivate product",
+                "POST /api/v1/products/{id}/deactivate",
+                lambda i: (
+                    client.post(
+                        f"/api/v1/products/{created_pids[i]}",
+                        headers=owner_hdr,
+                    )
+                    if False
+                    else client.post(
+                        f"/api/v1/products/{created_pids[i]}/deactivate",
+                        headers=owner_hdr,
+                    )
                 ),
-                warm_runs=min(10, len(created_pids)), include_cold=False,
+                warm_runs=min(10, len(created_pids)),
+                include_cold=False,
             )
 
             # ------------------------------------------------------------------
@@ -1125,22 +1201,32 @@ def main() -> None:
             # ------------------------------------------------------------------
             sample_sid = seed["supplier_ids"][0]
             record_scenario(
-                "Suppliers", "List suppliers (limit=15)", "GET /api/v1/suppliers",
+                "Suppliers",
+                "List suppliers (limit=15)",
+                "GET /api/v1/suppliers",
                 lambda _: client.get("/api/v1/suppliers?limit=15&offset=0", headers=owner_hdr),
                 warm_runs=50,
             )
             record_scenario(
-                "Suppliers", "Search supplier ('Sentosa')", "GET /api/v1/suppliers?search=Sentosa",
-                lambda _: client.get("/api/v1/suppliers?search=Sentosa&limit=15", headers=owner_hdr),
+                "Suppliers",
+                "Search supplier ('Sentosa')",
+                "GET /api/v1/suppliers?search=Sentosa",
+                lambda _: client.get(
+                    "/api/v1/suppliers?search=Sentosa&limit=15", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Suppliers", "Supplier detail", "GET /api/v1/suppliers/{id}",
+                "Suppliers",
+                "Supplier detail",
+                "GET /api/v1/suppliers/{id}",
                 lambda _: client.get(f"/api/v1/suppliers/{sample_sid}", headers=owner_hdr),
                 warm_runs=50,
             )
             record_scenario(
-                "Suppliers", "Supplier mapped products", "GET /api/v1/suppliers/{id}/products",
+                "Suppliers",
+                "Supplier mapped products",
+                "GET /api/v1/suppliers/{id}/products",
                 lambda _: client.get(f"/api/v1/suppliers/{sample_sid}/products", headers=owner_hdr),
                 warm_runs=50,
             )
@@ -1164,11 +1250,16 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "Suppliers", "Register supplier", "POST /api/v1/suppliers",
-                _create_sup, warm_runs=12,
+                "Suppliers",
+                "Register supplier",
+                "POST /api/v1/suppliers",
+                _create_sup,
+                warm_runs=12,
             )
             record_scenario(
-                "Suppliers", "Update supplier", "PATCH /api/v1/suppliers/{id}",
+                "Suppliers",
+                "Update supplier",
+                "PATCH /api/v1/suppliers/{id}",
                 lambda i: client.patch(
                     f"/api/v1/suppliers/{created_sids[i % len(created_sids)]}",
                     headers=owner_hdr,
@@ -1184,18 +1275,28 @@ def main() -> None:
                 r = client.post(f"/api/v1/suppliers/{sid}/qr/generate", headers=owner_hdr)
                 if r.status_code in (200, 201):
                     data = r.json()
-                    tok = data.get("payload") or data.get("qr_payload") or data.get("qr_token") or data.get("token")
+                    tok = (
+                        data.get("payload")
+                        or data.get("qr_payload")
+                        or data.get("qr_token")
+                        or data.get("token")
+                    )
                     if tok:
                         qr_payload_holder["payload"] = tok
                 return r
 
             record_scenario(
-                "Suppliers", "Generate supplier QR identity", "POST /api/v1/suppliers/{id}/qr/generate",
-                _gen_qr, warm_runs=12,
+                "Suppliers",
+                "Generate supplier QR identity",
+                "POST /api/v1/suppliers/{id}/qr/generate",
+                _gen_qr,
+                warm_runs=12,
             )
             if "payload" in qr_payload_holder:
                 record_scenario(
-                    "Suppliers", "Scan & verify supplier QR", "POST /api/v1/suppliers/qr/scan",
+                    "Suppliers",
+                    "Scan & verify supplier QR",
+                    "POST /api/v1/suppliers/qr/scan",
                     lambda _: client.post(
                         "/api/v1/suppliers/qr/scan",
                         headers=owner_hdr,
@@ -1208,17 +1309,27 @@ def main() -> None:
             # 5.4 Consignment Management
             # ------------------------------------------------------------------
             record_scenario(
-                "Consignment", "List agreements", "GET /api/v1/consignment/agreements",
-                lambda _: client.get("/api/v1/consignment/agreements?limit=50&offset=0", headers=owner_hdr),
+                "Consignment",
+                "List agreements",
+                "GET /api/v1/consignment/agreements",
+                lambda _: client.get(
+                    "/api/v1/consignment/agreements?limit=50&offset=0", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
             record_scenario(
-                "Consignment", "List consignment receipts", "GET /api/v1/consignment/receipts",
-                lambda _: client.get("/api/v1/consignment/receipts?limit=30&offset=0", headers=owner_hdr),
+                "Consignment",
+                "List consignment receipts",
+                "GET /api/v1/consignment/receipts",
+                lambda _: client.get(
+                    "/api/v1/consignment/receipts?limit=30&offset=0", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
             record_scenario(
-                "Consignment", "Receipt detail", "GET /api/v1/consignment/receipts/{id}",
+                "Consignment",
+                "Receipt detail",
+                "GET /api/v1/consignment/receipts/{id}",
                 lambda _: client.get(
                     f"/api/v1/consignment/receipts/{seed['receipt_ids'][0]}",
                     headers=owner_hdr,
@@ -1252,29 +1363,41 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "Consignment", "Create draft receiving receipt", "POST /api/v1/consignment/receipts",
-                _create_receipt, warm_runs=12,
+                "Consignment",
+                "Create draft receiving receipt",
+                "POST /api/v1/consignment/receipts",
+                _create_receipt,
+                warm_runs=12,
             )
             if draft_receipt_ids:
                 record_scenario(
-                    "Consignment", "Confirm receipt (+ atomic batch & stock movement)", "POST /api/v1/consignment/receipts/{id}/confirm",
+                    "Consignment",
+                    "Confirm receipt (+ atomic batch & stock movement)",
+                    "POST /api/v1/consignment/receipts/{id}/confirm",
                     lambda i: client.post(
                         f"/api/v1/consignment/receipts/{draft_receipt_ids[i]}/confirm",
                         headers=owner_hdr,
                         json={},
                     ),
-                    warm_runs=min(10, len(draft_receipt_ids)), include_cold=False,
+                    warm_runs=min(10, len(draft_receipt_ids)),
+                    include_cold=False,
                 )
 
             # Supplier Portal scoped queries
             record_scenario(
-                "Consignment", "Supplier Portal: own profile", "GET /api/v1/suppliers/me",
+                "Consignment",
+                "Supplier Portal: own profile",
+                "GET /api/v1/suppliers/me",
                 lambda _: client.get("/api/v1/suppliers/me", headers=sup_hdr),
                 warm_runs=30,
             )
             record_scenario(
-                "Consignment", "Supplier Portal: own summary", "GET /api/v1/dashboard/consignment-summary",
-                lambda _: client.get("/api/v1/dashboard/consignment-summary?period=current_month", headers=sup_hdr),
+                "Consignment",
+                "Supplier Portal: own summary",
+                "GET /api/v1/dashboard/consignment-summary",
+                lambda _: client.get(
+                    "/api/v1/dashboard/consignment-summary?period=current_month", headers=sup_hdr
+                ),
                 warm_runs=30,
             )
 
@@ -1282,12 +1405,18 @@ def main() -> None:
             # 5.5 Inventory & FEFO Engine
             # ------------------------------------------------------------------
             record_scenario(
-                "Inventory & FEFO", "List batches (limit=50)", "GET /api/v1/inventory/batches",
-                lambda _: client.get("/api/v1/inventory/batches?limit=50&offset=0", headers=owner_hdr),
+                "Inventory & FEFO",
+                "List batches (limit=50)",
+                "GET /api/v1/inventory/batches",
+                lambda _: client.get(
+                    "/api/v1/inventory/batches?limit=50&offset=0", headers=owner_hdr
+                ),
                 warm_runs=100,
             )
             record_scenario(
-                "Inventory & FEFO", "Filter active consignment batches", "GET /api/v1/inventory/batches?source_type=consignment",
+                "Inventory & FEFO",
+                "Filter active consignment batches",
+                "GET /api/v1/inventory/batches?source_type=consignment",
                 lambda _: client.get(
                     "/api/v1/inventory/batches?source_type=consignment&status=active&limit=15",
                     headers=owner_hdr,
@@ -1295,7 +1424,9 @@ def main() -> None:
                 warm_runs=50,
             )
             record_scenario(
-                "Inventory & FEFO", "Batch detail", "GET /api/v1/inventory/batches/{id}",
+                "Inventory & FEFO",
+                "Batch detail",
+                "GET /api/v1/inventory/batches/{id}",
                 lambda _: client.get(
                     f"/api/v1/inventory/batches/{seed['batch_ids'][0]}",
                     headers=owner_hdr,
@@ -1303,22 +1434,34 @@ def main() -> None:
                 warm_runs=50,
             )
             record_scenario(
-                "Inventory & FEFO", "Stock movement history (limit=20)", "GET /api/v1/inventory/movements",
-                lambda _: client.get("/api/v1/inventory/movements?limit=20&offset=0", headers=owner_hdr),
+                "Inventory & FEFO",
+                "Stock movement history (limit=20)",
+                "GET /api/v1/inventory/movements",
+                lambda _: client.get(
+                    "/api/v1/inventory/movements?limit=20&offset=0", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Inventory & FEFO", "Near-expiry monitoring", "GET /api/v1/inventory/expiry/near",
+                "Inventory & FEFO",
+                "Near-expiry monitoring",
+                "GET /api/v1/inventory/expiry/near",
                 lambda _: client.get("/api/v1/inventory/expiry/near?limit=50", headers=owner_hdr),
                 warm_runs=50,
             )
             record_scenario(
-                "Inventory & FEFO", "Expired-stock checking", "GET /api/v1/inventory/expiry/expired",
-                lambda _: client.get("/api/v1/inventory/expiry/expired?limit=50", headers=owner_hdr),
+                "Inventory & FEFO",
+                "Expired-stock checking",
+                "GET /api/v1/inventory/expiry/expired",
+                lambda _: client.get(
+                    "/api/v1/inventory/expiry/expired?limit=50", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Inventory & FEFO", "Product stock availability lookup", "GET /api/v1/inventory/products/{id}/stock",
+                "Inventory & FEFO",
+                "Product stock availability lookup",
+                "GET /api/v1/inventory/products/{id}/stock",
                 lambda _: client.get(
                     f"/api/v1/inventory/products/{sample_pid}/stock",
                     headers=owner_hdr,
@@ -1326,7 +1469,9 @@ def main() -> None:
                 warm_runs=50,
             )
             record_scenario(
-                "Inventory & FEFO", "FEFO allocation simulation plan", "POST /api/v1/inventory/fefo/plan",
+                "Inventory & FEFO",
+                "FEFO allocation simulation plan",
+                "POST /api/v1/inventory/fefo/plan",
                 lambda _: client.post(
                     "/api/v1/inventory/fefo/plan",
                     headers=owner_hdr,
@@ -1335,7 +1480,9 @@ def main() -> None:
                 warm_runs=50,
             )
             record_scenario(
-                "Inventory & FEFO", "Store-owned batch receiving", "POST /api/v1/inventory/batches",
+                "Inventory & FEFO",
+                "Store-owned batch receiving",
+                "POST /api/v1/inventory/batches",
                 lambda i: client.post(
                     "/api/v1/inventory/batches",
                     headers=owner_hdr,
@@ -1351,7 +1498,9 @@ def main() -> None:
                 warm_runs=12,
             )
             record_scenario(
-                "Inventory & FEFO", "Stock adjustment (physical correction)", "POST /api/v1/inventory/adjustments",
+                "Inventory & FEFO",
+                "Stock adjustment (physical correction)",
+                "POST /api/v1/inventory/adjustments",
                 lambda i: client.post(
                     "/api/v1/inventory/adjustments",
                     headers=owner_hdr,
@@ -1370,23 +1519,29 @@ def main() -> None:
             # ------------------------------------------------------------------
             wav_bytes = make_synthetic_wav(duration_sec=1.6)
             record_scenario(
-                "Voice AI", "Capabilities check", "GET /api/v1/voice/capabilities",
+                "Voice AI",
+                "Capabilities check",
+                "GET /api/v1/voice/capabilities",
                 lambda _: client.get("/api/v1/voice/capabilities", headers=cashier_hdr),
                 warm_runs=30,
             )
             record_scenario(
-                "Voice AI", "AI Guard fast-fail (AI_INFERENCE_ENABLED=false)", "POST /api/v1/voice/process",
+                "Voice AI",
+                "AI Guard fast-fail (AI_INFERENCE_ENABLED=false)",
+                "POST /api/v1/voice/process",
                 lambda _: guard_client.post(
                     "/api/v1/voice/process",
                     headers=cashier_hdr,
                     files={"audio": ("order.wav", wav_bytes, "audio/wav")},
                     data={"language": "id"},
                 ),
-                warm_runs=15, expected_codes={503},
+                warm_runs=15,
+                expected_codes={503},
                 notes="Production guard active; zero Whisper API call",
             )
             record_scenario(
-                "Voice AI", "Internal pipeline (WAV validation + NLU + catalog match, mock ASR)",
+                "Voice AI",
+                "Internal pipeline (WAV validation + NLU + catalog match, mock ASR)",
                 "POST /api/v1/voice/process",
                 lambda _: client.post(
                     "/api/v1/voice/process",
@@ -1415,8 +1570,11 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "POS & Transactions", "Create draft cart", "POST /api/v1/pos/carts",
-                _create_cart, warm_runs=20,
+                "POS & Transactions",
+                "Create draft cart",
+                "POST /api/v1/pos/carts",
+                _create_cart,
+                warm_runs=20,
             )
 
             # Use one dedicated cart for add/update/remove/validate benchmarks
@@ -1437,11 +1595,16 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "POS & Transactions", "Add product to cart + recalculate", "POST /api/v1/pos/carts/{id}/items",
-                _add_item, warm_runs=20,
+                "POS & Transactions",
+                "Add product to cart + recalculate",
+                "POST /api/v1/pos/carts/{id}/items",
+                _add_item,
+                warm_runs=20,
             )
             record_scenario(
-                "POS & Transactions", "Update cart item quantity", "PATCH /api/v1/pos/carts/{id}/items/{item_id}",
+                "POS & Transactions",
+                "Update cart item quantity",
+                "PATCH /api/v1/pos/carts/{id}/items/{item_id}",
                 lambda i: client.patch(
                     f"/api/v1/pos/carts/{edit_cart_id}/items/{last_item_id['id']}",
                     headers=cashier_hdr,
@@ -1450,7 +1613,9 @@ def main() -> None:
                 warm_runs=20,
             )
             record_scenario(
-                "POS & Transactions", "Validate cart stock availability", "POST /api/v1/pos/carts/{id}/validate-stock",
+                "POS & Transactions",
+                "Validate cart stock availability",
+                "POST /api/v1/pos/carts/{id}/validate-stock",
                 lambda _: client.post(
                     f"/api/v1/pos/carts/{edit_cart_id}/validate-stock",
                     headers=cashier_hdr,
@@ -1458,7 +1623,9 @@ def main() -> None:
                 warm_runs=30,
             )
             record_scenario(
-                "POS & Transactions", "Recalculate cart totals", "POST /api/v1/pos/carts/{id}/recalculate",
+                "POS & Transactions",
+                "Recalculate cart totals",
+                "POST /api/v1/pos/carts/{id}/recalculate",
                 lambda _: client.post(
                     f"/api/v1/pos/carts/{edit_cart_id}/recalculate",
                     headers=cashier_hdr,
@@ -1504,13 +1671,23 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "POS & Transactions", "Prepare checkout (re-validate price & FEFO)", "POST /api/v1/pos/carts/{id}/prepare-checkout",
-                lambda i: client.post(f"/api/v1/pos/carts/{checkout_carts[i % len(checkout_carts)]}/prepare-checkout", headers=cashier_hdr),
-                warm_runs=15, include_cold=True,
+                "POS & Transactions",
+                "Prepare checkout (re-validate price & FEFO)",
+                "POST /api/v1/pos/carts/{id}/prepare-checkout",
+                lambda i: client.post(
+                    f"/api/v1/pos/carts/{checkout_carts[i % len(checkout_carts)]}/prepare-checkout",
+                    headers=cashier_hdr,
+                ),
+                warm_runs=15,
+                include_cold=True,
             )
             record_scenario(
-                "POS & Transactions", "Confirm checkout (create official order)", "POST /api/v1/pos/carts/{id}/confirm",
-                _confirm_checkout, warm_runs=15, include_cold=True,
+                "POS & Transactions",
+                "Confirm checkout (create official order)",
+                "POST /api/v1/pos/carts/{id}/confirm",
+                _confirm_checkout,
+                warm_runs=15,
+                include_cold=True,
             )
 
             # Remove item test (populate fresh single items)
@@ -1524,26 +1701,37 @@ def main() -> None:
                 ).json()["items"]
                 rm_items.append(ir[-1]["id"])
             record_scenario(
-                "POS & Transactions", "Remove item from cart", "DELETE /api/v1/pos/carts/{id}/items/{item_id}",
+                "POS & Transactions",
+                "Remove item from cart",
+                "DELETE /api/v1/pos/carts/{id}/items/{item_id}",
                 lambda i: client.delete(
                     f"/api/v1/pos/carts/{rm_cart}/items/{rm_items[i]}",
                     headers=cashier_hdr,
                 ),
-                warm_runs=10, include_cold=True,
+                warm_runs=10,
+                include_cold=True,
             )
 
             record_scenario(
-                "POS & Transactions", "List recent sales (limit=8)", "GET /api/v1/pos/sales",
+                "POS & Transactions",
+                "List recent sales (limit=8)",
+                "GET /api/v1/pos/sales",
                 lambda _: client.get("/api/v1/pos/sales?limit=8&offset=0", headers=cashier_hdr),
                 warm_runs=50,
             )
             record_scenario(
-                "POS & Transactions", "Sale detail load", "GET /api/v1/pos/sales/{id}",
-                lambda _: client.get(f"/api/v1/pos/sales/{seed['sale_ids'][0]}", headers=cashier_hdr),
+                "POS & Transactions",
+                "Sale detail load",
+                "GET /api/v1/pos/sales/{id}",
+                lambda _: client.get(
+                    f"/api/v1/pos/sales/{seed['sale_ids'][0]}", headers=cashier_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "POS & Transactions", "Final receipt retrieval", "GET /api/v1/pos/sales/{id}/receipt/final",
+                "POS & Transactions",
+                "Final receipt retrieval",
+                "GET /api/v1/pos/sales/{id}/receipt/final",
                 lambda _: client.get(
                     f"/api/v1/pos/sales/{seed['sale_ids'][0]}/receipt/final",
                     headers=cashier_hdr,
@@ -1572,9 +1760,12 @@ def main() -> None:
 
             if len(confirmed_sales) >= 2:
                 record_scenario(
-                    "Midtrans QRIS", "Create Dynamic QRIS payment (internal, mock gateway)",
+                    "Midtrans QRIS",
+                    "Create Dynamic QRIS payment (internal, mock gateway)",
                     "POST /api/v1/payments/qris",
-                    _create_qris, warm_runs=min(14, len(confirmed_sales) - 1), include_cold=True,
+                    _create_qris,
+                    warm_runs=min(14, len(confirmed_sales) - 1),
+                    include_cold=True,
                     measurement_layer="internal_pipeline_mock_gateway",
                     notes="Excludes live Midtrans Sandbox HTTP RTT (NOT MEASURED)",
                 )
@@ -1582,7 +1773,9 @@ def main() -> None:
             if created_payments:
                 sample_pay = created_payments[0]
                 record_scenario(
-                    "Midtrans QRIS", "Get payment by sale ID", "GET /api/v1/payments/by-sale/{sale_id}",
+                    "Midtrans QRIS",
+                    "Get payment by sale ID",
+                    "GET /api/v1/payments/by-sale/{sale_id}",
                     lambda _: client.get(
                         f"/api/v1/payments/by-sale/{sample_pay['sale_id']}",
                         headers=cashier_hdr,
@@ -1590,7 +1783,9 @@ def main() -> None:
                     warm_runs=40,
                 )
                 record_scenario(
-                    "Midtrans QRIS", "Get QRIS display payload", "GET /api/v1/payments/{id}/qris",
+                    "Midtrans QRIS",
+                    "Get QRIS display payload",
+                    "GET /api/v1/payments/{id}/qris",
                     lambda _: client.get(
                         f"/api/v1/payments/{sample_pay['id']}/qris",
                         headers=cashier_hdr,
@@ -1615,7 +1810,8 @@ def main() -> None:
                     body = {
                         "transaction_time": datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S"),
                         "transaction_status": "settlement",
-                        "transaction_id": att.get("gateway_transaction_id") or f"mtx-p20-{i}-{uuid.uuid4().hex[:6]}",
+                        "transaction_id": att.get("gateway_transaction_id")
+                        or f"mtx-p20-{i}-{uuid.uuid4().hex[:6]}",
                         "status_code": "200",
                         "signature_key": sig,
                         "payment_type": "qris",
@@ -1628,15 +1824,19 @@ def main() -> None:
 
                 wh_n = min(12, max(0, len(created_payments) - 2))
                 record_scenario(
-                    "Midtrans QRIS", "Webhook settlement (SHA-512 + paid + atomic FEFO)",
+                    "Midtrans QRIS",
+                    "Webhook settlement (SHA-512 + paid + atomic FEFO)",
                     "POST /api/v1/payments/webhooks/midtrans",
-                    _send_webhook, warm_runs=wh_n, include_cold=True,
+                    _send_webhook,
+                    warm_runs=wh_n,
+                    include_cold=True,
                 )
 
                 if settled_webhook_payloads:
                     dup_body = settled_webhook_payloads[0]
                     record_scenario(
-                        "Midtrans QRIS", "Duplicate webhook idempotent replay",
+                        "Midtrans QRIS",
+                        "Duplicate webhook idempotent replay",
                         "POST /api/v1/payments/webhooks/midtrans",
                         lambda _: client.post("/api/v1/payments/webhooks/midtrans", json=dup_body),
                         warm_runs=25,
@@ -1645,7 +1845,8 @@ def main() -> None:
                 # Status check / reconciliation on remaining pending payment
                 pending_pay = created_payments[-1]
                 record_scenario(
-                    "Midtrans QRIS", "Status check (internal, mock gateway)",
+                    "Midtrans QRIS",
+                    "Status check (internal, mock gateway)",
                     "POST /api/v1/payments/{id}/status/check",
                     lambda _: client.post(
                         f"/api/v1/payments/{pending_pay['id']}/status/check",
@@ -1678,37 +1879,43 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "Vision OCR", "Upload printed receipt PNG (local storage)",
+                "Vision OCR",
+                "Upload printed receipt PNG (local storage)",
                 "POST /api/v1/ocr/documents",
-                _upload_clean_ocr, warm_runs=12,
+                _upload_clean_ocr,
+                warm_runs=12,
             )
 
             # Measure AI guard fast-fail (AI_INFERENCE_ENABLED=false) on 1 doc
             if uploaded_ocr_ids:
                 guard_doc_id = uploaded_ocr_ids[-1]
                 record_scenario(
-                    "Vision OCR", "AI Guard fast-fail (AI_INFERENCE_ENABLED=false)",
+                    "Vision OCR",
+                    "AI Guard fast-fail (AI_INFERENCE_ENABLED=false)",
                     "POST /api/v1/ocr/documents/{id}/process",
                     lambda _: guard_client.post(
                         f"/api/v1/ocr/documents/{guard_doc_id}/process",
                         headers=owner_hdr,
                         json={"force_reprocess": False},
                     ),
-                    warm_runs=15, expected_codes={503},
+                    warm_runs=15,
+                    expected_codes={503},
                     notes="Production guard active; zero PaddleOCR API call",
                 )
 
-                # Process uploaded docs (OpenCV preprocess + quality check + structuring + matching + dup check, mock OCR)
+                # Process uploaded docs (OpenCV preprocess + quality check + parse + match)
                 proc_n = min(10, max(1, len(uploaded_ocr_ids) - 2))
                 record_scenario(
-                    "Vision OCR", "Internal pipeline (OpenCV + parse + match + dup check, mock OCR)",
+                    "Vision OCR",
+                    "Internal pipeline (OpenCV + parse + match + dup check, mock OCR)",
                     "POST /api/v1/ocr/documents/{id}/process",
                     lambda i: client.post(
                         f"/api/v1/ocr/documents/{uploaded_ocr_ids[i]}/process",
                         headers=owner_hdr,
                         json={"force_reprocess": False},
                     ),
-                    warm_runs=proc_n, include_cold=True,
+                    warm_runs=proc_n,
+                    include_cold=True,
                     measurement_layer="internal_pipeline_mock_ocr",
                     notes="Excludes live PaddleOCR PP-OCRv4 inference (NOT MEASURED)",
                 )
@@ -1720,21 +1927,29 @@ def main() -> None:
                         up = client.post(
                             "/api/v1/ocr/documents",
                             headers=owner_hdr,
-                            files={"file": (f"nota_{variant}_{k}.png", make_receipt_png(variant=variant, idx=100 + k), "image/png")},
+                            files={
+                                "file": (
+                                    f"nota_{variant}_{k}.png",
+                                    make_receipt_png(variant=variant, idx=100 + k),
+                                    "image/png",
+                                )
+                            },
                             data={"document_type": "expense_receipt"},
                         )
                         if up.status_code in (200, 201):
                             v_ids.append(up.json()["id"])
                     if v_ids:
                         record_scenario(
-                            "Vision OCR", f"Internal pipeline ({variant} image variant, mock OCR)",
+                            "Vision OCR",
+                            f"Internal pipeline ({variant} image variant, mock OCR)",
                             "POST /api/v1/ocr/documents/{id}/process",
                             lambda i, ids=v_ids: client.post(
                                 f"/api/v1/ocr/documents/{ids[i]}/process",
                                 headers=owner_hdr,
                                 json={"force_reprocess": False},
                             ),
-                            warm_runs=len(v_ids), include_cold=False,
+                            warm_runs=len(v_ids),
+                            include_cold=False,
                             expected_codes={200, 201, 422},
                             measurement_layer="internal_pipeline_mock_ocr",
                             notes=f"Synthetic {variant} 680x900 PNG; excludes live OCR inference",
@@ -1742,32 +1957,54 @@ def main() -> None:
 
                 sample_doc_id = uploaded_ocr_ids[0]
                 record_scenario(
-                    "Vision OCR", "List OCR documents", "GET /api/v1/ocr/documents",
-                    lambda _: client.get("/api/v1/ocr/documents?limit=20&offset=0", headers=owner_hdr),
+                    "Vision OCR",
+                    "List OCR documents",
+                    "GET /api/v1/ocr/documents",
+                    lambda _: client.get(
+                        "/api/v1/ocr/documents?limit=20&offset=0", headers=owner_hdr
+                    ),
                     warm_runs=40,
                 )
                 record_scenario(
-                    "Vision OCR", "Get structured extraction workspace", "GET /api/v1/ocr/documents/{id}/extraction",
-                    lambda _: client.get(f"/api/v1/ocr/documents/{sample_doc_id}/extraction", headers=owner_hdr),
+                    "Vision OCR",
+                    "Get structured extraction workspace",
+                    "GET /api/v1/ocr/documents/{id}/extraction",
+                    lambda _: client.get(
+                        f"/api/v1/ocr/documents/{sample_doc_id}/extraction", headers=owner_hdr
+                    ),
                     warm_runs=40,
                 )
                 record_scenario(
-                    "Vision OCR", "Get raw OCR text (audit modal)", "GET /api/v1/ocr/documents/{id}/raw",
-                    lambda _: client.get(f"/api/v1/ocr/documents/{sample_doc_id}/raw", headers=owner_hdr),
+                    "Vision OCR",
+                    "Get raw OCR text (audit modal)",
+                    "GET /api/v1/ocr/documents/{id}/raw",
+                    lambda _: client.get(
+                        f"/api/v1/ocr/documents/{sample_doc_id}/raw", headers=owner_hdr
+                    ),
                     warm_runs=40,
                 )
                 record_scenario(
-                    "Vision OCR", "Get revision history (audit modal)", "GET /api/v1/ocr/documents/{id}/history",
-                    lambda _: client.get(f"/api/v1/ocr/documents/{sample_doc_id}/history", headers=owner_hdr),
+                    "Vision OCR",
+                    "Get revision history (audit modal)",
+                    "GET /api/v1/ocr/documents/{id}/history",
+                    lambda _: client.get(
+                        f"/api/v1/ocr/documents/{sample_doc_id}/history", headers=owner_hdr
+                    ),
                     warm_runs=40,
                 )
                 record_scenario(
-                    "Vision OCR", "Download receipt binary blob", "GET /api/v1/ocr/documents/{id}/file",
-                    lambda _: client.get(f"/api/v1/ocr/documents/{sample_doc_id}/file", headers=owner_hdr),
+                    "Vision OCR",
+                    "Download receipt binary blob",
+                    "GET /api/v1/ocr/documents/{id}/file",
+                    lambda _: client.get(
+                        f"/api/v1/ocr/documents/{sample_doc_id}/file", headers=owner_hdr
+                    ),
                     warm_runs=30,
                 )
                 record_scenario(
-                    "Vision OCR", "Human field correction (PATCH)", "PATCH /api/v1/ocr/documents/{id}/fields",
+                    "Vision OCR",
+                    "Human field correction (PATCH)",
+                    "PATCH /api/v1/ocr/documents/{id}/fields",
                     lambda i: client.patch(
                         f"/api/v1/ocr/documents/{sample_doc_id}/fields",
                         headers=owner_hdr,
@@ -1781,7 +2018,9 @@ def main() -> None:
                     warm_runs=10,
                 )
                 record_scenario(
-                    "Vision OCR", "Approve verified OCR document", "POST /api/v1/ocr/documents/{id}/approve",
+                    "Vision OCR",
+                    "Approve verified OCR document",
+                    "POST /api/v1/ocr/documents/{id}/approve",
                     lambda i: client.post(
                         f"/api/v1/ocr/documents/{uploaded_ocr_ids[i]}/approve",
                         headers=owner_hdr,
@@ -1792,10 +2031,12 @@ def main() -> None:
                             "approval_note": "Terverifikasi bench",
                         },
                     ),
-                    warm_runs=min(6, proc_n), include_cold=False,
+                    warm_runs=min(6, proc_n),
+                    include_cold=False,
                 )
                 record_scenario(
-                    "Vision OCR", "Post approved OCR to expense cashbook",
+                    "Vision OCR",
+                    "Post approved OCR to expense cashbook",
                     "POST /api/v1/financial/expenses/from-ocr/{id}",
                     lambda i: client.post(
                         f"/api/v1/financial/expenses/from-ocr/{uploaded_ocr_ids[i]}",
@@ -1806,7 +2047,8 @@ def main() -> None:
                             "idempotency_key": f"p20-ocr-exp-{uploaded_ocr_ids[i]}",
                         },
                     ),
-                    warm_runs=min(5, proc_n), include_cold=False,
+                    warm_runs=min(5, proc_n),
+                    include_cold=False,
                 )
 
             # ------------------------------------------------------------------
@@ -1816,7 +2058,8 @@ def main() -> None:
             week_ago_iso = (date.today() - timedelta(days=6)).isoformat()
 
             record_scenario(
-                "Financial Reports", "Sales summary aggregation (7 days)",
+                "Financial Reports",
+                "Sales summary aggregation (7 days)",
                 "GET /api/v1/financial/sales-summary",
                 lambda _: client.get(
                     f"/api/v1/financial/sales-summary?period_start={week_ago_iso}&period_end={today_iso}",
@@ -1845,43 +2088,59 @@ def main() -> None:
                 return r
 
             record_scenario(
-                "Financial Reports", "Prepare & persist financial report (full aggregation)",
+                "Financial Reports",
+                "Prepare & persist financial report (full aggregation)",
                 "POST /api/v1/financial/reports",
-                _prepare_report, warm_runs=10,
+                _prepare_report,
+                warm_runs=10,
             )
             record_scenario(
-                "Financial Reports", "List financial reports", "GET /api/v1/financial/reports",
-                lambda _: client.get("/api/v1/financial/reports?limit=20&offset=0", headers=owner_hdr),
+                "Financial Reports",
+                "List financial reports",
+                "GET /api/v1/financial/reports",
+                lambda _: client.get(
+                    "/api/v1/financial/reports?limit=20&offset=0", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
 
             if created_report_ids:
                 rep_id = created_report_ids[0]
                 record_scenario(
-                    "Financial Reports", "Report detail load", "GET /api/v1/financial/reports/{id}",
+                    "Financial Reports",
+                    "Report detail load",
+                    "GET /api/v1/financial/reports/{id}",
                     lambda _: client.get(f"/api/v1/financial/reports/{rep_id}", headers=owner_hdr),
                     warm_runs=40,
                 )
                 # Submit & approve unique reports
                 sub_ok = []
                 for rid in created_report_ids[:5]:
-                    sr = client.post(f"/api/v1/financial/reports/{rid}/submit", headers=owner_hdr, json={})
+                    sr = client.post(
+                        f"/api/v1/financial/reports/{rid}/submit", headers=owner_hdr, json={}
+                    )
                     if sr.status_code in (200, 201):
                         sub_ok.append(rid)
                 if sub_ok:
                     record_scenario(
-                        "Financial Reports", "Approve report (+ supplier settlements)",
+                        "Financial Reports",
+                        "Approve report (+ supplier settlements)",
                         "POST /api/v1/financial/reports/{id}/approve",
                         lambda i: client.post(
                             f"/api/v1/financial/reports/{sub_ok[i]}/approve",
                             headers=owner_hdr,
-                            json={"approval_note": "Disetujui bench", "acknowledge_unresolved_warnings": True},
+                            json={
+                                "approval_note": "Disetujui bench",
+                                "acknowledge_unresolved_warnings": True,
+                            },
                         ),
-                        warm_runs=len(sub_ok), include_cold=False,
+                        warm_runs=len(sub_ok),
+                        include_cold=False,
                     )
 
                 record_scenario(
-                    "Financial Reports", "Export report CSV (formula-safe)",
+                    "Financial Reports",
+                    "Export report CSV (formula-safe)",
                     "GET /api/v1/financial/reports/{id}/export?format=csv",
                     lambda _: client.get(
                         f"/api/v1/financial/reports/{rep_id}/export?format=csv",
@@ -1890,7 +2149,8 @@ def main() -> None:
                     warm_runs=30,
                 )
                 record_scenario(
-                    "Financial Reports", "Export report PDF 1.4",
+                    "Financial Reports",
+                    "Export report PDF 1.4",
                     "GET /api/v1/financial/reports/{id}/export?format=pdf",
                     lambda _: client.get(
                         f"/api/v1/financial/reports/{rep_id}/export?format=pdf",
@@ -1900,12 +2160,18 @@ def main() -> None:
                 )
 
             record_scenario(
-                "Financial Reports", "List operational expenses", "GET /api/v1/financial/expenses",
-                lambda _: client.get("/api/v1/financial/expenses?limit=50&offset=0", headers=owner_hdr),
+                "Financial Reports",
+                "List operational expenses",
+                "GET /api/v1/financial/expenses",
+                lambda _: client.get(
+                    "/api/v1/financial/expenses?limit=50&offset=0", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
             record_scenario(
-                "Financial Reports", "Create manual expense", "POST /api/v1/financial/expenses",
+                "Financial Reports",
+                "Create manual expense",
+                "POST /api/v1/financial/expenses",
                 lambda i: client.post(
                     "/api/v1/financial/expenses",
                     headers=owner_hdr,
@@ -1921,8 +2187,12 @@ def main() -> None:
                 warm_runs=12,
             )
             record_scenario(
-                "Financial Reports", "List supplier settlements", "GET /api/v1/financial/settlements",
-                lambda _: client.get("/api/v1/financial/settlements?limit=50&offset=0", headers=owner_hdr),
+                "Financial Reports",
+                "List supplier settlements",
+                "GET /api/v1/financial/settlements",
+                lambda _: client.get(
+                    "/api/v1/financial/settlements?limit=50&offset=0", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
 
@@ -1930,62 +2200,96 @@ def main() -> None:
             # 5.11 Dashboard & Notifications
             # ------------------------------------------------------------------
             record_scenario(
-                "Dashboard", "Overview (period=today)", "GET /api/v1/dashboard/overview?period=today",
+                "Dashboard",
+                "Overview (period=today)",
+                "GET /api/v1/dashboard/overview?period=today",
                 lambda _: client.get("/api/v1/dashboard/overview?period=today", headers=owner_hdr),
                 warm_runs=100,
             )
             record_scenario(
-                "Dashboard", "Overview (period=last_7_days)", "GET /api/v1/dashboard/overview?period=last_7_days",
-                lambda _: client.get("/api/v1/dashboard/overview?period=last_7_days", headers=owner_hdr),
+                "Dashboard",
+                "Overview (period=last_7_days)",
+                "GET /api/v1/dashboard/overview?period=last_7_days",
+                lambda _: client.get(
+                    "/api/v1/dashboard/overview?period=last_7_days", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
             record_scenario(
-                "Dashboard", "Overview (period=current_month)", "GET /api/v1/dashboard/overview?period=current_month",
-                lambda _: client.get("/api/v1/dashboard/overview?period=current_month", headers=owner_hdr),
+                "Dashboard",
+                "Overview (period=current_month)",
+                "GET /api/v1/dashboard/overview?period=current_month",
+                lambda _: client.get(
+                    "/api/v1/dashboard/overview?period=current_month", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
             record_scenario(
-                "Dashboard", "Inventory summary (limit=200, called by /products)",
+                "Dashboard",
+                "Inventory summary (limit=200, called by /products)",
                 "GET /api/v1/dashboard/inventory-summary",
-                lambda _: client.get("/api/v1/dashboard/inventory-summary?limit=200&offset=0", headers=owner_hdr),
+                lambda _: client.get(
+                    "/api/v1/dashboard/inventory-summary?limit=200&offset=0", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Dashboard", "Expiry summary (limit=6)", "GET /api/v1/dashboard/expiry-summary",
-                lambda _: client.get("/api/v1/dashboard/expiry-summary?limit=6&offset=0", headers=owner_hdr),
+                "Dashboard",
+                "Expiry summary (limit=6)",
+                "GET /api/v1/dashboard/expiry-summary",
+                lambda _: client.get(
+                    "/api/v1/dashboard/expiry-summary?limit=6&offset=0", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Dashboard", "Payment summary (today)", "GET /api/v1/dashboard/payment-summary",
-                lambda _: client.get("/api/v1/dashboard/payment-summary?period=today", headers=owner_hdr),
+                "Dashboard",
+                "Payment summary (today)",
+                "GET /api/v1/dashboard/payment-summary",
+                lambda _: client.get(
+                    "/api/v1/dashboard/payment-summary?period=today", headers=owner_hdr
+                ),
                 warm_runs=50,
             )
             record_scenario(
-                "Dashboard", "Consignment summary (current_month)", "GET /api/v1/dashboard/consignment-summary",
-                lambda _: client.get("/api/v1/dashboard/consignment-summary?period=current_month", headers=owner_hdr),
+                "Dashboard",
+                "Consignment summary (current_month)",
+                "GET /api/v1/dashboard/consignment-summary",
+                lambda _: client.get(
+                    "/api/v1/dashboard/consignment-summary?period=current_month", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
             record_scenario(
-                "Notifications", "List active notifications (limit=5)", "GET /api/v1/notifications",
-                lambda _: client.get("/api/v1/notifications?is_resolved=false&limit=5&offset=0", headers=owner_hdr),
+                "Notifications",
+                "List active notifications (limit=5)",
+                "GET /api/v1/notifications",
+                lambda _: client.get(
+                    "/api/v1/notifications?is_resolved=false&limit=5&offset=0", headers=owner_hdr
+                ),
                 warm_runs=100,
             )
             record_scenario(
-                "Notifications", "Unread count (called on every route change!)",
+                "Notifications",
+                "Unread count (called on every route change!)",
                 "GET /api/v1/notifications/unread-count",
                 lambda _: client.get("/api/v1/notifications/unread-count", headers=owner_hdr),
                 warm_runs=100,
             )
+            notif_ids = seed["notification_ids"]
             record_scenario(
-                "Notifications", "Mark notification as read", "PATCH /api/v1/notifications/{id}/read",
+                "Notifications",
+                "Mark notification as read",
+                "PATCH /api/v1/notifications/{id}/read",
                 lambda i: client.patch(
-                    f"/api/v1/notifications/{seed['notification_ids'][i % len(seed['notification_ids'])]}/read",
+                    f"/api/v1/notifications/{notif_ids[i % len(notif_ids)]}/read",
                     headers=owner_hdr,
                 ),
                 warm_runs=20,
             )
             record_scenario(
-                "Notifications", "Evaluate operational alerts engine",
+                "Notifications",
+                "Evaluate operational alerts engine",
                 "POST /api/v1/notifications/evaluate",
                 lambda _: client.post("/api/v1/notifications/evaluate", headers=owner_hdr),
                 warm_runs=10,
@@ -1995,37 +2299,52 @@ def main() -> None:
             # 5.12 Audit & Settings
             # ------------------------------------------------------------------
             record_scenario(
-                "Audit & Settings", "List audit logs (limit=30)", "GET /api/v1/audit-logs",
+                "Audit & Settings",
+                "List audit logs (limit=30)",
+                "GET /api/v1/audit-logs",
                 lambda _: client.get("/api/v1/audit-logs?limit=30&offset=0", headers=owner_hdr),
                 warm_runs=50,
             )
             record_scenario(
-                "Audit & Settings", "Filter audit logs by action", "GET /api/v1/audit-logs?action=sale.paid",
-                lambda _: client.get("/api/v1/audit-logs?action=sale.paid&limit=30", headers=owner_hdr),
+                "Audit & Settings",
+                "Filter audit logs by action",
+                "GET /api/v1/audit-logs?action=sale.paid",
+                lambda _: client.get(
+                    "/api/v1/audit-logs?action=sale.paid&limit=30", headers=owner_hdr
+                ),
                 warm_runs=40,
             )
             record_scenario(
-                "Audit & Settings", "Store notification settings load", "GET /api/v1/settings/notification",
+                "Audit & Settings",
+                "Store notification settings load",
+                "GET /api/v1/settings/notification",
                 lambda _: client.get("/api/v1/settings/notification", headers=owner_hdr),
                 warm_runs=40,
             )
             record_scenario(
-                "Audit & Settings", "Users list (owner)", "GET /api/v1/users",
+                "Audit & Settings",
+                "Users list (owner)",
+                "GET /api/v1/users",
                 lambda _: client.get("/api/v1/users?limit=20&offset=0", headers=owner_hdr),
                 warm_runs=40,
             )
 
             # Idempotency replay check on cart creation
             idem_key = f"p20-idem-fixed-{uuid.uuid4().hex[:6]}"
-            client.post("/api/v1/pos/carts", headers=cashier_hdr, json={"idempotency_key": idem_key})
+            client.post(
+                "/api/v1/pos/carts", headers=cashier_hdr, json={"idempotency_key": idem_key}
+            )
             record_scenario(
-                "Audit & Settings", "Idempotent cart replay protection", "POST /api/v1/pos/carts",
+                "Audit & Settings",
+                "Idempotent cart replay protection",
+                "POST /api/v1/pos/carts",
                 lambda _: client.post(
                     "/api/v1/pos/carts",
                     headers=cashier_hdr,
                     json={"idempotency_key": idem_key},
                 ),
-                warm_runs=25, expected_codes={200, 201},
+                warm_runs=25,
+                expected_codes={200, 201},
             )
 
             # ------------------------------------------------------------------
@@ -2088,7 +2407,9 @@ def main() -> None:
                 with Session(engine) as check_sess:
                     target_sale_id = created_payments[0]["sale_id"]
                     mv_cnt = check_sess.execute(
-                        select(text("count(*)")).select_from(StockMovement).where(
+                        select(text("count(*)"))
+                        .select_from(StockMovement)
+                        .where(
                             StockMovement.reference_type == "sale",
                             StockMovement.reference_id == str(target_sale_id),
                         )
@@ -2142,11 +2463,38 @@ def main() -> None:
                 hdr = {"Authorization": f"Bearer {tok}"}
                 row_res: dict[str, Any] = {"batches": b_count, "sales": s_count}
                 for key, call in (
-                    ("dashboard_overview", lambda: sc_client.get("/api/v1/dashboard/overview?period=today", headers=hdr)),
-                    ("inventory_summary_200", lambda: sc_client.get("/api/v1/dashboard/inventory-summary?limit=200", headers=hdr)),
-                    ("inventory_batches_50", lambda: sc_client.get("/api/v1/inventory/batches?limit=50", headers=hdr)),
-                    ("fefo_plan", lambda: sc_client.post("/api/v1/inventory/fefo/plan", headers=hdr, json={"product_id": sc_seed["product_ids"][0], "quantity": 10})),
-                    ("products_search", lambda: sc_client.get("/api/v1/products?search=bakpia&limit=15", headers=hdr)),
+                    (
+                        "dashboard_overview",
+                        lambda _h=hdr: sc_client.get(
+                            "/api/v1/dashboard/overview?period=today", headers=_h
+                        ),
+                    ),
+                    (
+                        "inventory_summary_200",
+                        lambda _h=hdr: sc_client.get(
+                            "/api/v1/dashboard/inventory-summary?limit=200", headers=_h
+                        ),
+                    ),
+                    (
+                        "inventory_batches_50",
+                        lambda _h=hdr: sc_client.get(
+                            "/api/v1/inventory/batches?limit=50", headers=_h
+                        ),
+                    ),
+                    (
+                        "fefo_plan",
+                        lambda _h=hdr, _pid=sc_seed["product_ids"][0]: sc_client.post(
+                            "/api/v1/inventory/fefo/plan",
+                            headers=_h,
+                            json={"product_id": _pid, "quantity": 10},
+                        ),
+                    ),
+                    (
+                        "products_search",
+                        lambda _h=hdr: sc_client.get(
+                            "/api/v1/products?search=bakpia&limit=15", headers=_h
+                        ),
+                    ),
                 ):
                     call()  # warm
                     t_list, db_list, q_list = [], [], []
@@ -2177,12 +2525,14 @@ def main() -> None:
         pid_hex = seed["product_ids"][0].replace("-", "")
         explain_queries = {
             "products_search_ilike": (
-                "SELECT id, name FROM products WHERE store_id = :sid AND lower(name) LIKE '%bakpia%' ORDER BY name LIMIT 15",
+                "SELECT id, name FROM products "
+                "WHERE store_id = :sid AND lower(name) LIKE '%bakpia%' ORDER BY name LIMIT 15",
                 {"sid": sid_hex},
             ),
             "inventory_fefo_sort": (
                 "SELECT id, batch_code, expiry_date FROM inventory_batches "
-                "WHERE store_id = :sid AND product_id = :pid AND status = 'active' AND remaining_quantity > 0 "
+                "WHERE store_id = :sid AND product_id = :pid "
+                "AND status = 'active' AND remaining_quantity > 0 "
                 "ORDER BY expiry_date ASC, received_at ASC",
                 {"sid": sid_hex, "pid": pid_hex},
             ),
@@ -2192,11 +2542,13 @@ def main() -> None:
                 {"sid": sid_hex},
             ),
             "notifications_unread": (
-                "SELECT count(id) FROM notifications WHERE store_id = :sid AND is_read = 0 AND resolved_at IS NULL",
+                "SELECT count(id) FROM notifications "
+                "WHERE store_id = :sid AND is_read = 0 AND resolved_at IS NULL",
                 {"sid": sid_hex},
             ),
             "audit_logs_recent": (
-                "SELECT id, action FROM audit_logs WHERE store_id = :sid ORDER BY created_at DESC LIMIT 30",
+                "SELECT id, action FROM audit_logs "
+                "WHERE store_id = :sid ORDER BY created_at DESC LIMIT 30",
                 {"sid": sid_hex},
             ),
         }
@@ -2253,10 +2605,30 @@ def main() -> None:
             pg_explains: dict[str, list[str]] = {}
             fake_uuid = "00000000-0000-0000-0000-000000000000"
             for qname, sql in (
-                ("products_search_ilike", f"EXPLAIN SELECT id, name FROM products WHERE store_id = '{fake_uuid}' AND name ILIKE '%bakpia%' ORDER BY name LIMIT 15"),
-                ("inventory_fefo_sort", f"EXPLAIN SELECT id, batch_code FROM inventory_batches WHERE store_id = '{fake_uuid}' AND product_id = '{fake_uuid}' AND status = 'active' AND remaining_quantity > 0 ORDER BY expiry_date ASC, received_at ASC"),
-                ("auth_3_table_join_candidate", f"EXPLAIN SELECT s.id, u.id, st.id FROM user_sessions s JOIN users u ON u.id = s.user_id LEFT JOIN stores st ON st.id = u.store_id WHERE s.id = '{fake_uuid}'"),
-                ("pg_trgm_check", "SELECT extname, extversion FROM pg_extension WHERE extname IN ('pg_trgm', 'pg_stat_statements')"),
+                (
+                    "products_search_ilike",
+                    f"EXPLAIN SELECT id, name FROM products WHERE store_id = '{fake_uuid}' "
+                    "AND name ILIKE '%bakpia%' ORDER BY name LIMIT 15",
+                ),
+                (
+                    "inventory_fefo_sort",
+                    "EXPLAIN SELECT id, batch_code FROM inventory_batches "
+                    f"WHERE store_id = '{fake_uuid}' AND product_id = '{fake_uuid}' "
+                    "AND status = 'active' AND remaining_quantity > 0 "
+                    "ORDER BY expiry_date ASC, received_at ASC",
+                ),
+                (
+                    "auth_3_table_join_candidate",
+                    "EXPLAIN SELECT s.id, u.id, st.id FROM user_sessions s "
+                    "JOIN users u ON u.id = s.user_id "
+                    "LEFT JOIN stores st ON st.id = u.store_id "
+                    f"WHERE s.id = '{fake_uuid}'",
+                ),
+                (
+                    "pg_trgm_check",
+                    "SELECT extname, extversion FROM pg_extension "
+                    "WHERE extname IN ('pg_trgm', 'pg_stat_statements')",
+                ),
             ):
                 pg_explains[qname] = [str(r) for r in conn.execute(text(sql)).fetchall()]
 
@@ -2345,7 +2717,9 @@ def main() -> None:
         "csv_path": str(csv_path),
     }
 
-    summary_file = Path(os.environ.get("P20_SUMMARY_JSON", str(out_dir / ".phase20-summary.tmp.json")))
+    summary_file = Path(
+        os.environ.get("P20_SUMMARY_JSON", str(out_dir / ".phase20-summary.tmp.json"))
+    )
     summary_file.write_text(json.dumps(report_json, indent=2), encoding="utf-8")
 
     # Compact console overview
@@ -2353,14 +2727,27 @@ def main() -> None:
     bad = [s for s in summaries if s["errors"] > 0]
     print(f"SCENARIOS_WITH_ERRORS={len(bad)}")
     for b in bad:
-        print(f"  ERR {b['feature']} | {b['scenario']}: {b['errors']}/{b['n_warm']} -> {b['first_error']}")
+        print(
+            f"  ERR {b['feature']} | {b['scenario']}: "
+            f"{b['errors']}/{b['n_warm']} -> {b['first_error']}"
+        )
     print("TOP 10 BY P50 (ms):")
     for s in sorted(summaries, key=lambda x: x["api"]["p50"], reverse=True)[:10]:
-        print(f"  {s['api']['p50']:7.2f}ms (p95={s['api']['p95']:7.2f} sql={s['sql_median']:2d} dup={s['sql_dup_median']:2d}) | {s['feature']} — {s['scenario']}")
+        print(
+            f"  {s['api']['p50']:7.2f}ms (p95={s['api']['p95']:7.2f} "
+            f"sql={s['sql_median']:2d} dup={s['sql_dup_median']:2d}) | "
+            f"{s['feature']} — {s['scenario']}"
+        )
     print("TOP 10 BY SQL COUNT:")
     for s in sorted(summaries, key=lambda x: x["sql_median"], reverse=True)[:10]:
-        print(f"  sql={s['sql_median']:2d} (dup={s['sql_dup_median']:2d} p50={s['api']['p50']:6.2f}ms) | {s['feature']} — {s['scenario']}")
-    print("SUPABASE_PROBE:", json.dumps({k: v for k, v in supabase_probe.items() if k != "pg_explains"}))
+        print(
+            f"  sql={s['sql_median']:2d} (dup={s['sql_dup_median']:2d} "
+            f"p50={s['api']['p50']:6.2f}ms) | {s['feature']} — {s['scenario']}"
+        )
+    print(
+        "SUPABASE_PROBE:",
+        json.dumps({k: v for k, v in supabase_probe.items() if k != "pg_explains"}),
+    )
 
 
 if __name__ == "__main__":

@@ -622,8 +622,7 @@ class PaymentCreationService:
         idem_key = (payload.idempotency_key or "").strip()
         if not idem_key:
             raise InvalidPaymentDataError(
-                "Cash payment requires an idempotency_key "
-                "(JSON field or Idempotency-Key header)."
+                "Cash payment requires an idempotency_key (JSON field or Idempotency-Key header)."
             )
 
         existing_by_key = self._repo.get_attempt_by_idempotency_key(store_id, idem_key)

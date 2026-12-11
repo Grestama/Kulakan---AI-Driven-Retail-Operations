@@ -1,4 +1,4 @@
-"""Phase 13 unit & API tests: Prioritas Hari Ini, Expiry-Aware Beli Dulu, Same-Supplier Price Alerts & wa.me."""
+"""Phase 13 tests: Prioritas Hari Ini, Expiry-Aware Beli Dulu, Price Alerts & wa.me."""
 
 from __future__ import annotations
 
@@ -140,7 +140,7 @@ def test_phase13_priorities_expiry_aware_restock_same_supplier_price_alerts_and_
         db.flush()
 
         # Batches covering all Pakai Dulu & Beli Dulu scenarios:
-        # 1. Expired batch (MUST NOT be recommended for normal use & excluded from tomorrow usable stock)
+        # 1. Expired batch (excluded from normal use & tomorrow usable stock)
         b_exp = InventoryBatch(
             store_id=store_a.id,
             product_id=ayam.id,
@@ -222,7 +222,7 @@ def test_phase13_priorities_expiry_aware_restock_same_supplier_price_alerts_and_
         db.add_all([b_exp, b_today, b_est, b_unk])
 
         # Purchases:
-        # - Ayam: 2 confirmed purchases from sup_a (Rp 40.000/kg -> Rp 46.000/kg = +15% same-supplier!)
+        # - Ayam: 2 confirmed purchases from sup_a (40k -> 46k/kg = +15% same-supplier!)
         # - Gula: 1 confirmed purchase from sup_a (Rp 15.000/kg) and 1 from sup_b (Rp 20.000/kg) ->
         #         CROSS-SUPPLIER ONLY -> MUST NOT trigger a price increase alert!
         # - Draft purchase for Ayam (Rp 99.000/kg) -> MUST BE IGNORED!
@@ -355,7 +355,7 @@ def test_phase13_priorities_expiry_aware_restock_same_supplier_price_alerts_and_
         h_a = _login(client, "owner.a@phase13.kulakan.id")
         h_b = _login(client, "owner.b@phase13.kulakan.id")
 
-        # 1. Price alert evaluation: STRICTLY same_supplier ONLY (Ayam +15%, Gula cross-supplier = 0 alerts!)
+        # 1. Price alert evaluation: STRICTLY same_supplier ONLY (Ayam +15%, Gula = 0 alerts!)
         eval_resp = client.post("/api/v1/procurement/price-alerts/evaluate", headers=h_a)
         assert eval_resp.status_code == 200, eval_resp.text
         alerts = eval_resp.json()["items"]
@@ -375,7 +375,7 @@ def test_phase13_priorities_expiry_aware_restock_same_supplier_price_alerts_and_
         assert gula_cmp.status_code == 200
         assert len(gula_cmp.json()["suppliers"]) == 2
 
-        # 2. Jejak Nota for Price Alert (traces BOTH previous & current purchases + tenant isolation)
+        # 2. Jejak Nota for Price Alert (traces previous & current purchases + tenant isolation)
         pa_trace = client.get(f"/api/v1/traceability/price-alerts/{ayam_alert['id']}", headers=h_a)
         assert pa_trace.status_code == 200, pa_trace.text
         assert (
@@ -407,7 +407,7 @@ def test_phase13_priorities_expiry_aware_restock_same_supplier_price_alerts_and_
         assert pakai[2]["expiry_status_label"] == "estimated_near"
         assert pakai[3]["expiry_status_label"] == "unknown_expiry"
 
-        # Beli Dulu: for tomorrow, AYM-EXPIRED (yesterday) and AYM-TODAY (expires today) are EXCLUDED!
+        # Beli Dulu: for tomorrow, AYM-EXPIRED and AYM-TODAY (expires today) are EXCLUDED!
         # Only AYM-EST (1000g) is usable tomorrow -> target 5000g - 1000g = 4000g = 4 kg!
         beli_ayam = next(b for b in prio["beli_dulu"] if b["product_id"] == str(ayam_id))
         assert beli_ayam["usable_stock_for_target_date"] == 1000
@@ -415,7 +415,7 @@ def test_phase13_priorities_expiry_aware_restock_same_supplier_price_alerts_and_
         assert Decimal(beli_ayam["recommended_purchase_quantity"]) == Decimal("4")
         assert beli_ayam["has_unverified_expiry_uncertainty"] is True
 
-        # Unconfigured product (Bumbu) flagged for threshold configuration instead of guessing demand
+        # Unconfigured product (Bumbu) flagged for threshold config instead of guessing demand
         assert prio["unconfigured_threshold_products_count"] == 1
         assert len(prio["harga_naik"]) == 1
 

@@ -423,6 +423,7 @@ def test_fefo_six_bucket_priority_expiry_overview_and_alerts(phase5_ctx: Ctx) ->
 
     # Seed batches spanning all buckets (using ORM directly for expired date testing)
     with db_manager.session_factory() as db:
+
         def _add_batch(
             code: str,
             qty: int,
@@ -583,8 +584,10 @@ def test_fefo_six_bucket_priority_expiry_overview_and_alerts(phase5_ctx: Ctx) ->
 
         # Zero out B-TODAY -> alert auto-resolves
         db.execute(
-            text("UPDATE inventory_batches SET remaining_quantity = 0, status = 'depleted' "
-                 "WHERE batch_code = 'B-TODAY'")
+            text(
+                "UPDATE inventory_batches SET remaining_quantity = 0, status = 'depleted' "
+                "WHERE batch_code = 'B-TODAY'"
+            )
         )
         db.commit()
         st3 = eng.evaluate_expiry_alerts(ids["store_a"], as_of_date=today)

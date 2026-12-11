@@ -440,4 +440,3 @@ def test_register_supplier_via_invitation_enforces_invite_email_and_pending_flow
             sup_b_db = db.get(Supplier, sup_b_id)
             assert sup_b_db is not None
             assert sup_b_db.user_id is None
-

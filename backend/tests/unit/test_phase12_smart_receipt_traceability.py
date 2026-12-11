@@ -134,7 +134,8 @@ def test_phase12_smart_receipt_validation_alias_idempotency_rollback_traceabilit
         h_a = _login(client, "owner.a@phase12.kulakan.id")
         h_b = _login(client, "owner.b@phase12.kulakan.id")
 
-        # 1. Store business profile separation (culinary store hides consignment without deleting data)
+        # 1. Store business profile separation
+        # (culinary store hides consignment without deleting data)
         prof_put = client.put(
             "/api/v1/settings/profile",
             headers=h_a,
@@ -271,7 +272,8 @@ def test_phase12_smart_receipt_validation_alias_idempotency_rollback_traceabilit
             )
             assert any("aym flt" in a.normalized_alias for a in aliases)
 
-        # 8. Jejak Nota traceability from Batch -> Purchase -> OCR Receipt -> Corrections -> Approvals
+        # 8. Jejak Nota traceability:
+        # Batch -> Purchase -> OCR Receipt -> Corrections -> Approvals
         trace = client.get(f"/api/v1/traceability/batches/{batch_id}", headers=h_a)
         assert trace.status_code == 200, trace.text
         tj = trace.json()
@@ -286,11 +288,14 @@ def test_phase12_smart_receipt_validation_alias_idempotency_rollback_traceabilit
         cross_trace = client.get(f"/api/v1/traceability/batches/{batch_id}", headers=h_b)
         assert cross_trace.status_code == 403
 
-        # 9. Atomic rollback test: receipt with inactive product MUST fail cleanly (0 partial Purchase/Batch)
+        # 9. Atomic rollback test: inactive product MUST fail cleanly (0 partial Purchase/Batch)
         mock_ocr.enqueue_result(
             OCRProviderResult(
                 provider_name="mock",
-                raw_text=f"NOTA\nTanggal: {today.isoformat()}\nBahan Nonaktif 3 x 10.000 = 30.000\nTotal 30.000",
+                raw_text=(
+                    f"NOTA\nTanggal: {today.isoformat()}\n"
+                    "Bahan Nonaktif 3 x 10.000 = 30.000\nTotal 30.000"
+                ),
                 regions=[],
                 overall_confidence=0.9,
             )

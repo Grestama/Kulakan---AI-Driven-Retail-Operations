@@ -1,4 +1,4 @@
-"""Phase 14 & Additional Requirement unit tests: Recipe POS Consumption, WA Receipt Intake & Daily Expiry Scheduler."""
+"""Phase 14 tests: Recipe POS Consumption, WA Receipt Intake & Daily Expiry Scheduler."""
 
 from __future__ import annotations
 

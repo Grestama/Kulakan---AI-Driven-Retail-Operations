@@ -54,17 +54,14 @@ class DashboardRepository:
     ) -> list[tuple[str, int, Decimal]]:
         """Group sales counts & grand totals using paid_at (for paid) or transaction_date."""
         effective_ts = func.coalesce(Sale.paid_at, Sale.transaction_date)
-        stmt = (
-            select(
-                Sale.status,
-                func.count(Sale.id),
-                func.coalesce(func.sum(Sale.grand_total), Decimal("0.00")),
-            )
-            .where(
-                Sale.store_id == store_id,
-                effective_ts >= start_utc,
-                effective_ts < end_utc,
-            )
+        stmt = select(
+            Sale.status,
+            func.count(Sale.id),
+            func.coalesce(func.sum(Sale.grand_total), Decimal("0.00")),
+        ).where(
+            Sale.store_id == store_id,
+            effective_ts >= start_utc,
+            effective_ts < end_utc,
         )
         if cashier_id is not None:
             stmt = stmt.where(Sale.cashier_id == cashier_id)

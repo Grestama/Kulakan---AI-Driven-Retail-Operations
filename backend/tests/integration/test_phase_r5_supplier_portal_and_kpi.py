@@ -420,14 +420,11 @@ def test_phase_r5_supplier_portal_shipment_dispute_and_non_price_kpi(tmp_path: P
             st_id = rep.json()["settlement_statements"][0]["id"]
 
             # Draft statement cannot be disputed before approval
-            assert (
-                client.post(
-                    f"/api/v1/suppliers/me/settlements/{st_id}/dispute",
-                    headers=sup1_h,
-                    json={"reason": "Mencoba dispute saat masih draft"},
-                ).status_code
-                in {409, 422}
-            )
+            assert client.post(
+                f"/api/v1/suppliers/me/settlements/{st_id}/dispute",
+                headers=sup1_h,
+                json={"reason": "Mencoba dispute saat masih draft"},
+            ).status_code in {409, 422}
 
             sub_r = client.post(
                 f"/api/v1/financial/reports/{rep_id}/submit",

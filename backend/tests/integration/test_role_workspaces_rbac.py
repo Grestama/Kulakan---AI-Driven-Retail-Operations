@@ -846,8 +846,7 @@ def test_cashier_workspace_shifts_cash_qris_isolation_and_regression(
     # Cross-cashier IDOR checks: Cashier 2 cannot access Cashier 1's sale, receipt, or shift
     assert client.get(f"/api/v1/pos/sales/{sale1_id}", headers=c2_h).status_code == 403
     assert (
-        client.get(f"/api/v1/pos/sales/{sale1_id}/receipt/final", headers=c2_h).status_code
-        == 403
+        client.get(f"/api/v1/pos/sales/{sale1_id}/receipt/final", headers=c2_h).status_code == 403
     )
     assert client.get(f"/api/v1/shifts/{shift1_id}", headers=c2_h).status_code == 403
     assert (

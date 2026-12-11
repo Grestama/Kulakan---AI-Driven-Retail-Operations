@@ -92,9 +92,7 @@ class UserService:
         ]
         role = UserRole(user.role)
         overrides = user.permission_overrides_json if user.permission_overrides_json else None
-        effective = sorted(
-            perm.value for perm in resolve_effective_permissions(role, overrides)
-        )
+        effective = sorted(perm.value for perm in resolve_effective_permissions(role, overrides))
         return UserResponse(
             id=user.id,
             store_id=user.store_id,
@@ -237,9 +235,7 @@ class UserService:
         elif self._is_delegated_cashier_manager(actor):
             effective_store_id = assert_store_parameter_matches_scope(actor, store_id_filter)
             if role_filter is not None and role_filter != UserRole.CASHIER:
-                raise ForbiddenError(
-                    "Administrator hanya diizinkan mengelola daftar akun Kasir."
-                )
+                raise ForbiddenError("Administrator hanya diizinkan mengelola daftar akun Kasir.")
             effective_role_filter = UserRole.CASHIER
             quota_summary = self._build_store_quota_summary(effective_store_id)
         elif actor.role == UserRole.SYSTEM_ADMIN:
@@ -273,9 +269,7 @@ class UserService:
         elif self._is_delegated_cashier_manager(actor):
             assert_same_store(actor, target.store_id)
             if target.role != UserRole.CASHIER.value:
-                raise ForbiddenError(
-                    "Administrator hanya dapat melihat detail akun Kasir."
-                )
+                raise ForbiddenError("Administrator hanya dapat melihat detail akun Kasir.")
         elif actor.role != UserRole.SYSTEM_ADMIN:
             raise ForbiddenError("Insufficient permissions to inspect this user account.")
 
@@ -295,13 +289,9 @@ class UserService:
             target_store_id = assert_store_parameter_matches_scope(actor, payload.store_id)
         elif self._is_delegated_cashier_manager(actor):
             if payload.role != UserRole.CASHIER:
-                raise ForbiddenError(
-                    "Administrator hanya diizinkan membuat akun Kasir."
-                )
+                raise ForbiddenError("Administrator hanya diizinkan membuat akun Kasir.")
             if payload.permission_overrides is not None:
-                raise ForbiddenError(
-                    "Hanya Pemilik Toko yang dapat mengatur override izin akses."
-                )
+                raise ForbiddenError("Hanya Pemilik Toko yang dapat mengatur override izin akses.")
             target_store_id = assert_store_parameter_matches_scope(actor, payload.store_id)
         elif actor.role == UserRole.SYSTEM_ADMIN:
             if payload.role == UserRole.SUPPLIER:
@@ -504,9 +494,7 @@ class UserService:
             if target.is_active and target.store_id is not None:
                 store = self._repo.get_store_by_id(target.store_id)
                 if store is not None:
-                    self._assert_role_quota_available(
-                        store, new_role, exclude_user_id=target.id
-                    )
+                    self._assert_role_quota_available(store, new_role, exclude_user_id=target.id)
 
             now = datetime.now(UTC)
             target.role = new_role.value
@@ -778,9 +766,7 @@ class UserService:
         if not target.is_active and new_is_active and target.store_id is not None:
             store = self._repo.get_store_by_id(target.store_id)
             if store is not None:
-                self._assert_role_quota_available(
-                    store, target_role, exclude_user_id=target.id
-                )
+                self._assert_role_quota_available(store, target_role, exclude_user_id=target.id)
 
         if target.is_active and not new_is_active:
             if (

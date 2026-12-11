@@ -520,9 +520,7 @@ def _run_custom_dataset_eval(
             )
             ocr_text = ocr_res.raw_text
             regions = ocr_res.regions
-            confidences.extend(
-                [r.confidence for r in regions if r.confidence is not None]
-            )
+            confidences.extend([r.confidence for r in regions if r.confidence is not None])
 
         q_issues = [iss.code for iss in q_report.issues]
         failure_cats: list[OCRFailureCategory] = []

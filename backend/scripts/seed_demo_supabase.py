@@ -3730,7 +3730,7 @@ def generate_supabase_sql(output_path: Path, now: datetime | None = None) -> str
             vals.append(_format_pg_literal(val, col.type))
         lines.append(
             f'INSERT INTO "{table.name}" ({", ".join(cols)}) '
-            f'VALUES ({", ".join(vals)}) ON CONFLICT DO NOTHING;'
+            f"VALUES ({', '.join(vals)}) ON CONFLICT DO NOTHING;"
         )
 
     lines.extend(["", "COMMIT;", ""])
