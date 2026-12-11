@@ -197,7 +197,9 @@ class Settings(BaseSettings):
     storage_use_path_style: bool = True
     storage_presigned_url_expire_seconds: int = Field(default=300, ge=30, le=3600)
 
-    ocr_provider: Literal["paddleocr_http", "tesseract", "mock"] = "paddleocr_http"
+    ocr_provider: Literal[
+        "paddleocr_http", "gemini_vision", "openai_vision", "tesseract", "mock"
+    ] = "paddleocr_http"
     ocr_api_base_url: str | None = None
     ocr_api_key: SecretStr | None = None
     ocr_model_name: str = "PP-OCRv4"

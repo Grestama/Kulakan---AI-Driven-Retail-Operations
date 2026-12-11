@@ -117,6 +117,9 @@ def _build_ocr_capability(settings: Settings) -> OCRCapabilityInfo:
     provider = settings.ocr_provider
     if provider == "paddleocr_http":
         provider_configured = _is_usable_value(settings.ocr_api_base_url)
+    elif provider in {"gemini_vision", "openai_vision"}:
+        ocr_key = settings.ocr_api_key.get_secret_value() if settings.ocr_api_key else None
+        provider_configured = _is_usable_value(ocr_key)
     elif provider == "tesseract":
         resolved = settings.ocr_tesseract_cmd or shutil.which("tesseract")
         provider_configured = bool(resolved)
