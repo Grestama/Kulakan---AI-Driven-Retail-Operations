@@ -6,7 +6,7 @@ import hashlib
 import hmac
 import io
 import json
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -32,6 +32,7 @@ from app.db.session import DatabaseManager
 from app.integrations.object_storage import LocalPrivateObjectStorage
 from app.integrations.ocr_provider import MockOCRProvider, OCRProviderResult
 from app.main import create_app
+from app.modules.inventory.policy import DEFAULT_BUSINESS_TIMEZONE, to_business_date
 from app.modules.notifications.daily_expiry_scheduler import DailyExpiryMonitoringScheduler
 from app.modules.whatsapp.service import WhatsAppBotService
 
@@ -95,8 +96,8 @@ def test_phase14_whatsapp_receipt_intake_and_daily_expiry_scheduler(
     app.dependency_overrides[get_object_storage_dependency] = lambda: storage
     app.dependency_overrides[get_ocr_provider_dependency] = lambda: mock_ocr
 
-    today = date.today()
     now = datetime.now(UTC)
+    today = to_business_date(now, DEFAULT_BUSINESS_TIMEZONE)
 
     with db_manager.session_factory() as db:
         store_a = Store(name="Warung Sate Phase14", status="active", expiry_warning_days=5)

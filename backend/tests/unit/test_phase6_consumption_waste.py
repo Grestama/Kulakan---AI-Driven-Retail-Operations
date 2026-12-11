@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Generator
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -30,6 +30,7 @@ from app.integrations.midtrans.signature import (
 )
 from app.main import create_app
 from app.modules.inventory.exceptions import InvalidInventoryDataError
+from app.modules.inventory.policy import DEFAULT_BUSINESS_TIMEZONE, to_business_date
 from app.modules.inventory.units import convert_quantity_exact_decimal
 
 _PW = "Phase6KitchenPass123!"
@@ -123,7 +124,7 @@ def phase6_ctx() -> Generator[Ctx, None, None]:
         db.flush()
 
         now = datetime.now(UTC)
-        today = now.date()
+        today = to_business_date(now, DEFAULT_BUSINESS_TIMEZONE)
         # Two FEFO batches for Ayam: b1 expires sooner (500g), b2 expires later (1000g)
         b1 = InventoryBatch(
             store_id=store_a.id,
@@ -402,7 +403,12 @@ def test_recipe_versioning_fefo_consumption_reversal_waste_and_opname(phase6_ctx
     sc = client.post(
         "/api/v1/stock-counts",
         headers=h_a,
-        json={"count_date": date.today().isoformat(), "notes": "Opname malam"},
+        json={
+            "count_date": to_business_date(
+                datetime.now(UTC), DEFAULT_BUSINESS_TIMEZONE
+            ).isoformat(),
+            "notes": "Opname malam",
+        },
     )
     assert sc.status_code == 201, sc.text
     sc_data = sc.json()

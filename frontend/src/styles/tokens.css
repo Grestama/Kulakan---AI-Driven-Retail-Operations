@@ -126,6 +126,8 @@
   --color-neutral-border: #8a9bb0;
 
   /* Typography */
+  --font-plus-jakarta-sans: "Plus Jakarta Sans";
+  --font-jetbrains-mono: "JetBrains Mono";
   --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular,

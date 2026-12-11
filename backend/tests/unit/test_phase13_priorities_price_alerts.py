@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -21,6 +21,7 @@ from app.db.models.supplier import Supplier
 from app.db.models.user import User
 from app.db.session import DatabaseManager
 from app.main import create_app
+from app.modules.inventory.policy import DEFAULT_BUSINESS_TIMEZONE, to_business_date
 
 
 def _login(client: TestClient, email: str, password: str = "Phase13Pass!123") -> dict[str, str]:
@@ -50,9 +51,9 @@ def test_phase13_priorities_expiry_aware_restock_same_supplier_price_alerts_and_
     Base.metadata.create_all(bind=db_manager.engine)
     app = create_app(settings=settings, db_manager=db_manager)
 
-    today = date.today()
-    tomorrow = today + timedelta(days=1)
     now = datetime.now(UTC)
+    today = to_business_date(now, DEFAULT_BUSINESS_TIMEZONE)
+    tomorrow = today + timedelta(days=1)
 
     with db_manager.session_factory() as db:
         store_a = Store(

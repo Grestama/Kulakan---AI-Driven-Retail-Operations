@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import io
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -28,6 +28,7 @@ from app.db.session import DatabaseManager
 from app.integrations.object_storage import LocalPrivateObjectStorage
 from app.integrations.ocr_provider import MockOCRProvider, OCRProviderResult
 from app.main import create_app
+from app.modules.inventory.policy import DEFAULT_BUSINESS_TIMEZONE, to_business_date
 
 
 def _make_receipt_png(seed: int = 1) -> bytes:
@@ -78,7 +79,7 @@ def test_phase12_smart_receipt_validation_alias_idempotency_rollback_traceabilit
     app.dependency_overrides[get_object_storage_dependency] = lambda: storage
     app.dependency_overrides[get_ocr_provider_dependency] = lambda: mock_ocr
 
-    today = date.today()
+    today = to_business_date(datetime.now(UTC), DEFAULT_BUSINESS_TIMEZONE)
     with db_manager.session_factory() as db:
         store_a = Store(name="Dapur Sate Kulakan", status="active")
         store_b = Store(name="Toko Sebelah", status="active")
