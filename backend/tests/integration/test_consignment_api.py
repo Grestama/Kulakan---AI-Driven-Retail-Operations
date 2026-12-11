@@ -154,10 +154,26 @@ def test_consignment_agreement_and_receipt_end_to_end_and_supplier_portal(
     client, db_manager, tokens, ids = consignment_api_env
     today = date.today()
 
-    # 1. Create agreement draft as store_admin A
+    # Default store_admin is isolated from consignment agreements & receipts (403)
+    assert (
+        client.post(
+            "/api/v1/consignment/agreements",
+            headers=_auth(tokens, "admin_a"),
+            json={
+                "supplier_id": str(ids["sup_a"]),
+                "agreement_number": "agr-denied",
+                "terms_summary": "Denied",
+                "terms_data": {"scheme": "percentage_commission"},
+                "effective_from": today.isoformat(),
+            },
+        ).status_code
+        == 403
+    )
+
+    # 1. Create agreement draft as store_owner A
     agr_draft = client.post(
         "/api/v1/consignment/agreements",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={
             "supplier_id": str(ids["sup_a"]),
             "agreement_number": "agr-2026-a01",
@@ -179,7 +195,7 @@ def test_consignment_agreement_and_receipt_end_to_end_and_supplier_portal(
     # Draft receipt referencing UNAPPROVED agreement must fail (409)
     unapproved_rcp = client.post(
         "/api/v1/consignment/receipts",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={
             "supplier_id": str(ids["sup_a"]),
             "agreement_id": agr["id"],
@@ -227,7 +243,7 @@ def test_consignment_agreement_and_receipt_end_to_end_and_supplier_portal(
     assert (
         client.post(
             "/api/v1/consignment/receipts",
-            headers=_auth(tokens, "admin_a"),
+            headers=_auth(tokens, "owner_a"),
             json={
                 "supplier_id": str(ids["sup_a"]),
                 "agreement_id": agr["id"],
@@ -246,7 +262,7 @@ def test_consignment_agreement_and_receipt_end_to_end_and_supplier_portal(
     assert (
         client.post(
             "/api/v1/consignment/receipts",
-            headers=_auth(tokens, "admin_a"),
+            headers=_auth(tokens, "owner_a"),
             json={
                 "supplier_id": str(ids["sup_a"]),
                 "agreement_id": agr["id"],
@@ -265,7 +281,7 @@ def test_consignment_agreement_and_receipt_end_to_end_and_supplier_portal(
     # 3. Create multi-item draft receipt (known expiry + unknown_needs_inspection)
     draft_rcp_resp = client.post(
         "/api/v1/consignment/receipts",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={
             "supplier_id": str(ids["sup_a"]),
             "agreement_id": agr["id"],
@@ -326,7 +342,7 @@ def test_consignment_agreement_and_receipt_end_to_end_and_supplier_portal(
     # Edit draft receipt items before confirming
     edit_draft = client.patch(
         f"/api/v1/consignment/receipts/{draft_rcp['id']}",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={
             "notes": "Penerimaan kloter 1 terverifikasi fisik",
             "items": [
@@ -352,7 +368,7 @@ def test_consignment_agreement_and_receipt_end_to_end_and_supplier_portal(
     # Confirm receipt -> becomes immutable and atomically posts InventoryBatches (Phase 6.2)
     confirmed_resp = client.post(
         f"/api/v1/consignment/receipts/{draft_rcp['id']}/confirm",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
     )
     assert confirmed_resp.status_code == 200
     confirmed = confirmed_resp.json()
@@ -452,7 +468,7 @@ def test_concurrent_receipt_number_uniqueness_and_termination_workflow(
     for i in range(4):
         resp = client.post(
             "/api/v1/consignment/receipts",
-            headers=_auth(tokens, "admin_a"),
+            headers=_auth(tokens, "owner_a"),
             json={
                 "supplier_id": str(ids["sup_a"]),
                 "agreement_id": agr["id"],
@@ -491,7 +507,7 @@ def test_concurrent_receipt_number_uniqueness_and_termination_workflow(
 
     blocked_rcp = client.post(
         "/api/v1/consignment/receipts",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={
             "supplier_id": str(ids["sup_a"]),
             "agreement_id": agr["id"],

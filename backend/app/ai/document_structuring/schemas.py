@@ -3,10 +3,16 @@
 import uuid
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.modules.ocr.enums import EntityMatchStatus, FieldValidationStatus, OCRDocumentType
+from app.modules.ocr.enums import (
+    ConfidenceGranularity,
+    EntityMatchStatus,
+    FieldValidationStatus,
+    OCRDocumentType,
+)
 
 
 class ExtractedFieldDTO(BaseModel):
@@ -16,6 +22,7 @@ class ExtractedFieldDTO(BaseModel):
     extracted_value: str | None = None
     normalized_value: str | None = None
     ocr_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    confidence_granularity: ConfidenceGranularity = ConfidenceGranularity.NONE
     extraction_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     source_text: str | None = None
     bounding_box: list[int] | None = None
@@ -42,9 +49,13 @@ class ExtractedLineItemDTO(BaseModel):
     raw_line_text: str
     product_name: str | None = None
     quantity: int | None = None
+    unit: str | None = None
     unit_price: Decimal | None = None
     line_total: Decimal | None = None
+    explicit_expiry_date: date | None = None
+    expiry_source: Literal["none", "ocr_explicit", "manual"] = "none"
     ocr_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    confidence_granularity: ConfidenceGranularity = ConfidenceGranularity.NONE
     extraction_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     bounding_box: list[int] | None = None
     arithmetic_consistent: bool | None = None
@@ -88,12 +99,20 @@ class StructuredReceiptResult(BaseModel):
     date_candidates: list[date] = Field(default_factory=list)
     document_number: str | None = None
     supplier_name: str | None = None
+    store_info: str | None = None
+    receipt_notes: str | None = None
+    discount_amount: Decimal | None = None
+    tax_amount: Decimal | None = None
+    additional_fee_amount: Decimal | None = None
     grand_total: Decimal | None = None
     computed_items_sum: Decimal | None = None
+    expected_net_total: Decimal | None = None
     arithmetic_valid: bool | None = None
     arithmetic_warnings: list[str] = Field(default_factory=list)
     fields: list[ExtractedFieldDTO] = Field(default_factory=list)
     items: list[ExtractedLineItemDTO] = Field(default_factory=list)
     supplier_match: SupplierMatchResultDTO = Field(default_factory=SupplierMatchResultDTO)
     needs_review_reasons: list[str] = Field(default_factory=list)
+    confidence_granularity: ConfidenceGranularity = ConfidenceGranularity.NONE
+    confidence_available: bool = False
     thresholds_calibrated: bool = False

@@ -7,8 +7,15 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.ai.ocr.confidence_architecture import (
+    BusinessRuleFinding,
+    ConfidencePolicyMetadata,
+    DocumentReviewSummary,
+    ThreeAxisFieldAssessment,
+)
 from app.modules.consignment.schemas import ExpirationStatus
 from app.modules.ocr.enums import (
+    ConfidenceGranularity,
     DownstreamPostingStatus,
     DuplicateDocumentStatus,
     DuplicateMatchReviewStatus,
@@ -18,7 +25,9 @@ from app.modules.ocr.enums import (
     OCRDocumentStatus,
     OCRDocumentType,
     OCRExtractionStatus,
+    OCRFailureCategory,
 )
+from app.modules.ocr.validation_rules import DeterministicReceiptValidationResponse
 
 
 def _reject_bool_or_float_int(value: Any) -> Any:
@@ -55,13 +64,18 @@ class LineItemCorrectionInput(BaseModel):
     line_item_id: uuid.UUID | None = None
     product_name: str | None = Field(default=None, min_length=1, max_length=255)
     quantity: int | None = Field(default=None, ge=1)
+    unit: str | None = Field(default=None, max_length=50)
     unit_price: Decimal | None = Field(default=None, ge=Decimal("0.00"))
     line_total: Decimal | None = Field(default=None, ge=Decimal("0.00"))
     matched_product_id: uuid.UUID | None = None
     clear_matched_product: bool = False
     expiration_status: ExpirationStatus | None = None
     expiration_date: date | None = None
+    expiry_source: str | None = Field(default=None, max_length=32)
+    expiry_confirmed: bool | None = None
+    save_as_alias: bool = False
     delete: bool = False
+    failure_category: OCRFailureCategory | None = None
     note: str | None = Field(default=None, max_length=500)
 
     @field_validator("quantity", mode="before")
@@ -87,10 +101,22 @@ class UpdateOCRFieldsRequest(BaseModel):
     matched_supplier_id: uuid.UUID | None = None
     clear_matched_supplier: bool = False
     grand_total: Decimal | None = Field(default=None, ge=Decimal("0.00"))
+    discount_amount: Decimal | None = Field(default=None, ge=Decimal("0.00"))
+    tax_amount: Decimal | None = Field(default=None, ge=Decimal("0.00"))
+    additional_fee_amount: Decimal | None = Field(default=None, ge=Decimal("0.00"))
+    store_info: str | None = Field(default=None, max_length=300)
+    receipt_notes: str | None = Field(default=None, max_length=500)
     line_items: list[LineItemCorrectionInput] = Field(default_factory=list, max_length=200)
+    failure_category: OCRFailureCategory | None = None
     reason: str | None = Field(default=None, max_length=500)
 
-    @field_validator("grand_total", mode="before")
+    @field_validator(
+        "grand_total",
+        "discount_amount",
+        "tax_amount",
+        "additional_fee_amount",
+        mode="before",
+    )
     @classmethod
     def _validate_grand_total(cls, value: Any) -> Any:
         return _reject_bool_decimal(value)
@@ -112,9 +138,24 @@ class ApproveOCRDocumentRequest(BaseModel):
 
     document_type: OCRDocumentType | None = None
     post_to_downstream: bool = False
+    create_purchase_record: bool = False
     consignment_agreement_id: uuid.UUID | None = None
     confirm_duplicate_override: bool = False
     approval_note: str | None = Field(default=None, max_length=500)
+    idempotency_key: str | None = Field(default=None, min_length=1, max_length=128)
+    idempotent_replay_if_approved: bool = False
+    save_confirmed_aliases: bool = True
+
+
+class QuickCreateSupplierContactRequest(BaseModel):
+    """Create a store-owned supplier contact directly from receipt review (no supplier account)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=2, max_length=150)
+    phone: str | None = Field(default=None, max_length=40)
+    address: str | None = Field(default=None, max_length=400)
+    notes: str | None = Field(default=None, max_length=500)
 
 
 class RejectOCRDocumentRequest(BaseModel):
@@ -123,6 +164,7 @@ class RejectOCRDocumentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reason: str = Field(min_length=3, max_length=500)
+    failure_category: OCRFailureCategory | None = None
 
 
 class ReviewDuplicateMatchRequest(BaseModel):
@@ -249,6 +291,7 @@ class OCRExtractionFieldResponse(BaseModel):
     corrected_value: str | None
     effective_value: str | None
     ocr_confidence: Decimal | None
+    confidence_granularity: ConfidenceGranularity = ConfidenceGranularity.NONE
     extraction_confidence: Decimal | None
     source_text: str | None
     bounding_box: dict[str, Any] | None
@@ -266,28 +309,38 @@ class OCRExtractionLineItemResponse(BaseModel):
     raw_line_text: str | None
     extracted_product_name: str | None
     extracted_quantity: int | None
+    extracted_unit: str | None = None
     extracted_unit_price: Decimal | None
     extracted_line_total: Decimal | None
     corrected_product_name: str | None
     corrected_quantity: int | None
+    corrected_unit: str | None = None
     corrected_unit_price: Decimal | None
     corrected_line_total: Decimal | None
     effective_product_name: str | None
     effective_quantity: int | None
+    effective_unit: str | None = None
     effective_unit_price: Decimal | None
     effective_line_total: Decimal | None
+    extracted_expiry_date: date | None = None
+    expiry_source: str = "none"
+    expiry_confirmed: bool = False
+    entry_source: str = "ocr"
     expiration_status: ExpirationStatus | None
     expiration_date: date | None
     matched_product_id: uuid.UUID | None
+    catalog_product_unit: str | None = None
     product_match_status: EntityMatchStatus
     product_match_score: Decimal | None
     product_match_candidates: list[dict[str, Any]]
     ocr_confidence: Decimal | None
+    confidence_granularity: ConfidenceGranularity = ConfidenceGranularity.NONE
     extraction_confidence: Decimal | None
     bounding_box: dict[str, Any] | None
     arithmetic_consistent: bool | None
     validation_status: FieldValidationStatus
     validation_note: str | None
+    field_assessments: dict[str, ThreeAxisFieldAssessment] = Field(default_factory=dict)
     is_deleted_by_user: bool
     corrected_by: uuid.UUID | None
     corrected_at: datetime | None
@@ -336,14 +389,33 @@ class OCRStructuredExtractionResponse(BaseModel):
     supplier_match_score: Decimal | None
     supplier_match_candidates: list[dict[str, Any]]
     extracted_grand_total: Decimal | None
+    extracted_discount_amount: Decimal | None = None
+    extracted_tax_amount: Decimal | None = None
+    extracted_additional_fee: Decimal | None = None
+    extracted_store_info: str | None = None
+    extracted_notes: str | None = None
     effective_document_number: str | None
     effective_transaction_date: date | None
     effective_supplier_name: str | None
     effective_grand_total: Decimal | None
+    effective_discount_amount: Decimal | None = None
+    effective_tax_amount: Decimal | None = None
+    effective_additional_fee: Decimal | None = None
+    effective_store_info: str | None = None
+    effective_notes: str | None = None
     computed_active_items_sum: Decimal | None
+    expected_net_total: Decimal | None = None
     arithmetic_valid: bool | None
     arithmetic_warnings: list[str]
     thresholds_calibrated: bool = False
+    confidence_granularity: ConfidenceGranularity = ConfidenceGranularity.NONE
+    confidence_available: bool = False
+    confidence_policy: ConfidencePolicyMetadata | None = None
+    review_summary: DocumentReviewSummary | None = None
+    deterministic_validation: DeterministicReceiptValidationResponse | None = None
+    idempotent_replay: bool = False
+    header_assessments: dict[str, ThreeAxisFieldAssessment] = Field(default_factory=dict)
+    business_rule_findings: list[BusinessRuleFinding] = Field(default_factory=list)
     structured_extraction_snapshot: dict[str, Any] | None
     verified_data_snapshot: dict[str, Any] | None
     fields: list[OCRExtractionFieldResponse]
@@ -374,3 +446,63 @@ class OCRProcessingHistoryResponse(BaseModel):
     document_id: uuid.UUID
     extractions: list[OCRExtractionRawResponse]
     revisions: list[OCRRevisionHistoryResponse]
+
+
+class OCRFieldCorrectionResponse(BaseModel):
+    """Immutable append-only field correction audit entry separating raw vs corrected values."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    store_id: uuid.UUID
+    document_id: uuid.UUID
+    extraction_id: uuid.UUID
+    line_item_id: uuid.UUID | None
+    field_name: str
+    original_ocr_value: str | None
+    previous_value: str | None
+    corrected_value: str | None
+    validation_status: FieldValidationStatus
+    failure_category: OCRFailureCategory | None
+    ocr_confidence_at_edit: Decimal | None
+    reason: str | None
+    training_consent_status: str
+    corrected_by: uuid.UUID | None
+    created_at: datetime
+
+
+class OCRFieldCorrectionListResponse(BaseModel):
+    """Store-scoped correction audit log for one OCR receipt document."""
+
+    document_id: uuid.UUID
+    corrections: list[OCRFieldCorrectionResponse]
+
+
+class OCRFailureSummaryItem(BaseModel):
+    category: OCRFailureCategory
+    label: str
+    count: int
+
+
+class OCRFieldCorrectionStat(BaseModel):
+    field_name: str
+    correction_count: int
+
+
+class OCRQualityAnalyticsResponse(BaseModel):
+    """Store-scoped Phase 4 HITL quality metrics, failure breakdown & manual fallback telemetry."""
+
+    store_id: uuid.UUID
+    total_documents: int
+    status_breakdown: dict[str, int]
+    approved_count: int
+    rejected_count: int
+    failed_count: int
+    manual_entry_count: int
+    manual_entry_rate: float
+    total_field_corrections: int
+    top_corrected_fields: list[OCRFieldCorrectionStat]
+    failure_taxonomy: list[OCRFailureSummaryItem]
+    average_review_seconds: float | None
+    thresholds_calibrated: bool = False
+    privacy_retraining_notice: str

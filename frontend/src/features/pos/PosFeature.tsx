@@ -2,13 +2,16 @@
 
 import * as React from "react";
 import QRCode from "qrcode";
+import Link from "next/link";
 import {
+  Banknote,
   CheckCircle2,
   Clock,
   CreditCard,
   Mic,
   Minus,
   Plus,
+  Printer,
   QrCode,
   Receipt,
   RefreshCw,
@@ -23,11 +26,16 @@ import {
   paymentService,
   posService,
   productService,
+  shiftService,
+  systemService,
   voiceService,
 } from "@/services";
+import { useOptionalAuth } from "@/features/auth/AuthProvider";
+import type { CashierShiftRecord } from "@/types/shift";
 import { formatDateTimeID, formatNumber } from "@/lib/utils/format";
 import { ApiClientError } from "@/types/api";
 import type { DashboardPaymentSummaryResponse } from "@/types/dashboard";
+import type { SystemCapabilitiesResponse } from "@/types/system";
 import type {
   CartValidationResponse,
   EvaluatedVoiceItem,
@@ -49,7 +57,7 @@ import {
   SuccessState,
   useToast,
 } from "@/components/feedback";
-import { CurrencyDisplay, PaymentStatusBadge } from "@/components/shared";
+import { CurrencyDisplay, FeatureStatusBadge, PaymentStatusBadge } from "@/components/shared";
 import {
   Badge,
   Button,
@@ -76,9 +84,15 @@ interface EditableVoiceCandidate {
 
 export function PosFeature() {
   const { pushToast } = useToast();
+  const auth = useOptionalAuth();
+  const currentUser = auth?.user ?? null;
+  const isCashierOrAdmin =
+    currentUser?.role === "cashier" || currentUser?.role === "store_admin";
+  const [activeShift, setActiveShift] = React.useState<CashierShiftRecord | null>(null);
 
   // Catalog & Payment Summary
   const [products, setProducts] = React.useState<ProductItem[]>([]);
+  const [capabilities, setCapabilities] = React.useState<SystemCapabilitiesResponse | null>(null);
   const [isLoadingCatalog, setIsLoadingCatalog] = React.useState(true);
   const [catalogError, setCatalogError] = React.useState<ApiClientError | null>(null);
   const [productSearch, setProductSearch] = React.useState("");
@@ -107,9 +121,11 @@ export function PosFeature() {
   const [isCartBusy, setIsCartBusy] = React.useState(false);
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = React.useState(false);
 
-  // Dynamic QRIS Payment state
+  // Dynamic QRIS & Cash Payment state
   const [activeSale, setActiveSale] = React.useState<SaleRecord | null>(null);
   const [payment, setPayment] = React.useState<PaymentRecord | null>(null);
+  const [cashReceivedInput, setCashReceivedInput] = React.useState<string>("");
+  const [cashChangeAmount, setCashChangeAmount] = React.useState<string | null>(null);
   const [renderedQrDataUrl, setRenderedQrDataUrl] = React.useState<string | null>(null);
   const [qrisSecondsLeft, setQrisSecondsLeft] = React.useState<number | null>(null);
   const [isPaymentBusy, setIsPaymentBusy] = React.useState(false);
@@ -160,6 +176,31 @@ export function PosFeature() {
   React.useEffect(() => {
     void loadPosContext();
   }, [loadPosContext]);
+
+  React.useEffect(() => {
+    let active = true;
+    systemService
+      .getCapabilities()
+      .then((res) => {
+        if (active) setCapabilities(res);
+      })
+      .catch(() => {
+        // Non-blocking runtime capability hint
+      });
+    if (currentUser?.role === "cashier") {
+      shiftService
+        .getCurrentShift()
+        .then((sh) => {
+          if (active) setActiveShift(sh);
+        })
+        .catch(() => {
+          // Non-blocking shift status badge
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.role]);
 
   React.useEffect(() => {
     const qrString = payment?.active_attempt?.qr_string;
@@ -459,6 +500,8 @@ export function PosFeature() {
       setCart(null);
       setValidation(null);
       setActiveSale(confirmedSale);
+      setCashReceivedInput(String(Number(confirmedSale.grand_total)));
+      setCashChangeAmount(null);
 
       // Immediately request Midtrans Dynamic QRIS from backend
       setIsPaymentBusy(true);
@@ -496,6 +539,72 @@ export function PosFeature() {
       setConfirmCheckoutOpen(false);
     } finally {
       setIsCartBusy(false);
+    }
+  };
+
+  const handleConfirmCheckoutForCash = async () => {
+    if (!cart) return;
+    setIsCartBusy(true);
+    try {
+      const confirmedSale = await posService.confirmCheckout(cart.id, {
+        idempotency_key: `checkout-${cart.id}`,
+        expected_grand_total: cart.grand_total,
+        accept_price_changes: true,
+      });
+      setConfirmCheckoutOpen(false);
+      setCart(null);
+      setValidation(null);
+      setPayment(null);
+      setActiveSale(confirmedSale);
+      setCashReceivedInput(String(Number(confirmedSale.grand_total)));
+      setCashChangeAmount(null);
+      pushToast({
+        tone: "info",
+        title: "Order Siap Dibayar Tunai",
+        message: "Masukkan nominal uang tunai diterima lalu klik Terima Pembayaran Tunai.",
+      });
+      await loadPosContext();
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Konfirmasi transaksi gagal",
+        message: apiErr?.userMessage ?? "Periksa ketersediaan stok FEFO.",
+      });
+      setConfirmCheckoutOpen(false);
+    } finally {
+      setIsCartBusy(false);
+    }
+  };
+
+  const handleRecordCashPayment = async () => {
+    if (!activeSale) return;
+    const cashNum = Number(cashReceivedInput || "0");
+    if (!Number.isFinite(cashNum) || cashNum <= 0) return;
+    setIsPaymentBusy(true);
+    try {
+      const res = await paymentService.recordCashPayment({
+        sale_id: activeSale.id,
+        cash_received: cashNum.toFixed(2),
+        idempotency_key: `cash-${activeSale.id}`,
+      });
+      setPayment(res.payment);
+      setCashChangeAmount(res.change_amount);
+      pushToast({
+        tone: "success",
+        title: "Pembayaran Tunai Lunas",
+        message: `Kembalian: Rp ${Number(res.change_amount).toLocaleString("id-ID")}. Stok FEFO telah dipotong.`,
+      });
+      await loadPosContext();
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Pembayaran tunai gagal",
+        message: apiErr?.userMessage ?? "Periksa nominal uang diterima.",
+      });
+    } finally {
+      setIsPaymentBusy(false);
     }
   };
 
@@ -619,10 +728,39 @@ export function PosFeature() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Point of Sale (Kasir Suara & QRIS)"
-        description="Ucapkan pesanan pelanggan atau pilih produk dari katalog, konfirmasi keranjang, lalu terima pembayaran Dynamic QRIS terverifikasi backend."
+        title="Point of Sale"
+        description="Transaksi kasir manual atau suara dengan pembayaran Tunai dan QRIS."
         breadcrumbs={[{ label: "Kulakan" }, { label: "Point of Sale" }]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {!isCashierOrAdmin ? (
+              <FeatureStatusBadge status="optional" label="Modul Opsional" />
+            ) : null}
+            {currentUser?.role === "cashier" ? (
+              <Link href="/shifts">
+                <Badge tone={activeShift ? "success" : "warning"}>
+                  <Clock className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                  {activeShift ? `Shift: ${activeShift.shift_number}` : "Shift Belum Dibuka"}
+                </Badge>
+              </Link>
+            ) : null}
+            {capabilities ? (
+              <FeatureStatusBadge
+                status={capabilities.voice_ai.status}
+                label={`Suara: ${capabilities.voice_ai.label}`}
+              />
+            ) : null}
+          </div>
+        }
       />
+
+      {capabilities ? (
+        <Alert
+          tone="info"
+          title="Status Asisten Suara & Verifikasi QRIS"
+          message={`Asisten suara saat ini berstatus ${capabilities.voice_ai.label} (Bahasa Indonesia saja; bahasa daerah berada di roadmap). Status pembayaran QRIS diverifikasi resmi melalui notifikasi webhook server SHA-512 (${capabilities.qris_payment.label}), terpisah dari pengelolaan stok inti dan QR identitas pemasok.`}
+        />
+      ) : null}
 
       {isLoadingCatalog && !paymentSummary ? (
         <div
@@ -1090,9 +1228,13 @@ export function PosFeature() {
 
               {payment?.status === "paid" ? (
                 <div className="mt-4">
-                  <SuccessState
+                    <SuccessState
                     title="Pembayaran Terverifikasi Lunas"
-                    description={`Terkonfirmasi pada ${formatDateTimeID(payment.paid_at)}. Stok FEFO telah dikurangi satu kali.`}
+                    description={
+                      cashChangeAmount !== null && payment.payment_method === "cash"
+                        ? `Pembayaran tunai diterima pada ${formatDateTimeID(payment.paid_at)}. Kembalian: Rp ${Number(cashChangeAmount).toLocaleString("id-ID")}.`
+                        : `Terkonfirmasi pada ${formatDateTimeID(payment.paid_at)}. Stok FEFO telah dikurangi satu kali.`
+                    }
                     action={
                       <div className="flex flex-wrap justify-center gap-2">
                         <Button
@@ -1228,15 +1370,78 @@ export function PosFeature() {
                 </div>
               ) : (
                 <div className="mt-4 flex flex-col gap-3">
-                  <ScenarioAlert scenario="payment_gateway_unavailable" />
+                  <div className="rounded-2xl border border-border bg-surface-subtle p-3.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+                      Pembayaran Tunai (Cash)
+                    </p>
+                    <div className="mt-2.5 flex flex-col gap-2.5">
+                      <Input
+                        label="Uang Tunai Diterima (Rp)"
+                        type="number"
+                        min={0}
+                        step="100"
+                        value={cashReceivedInput}
+                        onChange={(e) => setCashReceivedInput(e.target.value)}
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setCashReceivedInput(String(Number(activeSale.grand_total)))
+                          }
+                        >
+                          Uang Pas
+                        </Button>
+                        {[20000, 50000, 100000].map((nom) => (
+                          <Button
+                            key={nom}
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setCashReceivedInput(String(nom))}
+                          >
+                            Rp {nom.toLocaleString("id-ID")}
+                          </Button>
+                        ))}
+                      </div>
+                      {Number(cashReceivedInput || 0) >= Number(activeSale.grand_total) ? (
+                        <p className="text-xs font-semibold text-success">
+                          Kembalian:{" "}
+                          <CurrencyDisplay
+                            amount={(
+                              Number(cashReceivedInput || 0) - Number(activeSale.grand_total)
+                            ).toFixed(2)}
+                          />
+                        </p>
+                      ) : (
+                        <p className="text-xs text-danger">
+                          Nominal uang diterima masih kurang dari total tagihan.
+                        </p>
+                      )}
+                      <Button
+                        variant="primary"
+                        fullWidth
+                        isLoading={isPaymentBusy}
+                        disabled={
+                          Number(cashReceivedInput || 0) < Number(activeSale.grand_total)
+                        }
+                        onClick={() => void handleRecordCashPayment()}
+                        leftIcon={<Banknote className="h-4 w-4" />}
+                      >
+                        Terima Pembayaran Tunai
+                      </Button>
+                    </div>
+                  </div>
                   <Button
-                    variant="primary"
+                    variant="outline"
                     fullWidth
                     isLoading={isPaymentBusy}
                     onClick={() => void handleRetryGenerateQRIS()}
                     leftIcon={<CreditCard className="h-4 w-4" />}
                   >
-                    Buat QRIS Dinamis
+                    Atau Buat QRIS Dinamis
                   </Button>
                 </div>
               )}
@@ -1447,15 +1652,47 @@ export function PosFeature() {
       </div>
 
       {/* Checkout Confirmation Dialog */}
-      <ConfirmationDialog
+      <Modal
         open={confirmCheckoutOpen}
         onClose={() => setConfirmCheckoutOpen(false)}
-        onConfirm={handleConfirmCheckoutAndGenerateQRIS}
-        title="Konfirmasi Transaksi & Buat QRIS?"
-        description={`Konfirmasi pesanan senilai Rp ${Number(cart?.grand_total ?? 0).toLocaleString("id-ID")} (${cart?.items.length ?? 0} jenis item)? Stok hanya akan dipotong setelah pembayaran QRIS terverifikasi lunas oleh backend.`}
-        confirmLabel="Ya, Konfirmasi & Buat QRIS"
-        isLoading={isCartBusy}
-      />
+        title="Konfirmasi Transaksi & Pembayaran"
+        size="sm"
+        footer={
+          <div className="flex w-full flex-wrap items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmCheckoutOpen(false)}
+              disabled={isCartBusy}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              isLoading={isCartBusy}
+              onClick={() => void handleConfirmCheckoutForCash()}
+              leftIcon={<Banknote className="h-4 w-4" />}
+            >
+              Konfirmasi &amp; Bayar Tunai
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              isLoading={isCartBusy}
+              onClick={() => void handleConfirmCheckoutAndGenerateQRIS()}
+            >
+              Ya, Konfirmasi &amp; Buat QRIS
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-relaxed text-text-secondary">
+          {`Konfirmasi pesanan senilai Rp ${Number(cart?.grand_total ?? 0).toLocaleString("id-ID")} (${cart?.items.length ?? 0} jenis item)? Stok hanya akan dipotong setelah pembayaran Tunai atau QRIS terverifikasi lunas oleh backend.`}
+        </p>
+      </Modal>
 
       <ConfirmationDialog
         open={cancelPaymentOpen}
@@ -1476,9 +1713,18 @@ export function PosFeature() {
         description={receiptModal?.store.store_name}
         size="sm"
         footer={
-          <Button variant="primary" onClick={() => setReceiptModal(null)}>
-            Tutup
-          </Button>
+          <div className="flex w-full justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => window.print()}
+              leftIcon={<Printer className="h-4 w-4" />}
+            >
+              Cetak Struk
+            </Button>
+            <Button variant="primary" onClick={() => setReceiptModal(null)}>
+              Tutup
+            </Button>
+          </div>
         }
       >
         {receiptModal ? (

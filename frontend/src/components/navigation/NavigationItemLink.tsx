@@ -13,6 +13,46 @@ export function isNavItemActive(item: NavigationItem, pathname: string): boolean
   );
 }
 
+export interface PartitionedNavigation {
+  core: NavigationItem[];
+  supporting: NavigationItem[];
+  optional: NavigationItem[];
+  other: NavigationItem[];
+  hasScopedMain: boolean;
+  optionalActive: boolean;
+}
+
+export function partitionNavigationItems(
+  items: NavigationItem[],
+  pathname: string,
+): PartitionedNavigation {
+  const core: NavigationItem[] = [];
+  const supporting: NavigationItem[] = [];
+  const optional: NavigationItem[] = [];
+  const other: NavigationItem[] = [];
+
+  for (const item of items) {
+    if (item.scopeTier === "core") {
+      core.push(item);
+    } else if (item.scopeTier === "supporting") {
+      supporting.push(item);
+    } else if (item.scopeTier === "optional") {
+      optional.push(item);
+    } else {
+      other.push(item);
+    }
+  }
+
+  return {
+    core,
+    supporting,
+    optional,
+    other,
+    hasScopedMain: core.length > 0 || supporting.length > 0 || optional.length > 0,
+    optionalActive: optional.some((item) => isNavItemActive(item, pathname)),
+  };
+}
+
 export function NavigationItemLink({
   item,
   pathname,
@@ -51,6 +91,10 @@ export function NavigationItemLink({
           aria-hidden="true"
           className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-nav-active-icon"
         />
+      ) : item.badgeText ? (
+        <span className="ml-auto shrink-0 rounded-full border border-border-subtle bg-surface-subtle px-2 py-0.5 text-[10px] font-medium text-text-muted">
+          {item.badgeText}
+        </span>
       ) : null}
     </Link>
   );

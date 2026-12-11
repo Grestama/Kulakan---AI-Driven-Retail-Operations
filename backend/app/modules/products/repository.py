@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.db.models.product import Product
 from app.db.models.product_alias import ProductAlias
 from app.db.repositories.base import BaseRepository
-from app.modules.products.validators import ProductSortField, ProductStatus
+from app.modules.products.validators import ProductCatalogType, ProductSortField, ProductStatus
 
 _SORT_COLUMNS = {
     ProductSortField.NAME: Product.name,
@@ -53,6 +53,7 @@ class ProductRepository(BaseRepository[Product]):
         normalized_search: str | None = None,
         normalized_category: str | None = None,
         status: ProductStatus | None = None,
+        catalog_type: ProductCatalogType | None = None,
         sort_by: ProductSortField = ProductSortField.CREATED_AT,
         sort_order: Literal["asc", "desc"] = "desc",
         offset: int = 0,
@@ -64,6 +65,8 @@ class ProductRepository(BaseRepository[Product]):
             filters.append(func.lower(Product.category) == normalized_category)
         if status is not None:
             filters.append(Product.status == status.value)
+        if catalog_type is not None:
+            filters.append(Product.catalog_type == catalog_type.value)
         if normalized_search:
             alias_match_exists = exists(
                 select(ProductAlias.id).where(

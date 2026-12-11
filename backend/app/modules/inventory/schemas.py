@@ -12,6 +12,26 @@ from app.modules.consignment.schemas import ExpirationStatus
 from app.modules.inventory.policy import MAX_EXPIRY_WARNING_DAYS, MIN_EXPIRY_WARNING_DAYS
 
 
+class BatchOriginClassification(StrEnum):
+    """Data lineage classification separating verified inflows from legacy stock."""
+
+    VERIFIED_PURCHASE = "verified_purchase"
+    VERIFIED_CONSIGNMENT = "verified_consignment"
+    MANUAL_INTAKE = "manual_intake"
+    LEGACY_UNCLASSIFIED = "legacy_unclassified"
+
+
+class ExpiryBucket(StrEnum):
+    """6-tier FEFO priority & expiry alert classification (Phase 5 Sections F & H)."""
+
+    EXPIRED = "expired"
+    EXPIRES_TODAY = "expires_today"
+    NEAR_EXPIRY = "near_expiry"
+    SAFE = "safe"
+    UNKNOWN_EXPIRY = "unknown_expiry"
+    NOT_APPLICABLE = "not_applicable"
+
+
 class BatchSourceType(StrEnum):
     """Ownership/origin separation required by PRD Section 16.3 Rule #3."""
 
@@ -40,16 +60,28 @@ class StockMovementType(StrEnum):
     CUSTOMER_RETURN = "customer_return"
     EXPIRED = "expired"
     PHYSICAL_CORRECTION = "physical_correction"
+    RECIPE_CONSUMPTION = "recipe_consumption"
+    CONSUMPTION_REVERSAL = "consumption_reversal"
+    CONSUMPTION_ADJUSTMENT = "consumption_adjustment"
+    KITCHEN_WASTE = "kitchen_waste"
+    STOCK_OPNAME = "stock_opname"
 
 
 class AdjustmentReason(StrEnum):
-    """Allowed human-initiated inventory adjustment reasons (FR-027)."""
+    """Allowed human-initiated inventory adjustment reasons (FR-027 + Phase 5)."""
 
     DAMAGED = "damaged"
     SUPPLIER_RETURN = "supplier_return"
     CUSTOMER_RETURN = "customer_return"
     EXPIRED = "expired"
     PHYSICAL_CORRECTION = "physical_correction"
+    RECIPE_CONSUMPTION = "recipe_consumption"
+    CONSUMPTION_REVERSAL = "consumption_reversal"
+    CONSUMPTION_ADJUSTMENT = "consumption_adjustment"
+    KITCHEN_WASTE = "kitchen_waste"
+    STOCK_OPNAME = "stock_opname"
+    MANUAL_IN = "manual_in"
+    MANUAL_OUT = "manual_out"
 
 
 def _reject_bool_or_float_int(value: Any) -> Any:
@@ -60,27 +92,55 @@ def _reject_bool_or_float_int(value: Any) -> Any:
     return value
 
 
+def _reject_bool_or_float_dec(value: Any) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise ValueError("Numeric monetary/factor field must not be a boolean.")
+    if isinstance(value, float):
+        raise ValueError("Use exact string/Decimal/integer for decimal fields, not float.")
+    return value
+
+
 class CreateStoreOwnedBatchRequest(BaseModel):
     """Create a store-owned (non-consignment) inventory batch with inbound StockMovement."""
 
     model_config = ConfigDict(extra="forbid")
 
     product_id: uuid.UUID
+    supplier_id: uuid.UUID | None = None
     quantity: int = Field(ge=1)
+    unit: str | None = Field(default=None, min_length=1, max_length=50)
+    pack_size: Decimal | None = Field(default=None, gt=Decimal("0"))
     unit_cost: Decimal | None = Field(default=None, ge=Decimal("0.00"))
     batch_code: str | None = Field(default=None, min_length=2, max_length=64)
     batch_reference: str | None = Field(default=None, max_length=100)
     received_at: datetime | None = None
     expiration_status: ExpirationStatus
     expiry_date: date | None = None
+    expiry_source: str | None = Field(default=None, max_length=32)
+    expiry_confirmed: bool | None = None
     notes: str | None = Field(default=None, max_length=500)
     idempotency_key: str | None = Field(default=None, min_length=1, max_length=128)
     store_id: uuid.UUID | None = None
+    purchase_id: uuid.UUID | None = None
+    purchase_item_id: uuid.UUID | None = None
+    lot_sequence: int | None = Field(default=None, ge=1)
+    origin_classification: BatchOriginClassification | None = None
+    reference_type: str | None = Field(default=None, min_length=1, max_length=64)
+    reference_id: str | None = Field(default=None, min_length=1, max_length=128)
 
-    @field_validator("quantity", mode="before")
+    @field_validator("quantity", "lot_sequence", mode="before")
     @classmethod
     def _validate_quantity_type(cls, value: Any) -> Any:
+        if value is None:
+            return None
         return _reject_bool_or_float_int(value)
+
+    @field_validator("unit_cost", "pack_size", mode="before")
+    @classmethod
+    def _validate_decimal_fields(cls, value: Any) -> Any:
+        return _reject_bool_or_float_dec(value)
 
 
 class InventoryAdjustmentRequest(BaseModel):
@@ -107,6 +167,8 @@ class InspectBatchExpiryRequest(BaseModel):
 
     expiration_status: ExpirationStatus
     expiry_date: date | None = None
+    expiry_source: str | None = Field(default=None, max_length=32)
+    expiry_confirmed: bool | None = None
     notes: str | None = Field(default=None, max_length=500)
 
 
@@ -116,6 +178,7 @@ class FEFOPlanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: uuid.UUID
+    supplier_id: uuid.UUID | None = None
     quantity: int = Field(ge=1)
     as_of_date: date | None = None
 
@@ -131,6 +194,7 @@ class FEFOConsumeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: uuid.UUID
+    supplier_id: uuid.UUID | None = None
     quantity: int = Field(ge=1)
     reference_type: str = Field(default="sale", min_length=1, max_length=64)
     reference_id: str = Field(min_length=1, max_length=128)
@@ -180,22 +244,37 @@ class InventoryBatchResponse(BaseModel):
     store_id: uuid.UUID
     product_id: uuid.UUID
     supplier_id: uuid.UUID | None
+    supplier_name: str | None = None
     consignment_receipt_id: uuid.UUID | None
     consignment_receipt_item_id: uuid.UUID | None
+    purchase_id: uuid.UUID | None = None
+    purchase_item_id: uuid.UUID | None = None
+    purchase_number: str | None = None
+    lot_sequence: int | None = None
+    origin_classification: BatchOriginClassification = BatchOriginClassification.MANUAL_INTAKE
     batch_code: str
     source_type: BatchSourceType
     batch_reference: str | None
     product_name_snapshot: str
     unit_snapshot: str
+    transaction_quantity: Decimal | None = None
+    transaction_unit: str | None = None
+    unit_conversion_factor: Decimal | None = None
+    unit_cost: Decimal | None = None
     received_at: datetime
     initial_quantity: int
     remaining_quantity: int
     expiry_date: date | None
     expiration_status: ExpirationStatus
+    expiry_source: str = "none"
+    expiry_confirmed: bool = False
     requires_expiry_inspection: bool
     status: BatchStatus
     expiry_state: str
     days_until_expiry: int | None
+    fefo_priority_bucket: ExpiryBucket
+    fefo_priority_rank: int
+    usage_recommendation: str
     is_allocatable: bool
     notes: str | None
     created_by: uuid.UUID | None
@@ -225,6 +304,7 @@ class StockMovementResponse(BaseModel):
     quantity_change: int
     quantity_before: int
     quantity_after: int
+    unit_snapshot: str | None = None
     reference_type: str
     reference_id: str | None
     reason: str | None
@@ -319,3 +399,76 @@ class ExpiryMonitorResponse(BaseModel):
     category: str
     total: int
     items: list[InventoryBatchResponse]
+
+
+class ProductBatchOverviewItem(BaseModel):
+    """Per-ingredient aggregate plus ordered batch breakdown (Phase 5 Section G)."""
+
+    product_id: uuid.UUID
+    product_name: str
+    base_unit: str
+    product_status: str
+    category: str
+    total_remaining_quantity: int
+    allocatable_quantity: int
+    expired_quantity: int
+    pending_inspection_quantity: int
+    quarantined_quantity: int
+    legacy_unclassified_quantity: int
+    active_batch_count: int
+    total_batch_count: int
+    earliest_expiry_date: date | None
+    earliest_expiry_bucket: ExpiryBucket | None
+    batches: list[InventoryBatchResponse]
+
+
+class ProductStockOverviewListResponse(BaseModel):
+    """Paginated per-ingredient inventory view drilling down into batches."""
+
+    store_id: uuid.UUID
+    as_of_date: date
+    threshold_days: int
+    items: list[ProductBatchOverviewItem]
+    total: int
+    offset: int
+    limit: int
+
+
+class ExpiryOverviewResponse(BaseModel):
+    """Structured 4-bucket expiry monitoring overview (excluding 0-stock by default)."""
+
+    store_id: uuid.UUID
+    as_of_date: date
+    threshold_days: int
+    expired: list[InventoryBatchResponse]
+    expires_today: list[InventoryBatchResponse]
+    near_expiry: list[InventoryBatchResponse]
+    unknown_expiry: list[InventoryBatchResponse]
+    counts: dict[str, int]
+
+
+class BatchReconciliationDiscrepancy(BaseModel):
+    """Single batch whose remaining_quantity differs from SUM(stock_movements.quantity_change)."""
+
+    batch_id: uuid.UUID
+    batch_code: str
+    product_name: str
+    batch_remaining_quantity: int
+    ledger_sum_quantity: int
+    delta: int
+    origin_classification: BatchOriginClassification
+
+
+class InventoryReconciliationResponse(BaseModel):
+    """Ledger consistency & origin classification report for store inventory."""
+
+    store_id: uuid.UUID
+    checked_at: datetime
+    total_batches: int
+    balanced_batches: int
+    discrepancies: list[BatchReconciliationDiscrepancy]
+    is_balanced: bool
+    origin_counts: dict[str, int]
+    legacy_unclassified_batches_count: int
+    legacy_unclassified_units: int
+    unposted_confirmed_purchase_items_count: int

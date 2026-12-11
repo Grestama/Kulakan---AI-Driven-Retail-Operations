@@ -1,8 +1,9 @@
 """Minimal Store ORM model required for multi-tenant user and session scoping."""
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import JSON, CheckConstraint, Integer, String
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, Integer, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -29,6 +30,22 @@ class Store(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(
             "default_min_stock_threshold IS NULL OR default_min_stock_threshold >= 0",
             name="non_negative_default_min_stock_threshold",
+        ),
+        CheckConstraint(
+            "business_type IN ('culinary', 'retail_consignment', 'hybrid')",
+            name="valid_store_business_type",
+        ),
+        CheckConstraint(
+            "expiry_usable_until_policy IN ('inclusive_expiry_date', 'strict_before_expiry')",
+            name="valid_expiry_usable_until_policy",
+        ),
+        CheckConstraint(
+            "max_store_admins >= 1 AND max_store_admins <= 20",
+            name="valid_max_store_admins",
+        ),
+        CheckConstraint(
+            "max_cashiers >= 1 AND max_cashiers <= 50",
+            name="valid_max_cashiers",
         ),
     )
 
@@ -59,6 +76,48 @@ class Store(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     notification_preferences_json: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+        default=None,
+    )
+    business_type: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="culinary",
+        server_default="culinary",
+    )
+    consignment_enabled: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=text("true"),
+    )
+    expiry_usable_until_policy: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="inclusive_expiry_date",
+        server_default="inclusive_expiry_date",
+    )
+    max_store_admins: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=1,
+        server_default="1",
+    )
+    max_cashiers: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=3,
+        server_default="3",
+    )
+    partner_token: Mapped[str | None] = mapped_column(
+        String(16),
+        nullable=True,
+        unique=True,
+        index=True,
+        default=None,
+    )
+    partner_token_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
         nullable=True,
         default=None,
     )

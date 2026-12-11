@@ -19,6 +19,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    event,
     func,
     text,
 )
@@ -239,6 +240,11 @@ class OCRDocument(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         default=None,
     )
+    approval_idempotency_key: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True,
+        default=None,
+    )
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
 
     store: Mapped["Store"] = relationship()
@@ -265,6 +271,10 @@ class OCRExtraction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(
             "supplier_match_status IN ('matched', 'ambiguous', 'not_found', 'not_applicable')",
             name="valid_supplier_match_status",
+        ),
+        CheckConstraint(
+            "confidence_granularity IN ('character', 'word', 'line', 'block', 'none')",
+            name="valid_extraction_confidence_granularity",
         ),
         UniqueConstraint(
             "document_id",
@@ -372,6 +382,31 @@ class OCRExtraction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         default=None,
     )
+    extracted_discount_amount: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 2),
+        nullable=True,
+        default=None,
+    )
+    extracted_tax_amount: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 2),
+        nullable=True,
+        default=None,
+    )
+    extracted_additional_fee: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 2),
+        nullable=True,
+        default=None,
+    )
+    extracted_store_info: Mapped[str | None] = mapped_column(
+        String(300),
+        nullable=True,
+        default=None,
+    )
+    extracted_notes: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+        default=None,
+    )
     arithmetic_valid: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=None)
     arithmetic_warnings_json: Mapped[list[str] | None] = mapped_column(
         JSON,
@@ -382,6 +417,18 @@ class OCRExtraction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Numeric(5, 4),
         nullable=True,
         default=None,
+    )
+    confidence_granularity: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="none",
+        server_default="none",
+    )
+    confidence_available: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
     )
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
     error_message: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
@@ -413,9 +460,13 @@ class OCRExtractionField(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "ocr_extraction_fields"
     __table_args__ = (
         CheckConstraint(
-            "validation_status IN ('valid', 'low_confidence', 'unreadable', "
+            "validation_status IN ('valid', 'low_confidence', 'unreadable', 'missing', "
             "'ambiguous', 'mismatch', 'user_corrected', 'user_verified')",
             name="valid_validation_status",
+        ),
+        CheckConstraint(
+            "confidence_granularity IN ('character', 'word', 'line', 'block', 'none')",
+            name="valid_field_confidence_granularity",
         ),
         UniqueConstraint(
             "extraction_id",
@@ -450,6 +501,12 @@ class OCRExtractionField(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Numeric(5, 4),
         nullable=True,
         default=None,
+    )
+    confidence_granularity: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="none",
+        server_default="none",
     )
     extraction_confidence: Mapped[Decimal | None] = mapped_column(
         Numeric(5, 4),
@@ -495,14 +552,26 @@ class OCRExtractionLineItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="valid_product_match_status",
         ),
         CheckConstraint(
-            "validation_status IN ('valid', 'low_confidence', 'unreadable', "
+            "validation_status IN ('valid', 'low_confidence', 'unreadable', 'missing', "
             "'ambiguous', 'mismatch', 'user_corrected', 'user_verified')",
             name="valid_validation_status",
+        ),
+        CheckConstraint(
+            "confidence_granularity IN ('character', 'word', 'line', 'block', 'none')",
+            name="valid_line_confidence_granularity",
         ),
         CheckConstraint(
             "expiration_status IS NULL OR expiration_status IN "
             "('known', 'unknown_needs_inspection', 'not_applicable')",
             name="valid_expiration_status",
+        ),
+        CheckConstraint(
+            "expiry_source IN ('none', 'ocr_explicit', 'manual', 'default_shelf_life_estimated')",
+            name="valid_ocr_line_expiry_source",
+        ),
+        CheckConstraint(
+            "entry_source IN ('ocr', 'ocr_corrected', 'manual')",
+            name="valid_ocr_line_entry_source",
         ),
         UniqueConstraint(
             "extraction_id",
@@ -537,6 +606,7 @@ class OCRExtractionLineItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=None,
     )
     extracted_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    extracted_unit: Mapped[str | None] = mapped_column(String(50), nullable=True, default=None)
     extracted_unit_price: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
         nullable=True,
@@ -553,6 +623,7 @@ class OCRExtractionLineItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=None,
     )
     corrected_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    corrected_unit: Mapped[str | None] = mapped_column(String(50), nullable=True, default=None)
     corrected_unit_price: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
         nullable=True,
@@ -563,7 +634,27 @@ class OCRExtractionLineItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         default=None,
     )
-    # Expiry fields are NEVER fabricated by AI; populated only via explicit human review input.
+    # Expiry fields are NEVER fabricated from transaction date; extracted_expiry_date is only
+    # populated from explicit ED/EXP labels on the receipt and stays unconfirmed until review.
+    extracted_expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True, default=None)
+    expiry_source: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="none",
+        server_default="none",
+    )
+    expiry_confirmed: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+    entry_source: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="ocr",
+        server_default="ocr",
+    )
     expiration_status: Mapped[str | None] = mapped_column(String(32), nullable=True, default=None)
     expiration_date: Mapped[date | None] = mapped_column(Date, nullable=True, default=None)
     matched_product_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -593,6 +684,12 @@ class OCRExtractionLineItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Numeric(5, 4),
         nullable=True,
         default=None,
+    )
+    confidence_granularity: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="none",
+        server_default="none",
     )
     extraction_confidence: Mapped[Decimal | None] = mapped_column(
         Numeric(5, 4),
@@ -753,3 +850,164 @@ class OCRDuplicateMatch(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     document: Mapped["OCRDocument"] = relationship(foreign_keys=[document_id])
     matched_document: Mapped["OCRDocument"] = relationship(foreign_keys=[matched_document_id])
+
+
+_FAILURE_CATEGORIES_SQL = (
+    "('blurry_image', 'cropped_receipt', 'incorrect_character_recognition', "
+    "'numeric_recognition_error', 'table_structure_parsing_error', 'item_mapping_error', "
+    "'missing_information', 'invalid_extraction', 'provider_failure')"
+)
+
+
+class OCRFieldCorrection(UUIDPrimaryKeyMixin, Base):
+    """Append-only field-level audit trail preserving raw OCR value alongside user corrections."""
+
+    __tablename__ = "ocr_field_corrections"
+    __table_args__ = (
+        CheckConstraint(
+            "validation_status IN ('valid', 'low_confidence', 'unreadable', 'missing', "
+            "'ambiguous', 'mismatch', 'user_corrected', 'user_verified')",
+            name="valid_correction_validation_status",
+        ),
+        CheckConstraint(
+            f"failure_category IS NULL OR failure_category IN {_FAILURE_CATEGORIES_SQL}",
+            name="valid_correction_failure_category",
+        ),
+        CheckConstraint(
+            "training_consent_status IN "
+            "('not_approved', 'pending_review', 'approved_curated', 'excluded')",
+            name="valid_training_consent_status",
+        ),
+        Index("ix_ocr_field_corrections_doc_created", "document_id", "created_at"),
+        Index("ix_ocr_field_corrections_store_field", "store_id", "field_name"),
+    )
+
+    store_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("stores.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("ocr_documents.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    extraction_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("ocr_extractions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    line_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("ocr_extraction_line_items.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+        index=True,
+    )
+    field_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_ocr_value: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    previous_value: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    corrected_value: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    validation_status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="user_corrected",
+        server_default="user_corrected",
+    )
+    failure_category: Mapped[str | None] = mapped_column(String(48), nullable=True, default=None)
+    ocr_confidence_at_edit: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 4),
+        nullable=True,
+        default=None,
+    )
+    reason: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
+    training_consent_status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="not_approved",
+        server_default="not_approved",
+    )
+    corrected_by: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        index=True,
+    )
+
+
+class OCRFailureRecord(UUIDPrimaryKeyMixin, Base):
+    """Append-only structured OCR error & failure taxonomy log for Phase 4 quality analytics."""
+
+    __tablename__ = "ocr_failure_records"
+    __table_args__ = (
+        CheckConstraint(
+            f"failure_category IN {_FAILURE_CATEGORIES_SQL}",
+            name="valid_failure_category",
+        ),
+        CheckConstraint(
+            "source_stage IN ('upload_quality_gate', 'ocr_provider', 'structuring_parser', "
+            "'catalog_matching', 'human_correction', 'human_rejection')",
+            name="valid_failure_source_stage",
+        ),
+        Index("ix_ocr_failure_records_store_cat", "store_id", "failure_category"),
+        Index("ix_ocr_failure_records_store_created", "store_id", "created_at"),
+    )
+
+    store_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("stores.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("ocr_documents.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+        index=True,
+    )
+    extraction_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("ocr_extractions.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+        index=True,
+    )
+    failure_category: Mapped[str] = mapped_column(String(48), nullable=False)
+    source_stage: Mapped[str] = mapped_column(String(32), nullable=False)
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
+    field_name: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
+    detail: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        index=True,
+    )
+
+
+def _block_immutable_mutation(_mapper: Any, _connection: Any, target: Any) -> None:
+    raise ValueError(
+        f"{type(target).__name__} records are strictly append-only "
+        "and cannot be updated or deleted."
+    )
+
+
+for _immutable_cls in (OCRFieldCorrection, OCRFailureRecord):
+    event.listen(_immutable_cls, "before_update", _block_immutable_mutation)
+    event.listen(_immutable_cls, "before_delete", _block_immutable_mutation)

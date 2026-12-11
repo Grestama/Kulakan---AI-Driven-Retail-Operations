@@ -14,44 +14,53 @@ export function BrandLogo({
   compact?: boolean;
   className?: string;
 }) {
-  return (
-    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
-      <svg
-        width="36"
-        height="36"
-        viewBox="0 0 36 36"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="shrink-0"
+  if (compact) {
+    return (
+      <span
+        className={cn(
+          "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-surface p-1 shadow-[var(--shadow-xs)] select-none",
+          className,
+        )}
       >
-        <rect
-          x="1"
-          y="1"
-          width="34"
-          height="34"
-          rx="11"
-          fill="var(--color-brand-badge)"
-          stroke="var(--color-brand-badge-border)"
-          strokeWidth="1.5"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/Logo_Kulakan_mark.png"
+          alt="Kulakan"
+          width={32}
+          height={32}
+          className="kulakan-logo-light h-full w-full object-contain"
         />
-        <path
-          d="M11 10.5V25.5M11 18L21.5 10.5M15.5 15L23.5 25.5"
-          stroke="#FFFFFF"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/Logo_Kulakan_mark_darkbg.png"
+          alt="Kulakan"
+          width={32}
+          height={32}
+          className="kulakan-logo-dark h-full w-full object-contain"
         />
-        <circle cx="24.5" cy="11.5" r="3" fill="#F08F5C" />
-      </svg>
-      {!compact ? (
-        <span className="flex flex-col leading-none">
-          <span className="text-base font-bold tracking-tight text-text-primary">Kulakan</span>
-          <span className="mt-0.5 text-[11px] font-medium text-text-muted">
-            Operasional UMKM
-          </span>
-        </span>
-      ) : null}
+      </span>
+    );
+  }
+
+  return (
+    <span className={cn("inline-flex items-center select-none", className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/assets/Logo_Kulakan_wordmark.png"
+        alt="Kulakan"
+        width={120}
+        height={44}
+        className="kulakan-logo-light h-9 w-auto object-contain"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/assets/Logo_Kulakan_wordmark_darkbg.png"
+        alt="Kulakan"
+        width={120}
+        height={44}
+        className="kulakan-logo-dark h-9 w-auto object-contain"
+      />
+      <span className="sr-only">Kulakan</span>
     </span>
   );
 }

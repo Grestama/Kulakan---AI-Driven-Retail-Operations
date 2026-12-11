@@ -1,14 +1,18 @@
 import {
   Boxes,
+  Clock,
   FileBarChart2,
   LayoutDashboard,
   Package,
   PackageCheck,
+  Receipt,
   ScanLine,
   Settings,
   ShieldCheck,
   ShoppingBag,
   Store,
+  UserCircle2,
+  UserCog,
   Users,
 } from "lucide-react";
 import type { NavIconKey } from "@/lib/permissions/rbac";
@@ -23,6 +27,10 @@ const ICON_MAP = {
   ocr: ScanLine,
   reports: FileBarChart2,
   settings: Settings,
+  team: UserCog,
+  shifts: Clock,
+  transactions: Receipt,
+  account: UserCircle2,
   supplier_portal: Store,
   platform: ShieldCheck,
 } as const;

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BarChart3,
   CheckCircle2,
+  ChevronDown,
   Clock,
   CreditCard,
   Download,
@@ -14,6 +15,7 @@ import {
   Handshake,
   History,
   ListChecks,
+  MoreHorizontal,
   Plus,
   ReceiptText,
   RefreshCw,
@@ -64,6 +66,7 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
+  DropdownMenu,
   Input,
   InteractiveBarChart,
   PageHeader,
@@ -71,6 +74,7 @@ import {
   StatusBadge,
   Textarea,
   type DataTableColumn,
+  type DropdownMenuItem,
 } from "@/components/ui";
 import {
   FinancialFilterToolbar,
@@ -1188,47 +1192,104 @@ export function ReportsFeature() {
       {/* Header with Filtered Analytics Export + Operational Actions */}
       <PageHeader
         title="Laporan Keuangan & Analitik"
-        description="Financial Intelligence Dashboard berbasis data aktual terverifikasi: pantau KPI, tren penjualan, produk, pembayaran, pengeluaran, profitabilitas, konsinyasi, persetujuan, dan ekspor."
+        description="Ringkasan omzet, pengeluaran, estimasi laba, konsinyasi, dan ekspor periode."
         breadcrumbs={[{ label: "Kulakan" }, { label: "Laporan Keuangan" }]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isExportingAnalytics}
-              onClick={() => void handleExportAnalytics("csv")}
-              leftIcon={<FileSpreadsheet className="h-4 w-4" />}
-            >
-              Ekspor Analitik CSV
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isExportingAnalytics}
-              onClick={() => void handleExportAnalytics("pdf")}
-              leftIcon={<Download className="h-4 w-4" />}
-            >
-              Ekspor Analitik PDF
-            </Button>
-            {canManageExpenses ? (
+          <>
+            {/* Compact Phone Action Bar */}
+            <div className="flex w-full items-center gap-2 md:hidden">
+              <Button
+                variant="primary"
+                size="sm"
+                fullWidth
+                className="flex-1"
+                onClick={openPrepareWithActivePeriod}
+                leftIcon={<FileBarChart2 className="h-4 w-4" />}
+              >
+                Susun Laporan
+              </Button>
+              <DropdownMenu
+                triggerLabel="Menu ekspor dan aksi laporan"
+                align="right"
+                items={[
+                  ...(canManageExpenses
+                    ? [
+                        {
+                          id: "rep-expense",
+                          label: "Catat Pengeluaran",
+                          icon: <Plus className="h-4 w-4 text-primary" />,
+                          onSelect: () => setExpenseModalOpen(true),
+                        },
+                      ]
+                    : []),
+                  {
+                    id: "rep-csv",
+                    label: "Ekspor Analitik CSV",
+                    icon: <FileSpreadsheet className="h-4 w-4 text-text-secondary" />,
+                    disabled: isExportingAnalytics,
+                    onSelect: () => {
+                      void handleExportAnalytics("csv");
+                    },
+                  },
+                  {
+                    id: "rep-pdf",
+                    label: "Ekspor Analitik PDF",
+                    icon: <Download className="h-4 w-4 text-text-secondary" />,
+                    disabled: isExportingAnalytics,
+                    onSelect: () => {
+                      void handleExportAnalytics("pdf");
+                    },
+                  },
+                ]}
+                trigger={
+                  <span className="inline-flex h-10 items-center gap-1 rounded-full border-2 border-border bg-surface px-3.5 text-xs font-bold text-text-primary shadow-xs">
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                    <span>Ekspor</span>
+                  </span>
+                }
+              />
+            </div>
+
+            {/* Desktop Full Action Row */}
+            <div className="hidden flex-wrap items-center gap-2 md:flex">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setExpenseModalOpen(true)}
-                leftIcon={<Plus className="h-4 w-4" />}
+                disabled={isExportingAnalytics}
+                onClick={() => void handleExportAnalytics("csv")}
+                leftIcon={<FileSpreadsheet className="h-4 w-4" />}
               >
-                Catat Pengeluaran
+                Ekspor Analitik CSV
               </Button>
-            ) : null}
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={openPrepareWithActivePeriod}
-              leftIcon={<FileBarChart2 className="h-4 w-4" />}
-            >
-              Susun Laporan Periode
-            </Button>
-          </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isExportingAnalytics}
+                onClick={() => void handleExportAnalytics("pdf")}
+                leftIcon={<Download className="h-4 w-4" />}
+              >
+                Ekspor Analitik PDF
+              </Button>
+              {canManageExpenses ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setExpenseModalOpen(true)}
+                  leftIcon={<Plus className="h-4 w-4" />}
+                >
+                  Catat Pengeluaran
+                </Button>
+              ) : null}
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={openPrepareWithActivePeriod}
+                leftIcon={<FileBarChart2 className="h-4 w-4" />}
+              >
+                Susun Laporan Periode
+              </Button>
+            </div>
+          </>
         }
       />
 
@@ -1271,12 +1332,63 @@ export function ReportsFeature() {
         </div>
       ) : null}
 
-      {/* View Switcher & Refresh Metadata */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* View Switcher & Refresh Metadata (Dropdown Picker on Phone, Pills on Desktop) */}
+      <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        {/* Phone Compact Dropdown Selector */}
+        <div className="flex items-center gap-2 md:hidden">
+          {(() => {
+            const activeNav = navTabs.find((t) => t.key === tab) ?? navTabs[0];
+            const ActiveIcon = activeNav?.icon ?? BarChart3;
+            const mobileReportTabItems: DropdownMenuItem[] = navTabs.map(
+              ({ key, label, icon: Icon }) => ({
+                id: `rep-tab-${key}`,
+                label,
+                icon: <Icon className="h-4 w-4 text-text-secondary" />,
+                active: tab === key,
+                onSelect: () => setTab(key),
+              }),
+            );
+            return (
+              <DropdownMenu
+                fullWidth
+                align="left"
+                triggerLabel="Pilih tampilan laporan"
+                items={mobileReportTabItems}
+                header={
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                    Bagian Laporan
+                  </p>
+                }
+                trigger={
+                  <span className="flex min-h-10 w-full items-center justify-between gap-2 rounded-full border-2 border-primary-outline bg-primary px-4 text-xs font-bold text-primary-foreground shadow-xs">
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      <ActiveIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{activeNav?.label}</span>
+                    </span>
+                    <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </span>
+                }
+              />
+            );
+          })()}
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Segarkan laporan"
+            isLoading={isLoading || isLoadingAnalytics}
+            onClick={() => void refreshEverything()}
+            className="w-10 shrink-0 px-0"
+            leftIcon={
+              !(isLoading || isLoadingAnalytics) ? <RefreshCw className="h-4 w-4" /> : undefined
+            }
+          />
+        </div>
+
+        {/* Desktop Pill Tabs */}
         <div
           role="tablist"
           aria-label="Navigasi tampilan laporan keuangan"
-          className="flex flex-wrap gap-1.5"
+          className="hidden flex-wrap gap-1.5 md:flex"
         >
           {navTabs.map(({ key, label, icon: Icon }) => {
             const active = tab === key;
@@ -1288,10 +1400,10 @@ export function ReportsFeature() {
                 aria-selected={active}
                 onClick={() => setTab(key)}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-all cursor-pointer",
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 px-3.5 text-xs font-semibold transition-all cursor-pointer",
                   active
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "border border-border bg-surface text-text-secondary hover:bg-primary-soft hover:text-primary",
+                    ? "border-primary-outline bg-primary text-primary-foreground shadow-xs"
+                    : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary",
                 )}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1317,6 +1429,7 @@ export function ReportsFeature() {
           <Button
             variant="ghost"
             size="sm"
+            className="hidden md:inline-flex"
             isLoading={isLoading || isLoadingAnalytics}
             onClick={() => void refreshEverything()}
             leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
@@ -1410,9 +1523,9 @@ export function ReportsFeature() {
             <CardHeader>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <CardTitle>Rekapitulasi &amp; Persetujuan Laporan Resmi</CardTitle>
+                  <CardTitle>Rekapitulasi &amp; Persetujuan Laporan</CardTitle>
                   <CardDescription>
-                    Laporan periode tersimpan untuk verifikasi, persetujuan Pemilik Toko (FR-032), revisi beraudit, dan ekspor resmi.
+                    Laporan periode tersimpan untuk verifikasi, persetujuan, dan ekspor.
                   </CardDescription>
                 </div>
                 <Badge tone="neutral">{formatNumber(reports.length)} laporan</Badge>

@@ -120,6 +120,7 @@ export interface SaleRecord {
   id: string;
   store_id: string;
   cashier_id: string;
+  shift_id?: string | null;
   transaction_number: string | null;
   status: SaleStatus;
   input_source: "manual" | "voice" | "mixed";
@@ -249,4 +250,17 @@ export interface PaymentRecord {
   active_attempt: PaymentAttemptRecord | null;
   attempts_count: number;
   idempotent_replay: boolean;
+}
+
+export interface CreateCashPaymentRequest {
+  sale_id: string;
+  cash_received: string;
+  idempotency_key: string;
+  notes?: string;
+}
+
+export interface CashPaymentResponse {
+  payment: PaymentRecord;
+  cash_received: string;
+  change_amount: string;
 }

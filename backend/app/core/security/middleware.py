@@ -7,6 +7,22 @@ _SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
     (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+    (b"x-permitted-cross-domain-policies", b"none"),
+)
+_NO_STORE_PATH_PREFIXES: tuple[str, ...] = (
+    "/auth/",
+    "/ocr",
+    "/payments",
+    "/financial",
+    "/audit-logs",
+    "/whatsapp",
+    "/recipes",
+    "/consumption",
+    "/waste",
+    "/stock-counts",
+    "/procurement",
+    "/purchases",
+    "/traceability",
 )
 _HSTS_HEADER: tuple[bytes, bytes] = (
     b"strict-transport-security",
@@ -39,7 +55,10 @@ class SecurityHeadersMiddleware:
                 if self.enable_hsts and _HSTS_HEADER[0] not in existing_names:
                     headers.append(_HSTS_HEADER)
                     existing_names.add(_HSTS_HEADER[0])
-                if "/auth/" in request_path and b"cache-control" not in existing_names:
+                if (
+                    any(marker in request_path for marker in _NO_STORE_PATH_PREFIXES)
+                    and b"cache-control" not in existing_names
+                ):
                     headers.append((b"cache-control", b"no-store"))
                 message["headers"] = headers
             await send(message)

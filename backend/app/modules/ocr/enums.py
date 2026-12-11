@@ -50,10 +50,55 @@ class FieldValidationStatus(StrEnum):
     VALID = "valid"
     LOW_CONFIDENCE = "low_confidence"
     UNREADABLE = "unreadable"
+    MISSING = "missing"
     AMBIGUOUS = "ambiguous"
     MISMATCH = "mismatch"
     USER_CORRECTED = "user_corrected"
     USER_VERIFIED = "user_verified"
+
+
+class ConfidenceGranularity(StrEnum):
+    """Granularity of confidence score supplied directly by the underlying OCR engine."""
+
+    CHARACTER = "character"
+    WORD = "word"
+    LINE = "line"
+    BLOCK = "block"
+    NONE = "none"
+
+
+class ConfidenceLevel(StrEnum):
+    """Phase 4 review classification bucket (provisional thresholds until calibrated)."""
+
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    MISSING = "missing"
+
+
+class HITLReviewStatus(StrEnum):
+    """Explicit Human-in-the-Loop review state for a field or line item."""
+
+    UNREVIEWED = "unreviewed"
+    NEEDS_REVIEW = "needs_review"
+    LOW_CONFIDENCE = "low_confidence"
+    MISSING = "missing"
+    USER_CORRECTED = "user_corrected"
+    APPROVED = "approved"
+
+
+class OCRFailureCategory(StrEnum):
+    """Standardized Phase 4 Section J failure taxonomy for OCR error analysis."""
+
+    BLURRY_IMAGE = "blurry_image"
+    CROPPED_RECEIPT = "cropped_receipt"
+    INCORRECT_CHARACTER_RECOGNITION = "incorrect_character_recognition"
+    NUMERIC_RECOGNITION_ERROR = "numeric_recognition_error"
+    TABLE_STRUCTURE_PARSING_ERROR = "table_structure_parsing_error"
+    ITEM_MAPPING_ERROR = "item_mapping_error"
+    MISSING_INFORMATION = "missing_information"
+    INVALID_EXTRACTION = "invalid_extraction"
+    PROVIDER_FAILURE = "provider_failure"
 
 
 class EntityMatchStatus(StrEnum):

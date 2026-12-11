@@ -60,7 +60,11 @@ _QA_MIDTRANS_SIGNATURE_KEY = "SB-Mid-signature-Phase15QaKey112233"
 _QA_MERCHANT_ID = "G987654321"
 
 
-def _make_clean_receipt_png(title: str = "NOTA PENGELUARAN", variant: int = 1) -> bytes:
+def _make_clean_receipt_png(
+    title: str = "NOTA PENGELUARAN",
+    variant: int = 1,
+    receipt_date: str | None = None,
+) -> bytes:
     """Create a crisp synthetic receipt image that passes OpenCV readability checks."""
     img = Image.new("RGB", (680, 840), color=(248, 248, 248))
     draw = ImageDraw.Draw(img)
@@ -68,7 +72,7 @@ def _make_clean_receipt_png(title: str = "NOTA PENGELUARAN", variant: int = 1) -
         f"{title} #{variant}",
         "Toko Kemasan Malioboro",
         f"No Nota: EXP-QA-{variant:03d}",
-        "Tanggal: 2026-12-05",
+        f"Tanggal: {receipt_date or get_business_today('Asia/Jakarta').isoformat()}",
         "----------------------------------",
         "Kotak Kemasan Bakpia  1 x 35.000 = 35.000",
         "Grand Total: Rp 35.000",
@@ -393,7 +397,7 @@ def test_phase15_all_prd_integrations_and_nine_acceptance_scenarios(
 
     qr_scan = client.post(
         "/api/v1/suppliers/qr/scan",
-        headers=headers["admin"],
+        headers=headers["owner"],
         json={"payload": qr_token},
     )
     assert qr_scan.status_code == 200, qr_scan.text
@@ -427,7 +431,7 @@ def test_phase15_all_prd_integrations_and_nine_acceptance_scenarios(
     # Create & confirm consignment receipt with 2 fresh batches (3-day near-expiry + 20-day fresh)
     rec_create = client.post(
         "/api/v1/consignment/receipts",
-        headers=headers["admin"],
+        headers=headers["owner"],
         json={
             "supplier_id": supplier_id,
             "agreement_id": agreement_id,
@@ -455,7 +459,7 @@ def test_phase15_all_prd_integrations_and_nine_acceptance_scenarios(
 
     rec_confirm = client.post(
         f"/api/v1/consignment/receipts/{receipt_id}/confirm",
-        headers=headers["admin"],
+        headers=headers["owner"],
     )
     assert rec_confirm.status_code == 200, rec_confirm.text
     assert rec_confirm.json()["status"] == "confirmed"
@@ -656,8 +660,8 @@ def test_phase15_all_prd_integrations_and_nine_acceptance_scenarios(
         "fraud_status": "accept",
         "status_code": "200",
         "status_message": "midtrans payment notification",
-        "transaction_time": "2026-12-05 14:00:00",
-        "settlement_time": "2026-12-05 14:01:00",
+        "transaction_time": f"{today.isoformat()} 14:00:00",
+        "settlement_time": f"{today.isoformat()} 14:01:00",
         "signature_key": sig,
     }
     wh1 = client.post("/api/v1/payments/webhooks/midtrans", json=webhook_payload)
@@ -739,7 +743,7 @@ def test_phase15_all_prd_integrations_and_nine_acceptance_scenarios(
     # Unapproved OCR document MUST be rejected from Cashbook!
     unapproved_exp = client.post(
         f"/api/v1/financial/expenses/from-ocr/{ocr_doc_id}",
-        headers=headers["admin"],
+        headers=headers["owner"],
         json={"category": "packaging", "payment_method": "cash"},
     )
     assert unapproved_exp.status_code in {400, 409, 422}
@@ -759,10 +763,20 @@ def test_phase15_all_prd_integrations_and_nine_acceptance_scenarios(
     assert raw_ocr.status_code == 200
     assert "35.000" in (raw_ocr.json()["raw_extracted_text"] or "")  # Layer 2 immutable!
 
-    # Approve OCR document -> record official Expense in Cashbook (Integration #5)
+    # Admin cannot approve OCR documents or post expenses without Owner permission (403)
+    assert (
+        client.post(
+            f"/api/v1/ocr/documents/{ocr_doc_id}/approve",
+            headers=headers["admin"],
+            json={"document_type": "expense_receipt", "post_to_downstream": True},
+        ).status_code
+        == 403
+    )
+
+    # Approve OCR document as Owner -> record official Expense in Cashbook (Integration #5)
     app_ocr = client.post(
         f"/api/v1/ocr/documents/{ocr_doc_id}/approve",
-        headers=headers["admin"],
+        headers=headers["owner"],
         json={"document_type": "expense_receipt", "post_to_downstream": True},
     )
     assert app_ocr.status_code == 200, app_ocr.text
@@ -770,7 +784,7 @@ def test_phase15_all_prd_integrations_and_nine_acceptance_scenarios(
 
     exp_from_ocr = client.post(
         f"/api/v1/financial/expenses/from-ocr/{ocr_doc_id}",
-        headers=headers["admin"],
+        headers=headers["owner"],
         json={
             "category": "packaging",
             "payment_method": "cash",
@@ -783,7 +797,7 @@ def test_phase15_all_prd_integrations_and_nine_acceptance_scenarios(
     # Duplicate posting of same OCR document to Cashbook MUST be blocked
     exp_dup = client.post(
         f"/api/v1/financial/expenses/from-ocr/{ocr_doc_id}",
-        headers=headers["admin"],
+        headers=headers["owner"],
         json={"category": "packaging", "payment_method": "cash"},
     )
     assert exp_dup.status_code == 409

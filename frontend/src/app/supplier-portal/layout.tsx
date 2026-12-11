@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { AppShell } from "@/components/layout/AppShell";
+import { SupplierPortalShell } from "@/components/layout/SupplierPortalShell";
 
 export default function SupplierPortalLayout({ children }: { children: ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  return <SupplierPortalShell>{children}</SupplierPortalShell>;
 }

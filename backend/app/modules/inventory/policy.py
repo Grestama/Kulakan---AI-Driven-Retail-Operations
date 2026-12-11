@@ -118,6 +118,57 @@ def classify_expiry_state(
     return "healthy", days_remaining
 
 
+def classify_fefo_priority(
+    *,
+    expiry_date: date | None,
+    expiration_status: str,
+    batch_status: str,
+    reference_date: date,
+    threshold_days: int = DEFAULT_EXPIRY_WARNING_DAYS,
+) -> tuple[str, int, str]:
+    """Return ``(bucket, rank_1_to_6, usage_recommendation)`` for Phase 5 FEFO priority.
+
+    Never fabricates a date or assigns a known FEFO rank when ``expiry_date`` is None.
+    """
+    if batch_status == "expired" or is_expiry_past(expiry_date, reference_date):
+        return (
+            "expired",
+            1,
+            "Kedaluwarsa — pisahkan dari penggunaan normal dan lakukan penyesuaian stok.",
+        )
+    if expiry_date is not None:
+        days_remaining = (expiry_date - reference_date).days
+        if days_remaining == 0:
+            return (
+                "expires_today",
+                2,
+                "Kedaluwarsa hari ini — prioritas mendesak sebelum akhir hari.",
+            )
+        if days_remaining <= threshold_days:
+            return (
+                "near_expiry",
+                3,
+                "Mendekati kedaluwarsa — prioritaskan pemakaian lebih dulu (FEFO).",
+            )
+        return (
+            "safe",
+            4,
+            "Aman — gunakan mengikuti urutan tanggal kedaluwarsa paling awal.",
+        )
+    if expiration_status == "unknown_needs_inspection":
+        return (
+            "unknown_expiry",
+            5,
+            "Belum memiliki data kedaluwarsa — periksa label fisik; "
+            "prioritas FEFO belum diketahui.",
+        )
+    return (
+        "not_applicable",
+        6,
+        "Tanpa tanggal kedaluwarsa — gunakan urutan penerimaan paling awal (FIFO).",
+    )
+
+
 def is_batch_allocatable_for_sale(
     *,
     batch_status: str,

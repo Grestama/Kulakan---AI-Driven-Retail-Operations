@@ -100,6 +100,36 @@ class Settings(BaseSettings):
     auth_login_rate_limit_per_minute: int = Field(default=10, ge=1, le=1000)
     auth_refresh_rate_limit_per_minute: int = Field(default=30, ge=1, le=2000)
 
+    # Phase 14 Google OAuth 2.0 / OpenID Connect Authentication settings
+    # Leave GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET empty until configured in Google Cloud Console.
+    app_base_url: str = "http://localhost:3000"
+    google_oauth_enabled: bool = True
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    google_redirect_uri: str | None = None
+    google_jwks_url: str = "https://www.googleapis.com/oauth2/v3/certs"
+    google_token_url: str = "https://oauth2.googleapis.com/token"
+    google_auth_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
+    google_clock_skew_seconds: int = Field(default=30, ge=0, le=300)
+    google_pending_token_ttl_minutes: int = Field(default=15, ge=2, le=60)
+    google_umkm_self_signup_status: Literal["active", "pending"] = "active"
+    google_auth_rate_limit_per_minute: int = Field(default=20, ge=1, le=1000)
+    oauth_state_cookie_name: str = "kulakan_oauth_state"
+
+    # Phase 15 Invite-Only Supplier Activation & Dual-Mode WhatsApp Delivery Chatbot
+    supplier_activation_default_ttl_hours: int = Field(default=72, ge=1, le=720)
+    supplier_activation_rate_limit_per_minute: int = Field(default=30, ge=1, le=1000)
+    whatsapp_mode: Literal["demo", "production"] = "demo"
+    whatsapp_demo_mode_enabled: bool = True
+    whatsapp_cloud_api_base_url: str = "https://graph.facebook.com/v21.0"
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_business_account_id: str | None = None
+    whatsapp_access_token: SecretStr | None = None
+    whatsapp_verify_token: SecretStr | None = None
+    whatsapp_app_secret: SecretStr | None = None
+    whatsapp_webhook_rate_limit_per_minute: int = Field(default=120, ge=1, le=5000)
+    whatsapp_request_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
+
     # Database connection settings (Supabase PostgreSQL via psycopg)
     database_url: SecretStr
     database_direct_url: SecretStr | None = None
@@ -322,12 +352,30 @@ class Settings(BaseSettings):
         return value
 
     @field_validator(
+        "app_base_url",
+        "google_jwks_url",
+        "google_token_url",
+        "whatsapp_cloud_api_base_url",
+        mode="before",
+    )
+    @classmethod
+    def _validate_required_http_url(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            cleaned = value.strip().rstrip("/")
+            parsed = urlsplit(cleaned)
+            if parsed.scheme.lower() not in _ALLOWED_HTTP_SCHEMES or not parsed.netloc:
+                raise ValueError("URL setting must be a valid http(s):// URL.")
+            return cleaned
+        return value
+
+    @field_validator(
         "speech_api_base_url",
         "nlu_api_base_url",
         "midtrans_api_base_url",
         "midtrans_notification_url",
         "storage_endpoint_url",
         "ocr_api_base_url",
+        "google_redirect_uri",
         mode="before",
     )
     @classmethod
@@ -354,6 +402,10 @@ class Settings(BaseSettings):
         "storage_access_key_id",
         "storage_secret_access_key",
         "ocr_api_key",
+        "google_client_secret",
+        "whatsapp_access_token",
+        "whatsapp_verify_token",
+        "whatsapp_app_secret",
         mode="before",
     )
     @classmethod
@@ -369,6 +421,9 @@ class Settings(BaseSettings):
         "storage_bucket_name",
         "ocr_tesseract_cmd",
         "ocr_retention_policy_code",
+        "google_client_id",
+        "whatsapp_phone_number_id",
+        "whatsapp_business_account_id",
         mode="before",
     )
     @classmethod
@@ -500,6 +555,19 @@ class Settings(BaseSettings):
                 "https://"
             ):
                 raise ValueError("MIDTRANS_API_BASE_URL must use https:// in production.")
+            if self.google_client_id is not None and not self.app_base_url.startswith("https://"):
+                raise ValueError(
+                    "APP_BASE_URL must use https:// in production when Google Auth is configured."
+                )
+            if self.google_redirect_uri is not None and not self.google_redirect_uri.startswith(
+                "https://"
+            ):
+                raise ValueError("GOOGLE_REDIRECT_URI must use https:// in production.")
+            if (
+                self.whatsapp_mode == "production"
+                and not self.whatsapp_cloud_api_base_url.startswith("https://")
+            ):
+                raise ValueError("WHATSAPP_CLOUD_API_BASE_URL must use https:// in production.")
         if "*" in self.cors_origins and self.cors_allow_credentials:
             raise ValueError(
                 "Wildcard '*' in CORS_ORIGINS is not permitted when CORS_ALLOW_CREDENTIALS is true."
@@ -547,6 +615,35 @@ class Settings(BaseSettings):
     @property
     def is_development(self) -> bool:
         return self.app_env == "development"
+
+    @property
+    def is_google_id_token_configured(self) -> bool:
+        """Return True when Google ID token verification is enabled and configured."""
+        return bool(self.google_oauth_enabled and self.google_client_id)
+
+    @property
+    def is_google_redirect_flow_configured(self) -> bool:
+        """Return True when OAuth 2.0 Authorization Code + PKCE redirect flow is configured."""
+        return bool(
+            self.google_oauth_enabled
+            and self.google_client_id
+            and self.google_client_secret is not None
+            and self.google_client_secret.get_secret_value().strip()
+            and self.google_redirect_uri
+        )
+
+    @property
+    def is_whatsapp_cloud_configured(self) -> bool:
+        """Return True when Meta WhatsApp Cloud API credentials are configured."""
+        return bool(
+            self.whatsapp_phone_number_id
+            and self.whatsapp_access_token is not None
+            and self.whatsapp_access_token.get_secret_value().strip()
+            and self.whatsapp_verify_token is not None
+            and self.whatsapp_verify_token.get_secret_value().strip()
+            and self.whatsapp_app_secret is not None
+            and self.whatsapp_app_secret.get_secret_value().strip()
+        )
 
     @property
     def docs_enabled(self) -> bool:

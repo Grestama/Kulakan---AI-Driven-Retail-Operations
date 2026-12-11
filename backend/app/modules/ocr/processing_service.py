@@ -26,6 +26,7 @@ from app.db.models.ocr_document import (
     OCRExtraction,
     OCRExtractionField,
     OCRExtractionLineItem,
+    OCRFailureRecord,
     OCRRevisionHistory,
 )
 from app.integrations.object_storage import (
@@ -40,6 +41,7 @@ from app.modules.ocr.enums import (
     OCRDocumentStatus,
     OCRDocumentType,
     OCRExtractionStatus,
+    OCRFailureCategory,
 )
 from app.modules.ocr.exceptions import (
     InvalidOCRStateError,
@@ -200,6 +202,18 @@ class OCRProcessingService:
             document.processing_status = OCRDocumentStatus.FAILED.value
 
             self._session.add(
+                OCRFailureRecord(
+                    store_id=document.store_id,
+                    document_id=document.id,
+                    extraction_id=extraction.id,
+                    failure_category=OCRFailureCategory.PROVIDER_FAILURE.value,
+                    source_stage="ocr_provider",
+                    error_code=exc.error_code,
+                    detail=str(exc.message)[:500],
+                    actor_id=actor.user_id,
+                )
+            )
+            self._session.add(
                 OCRRevisionHistory(
                     store_id=document.store_id,
                     document_id=document.id,
@@ -281,18 +295,28 @@ class OCRProcessingService:
             c.model_dump(mode="json") for c in structured.supplier_match.candidates
         ]
         extraction.extracted_grand_total = structured.grand_total
+        extraction.extracted_discount_amount = structured.discount_amount
+        extraction.extracted_tax_amount = structured.tax_amount
+        extraction.extracted_additional_fee = structured.additional_fee_amount
+        extraction.extracted_store_info = structured.store_info
+        extraction.extracted_notes = structured.receipt_notes
         extraction.arithmetic_valid = structured.arithmetic_valid
         extraction.arithmetic_warnings_json = list(structured.arithmetic_warnings)
         extraction.overall_ocr_confidence = _to_score_decimal(ocr_result.overall_confidence)
+        extraction.confidence_granularity = structured.confidence_granularity.value
+        extraction.confidence_available = structured.confidence_available
         extraction.processing_duration_ms = duration_ms
 
         has_unreadable_or_missing = (
             not structured.items
             or any(
-                f.validation_status == FieldValidationStatus.UNREADABLE for f in structured.fields
+                f.validation_status
+                in {FieldValidationStatus.UNREADABLE, FieldValidationStatus.MISSING}
+                for f in structured.fields
             )
             or any(
-                item.validation_status == FieldValidationStatus.UNREADABLE
+                item.validation_status
+                in {FieldValidationStatus.UNREADABLE, FieldValidationStatus.MISSING}
                 for item in structured.items
             )
         )
@@ -301,6 +325,31 @@ class OCRProcessingService:
             if has_unreadable_or_missing
             else OCRExtractionStatus.COMPLETED.value
         )
+
+        # Log structured parsing / missing field diagnostics for Phase 4 analytics
+        if not structured.items:
+            raw_has_text = bool((ocr_result.raw_text or "").strip())
+            self._session.add(
+                OCRFailureRecord(
+                    store_id=document.store_id,
+                    document_id=document.id,
+                    extraction_id=extraction.id,
+                    failure_category=(
+                        OCRFailureCategory.TABLE_STRUCTURE_PARSING_ERROR.value
+                        if raw_has_text
+                        else OCRFailureCategory.INVALID_EXTRACTION.value
+                    ),
+                    source_stage="structuring_parser",
+                    error_code="NO_ITEMS_EXTRACTED" if raw_has_text else "EMPTY_OCR_TEXT",
+                    detail=(
+                        "Teks mentah tersedia namun tidak ada baris item yang cocok "
+                        "dengan pola tabel."
+                        if raw_has_text
+                        else "Mesin OCR tidak menghasilkan teks terbaca dari dokumen."
+                    ),
+                    actor_id=actor.user_id,
+                )
+            )
 
         # Persist editable header fields (always exposing canonical fields cleanly)
         fields_by_name = {f.field_name: f for f in structured.fields}
@@ -312,6 +361,22 @@ class OCRProcessingService:
         ):
             dto = fields_by_name.get(canonical_name)
             if dto is not None:
+                if dto.validation_status == FieldValidationStatus.MISSING:
+                    self._session.add(
+                        OCRFailureRecord(
+                            store_id=document.store_id,
+                            document_id=document.id,
+                            extraction_id=extraction.id,
+                            failure_category=OCRFailureCategory.MISSING_INFORMATION.value,
+                            source_stage="structuring_parser",
+                            error_code="FIELD_MISSING",
+                            field_name=canonical_name,
+                            detail=(
+                                f"Field '{canonical_name}' tidak ditemukan pada hasil ekstraksi."
+                            ),
+                            actor_id=actor.user_id,
+                        )
+                    )
                 self._session.add(
                     OCRExtractionField(
                         store_id=document.store_id,
@@ -321,6 +386,7 @@ class OCRProcessingService:
                         extracted_value=dto.extracted_value,
                         normalized_value=dto.normalized_value,
                         ocr_confidence=_to_score_decimal(dto.ocr_confidence),
+                        confidence_granularity=dto.confidence_granularity.value,
                         extraction_confidence=_to_score_decimal(dto.extraction_confidence),
                         source_text=dto.source_text,
                         bounding_box_json={"box": dto.bounding_box} if dto.bounding_box else None,
@@ -330,6 +396,19 @@ class OCRProcessingService:
                 )
             else:
                 self._session.add(
+                    OCRFailureRecord(
+                        store_id=document.store_id,
+                        document_id=document.id,
+                        extraction_id=extraction.id,
+                        failure_category=OCRFailureCategory.MISSING_INFORMATION.value,
+                        source_stage="structuring_parser",
+                        error_code="FIELD_MISSING",
+                        field_name=canonical_name,
+                        detail=(f"Field '{canonical_name}' tidak ditemukan pada hasil ekstraksi."),
+                        actor_id=actor.user_id,
+                    )
+                )
+                self._session.add(
                     OCRExtractionField(
                         store_id=document.store_id,
                         document_id=document.id,
@@ -338,10 +417,11 @@ class OCRProcessingService:
                         extracted_value=None,
                         normalized_value=None,
                         ocr_confidence=None,
+                        confidence_granularity="none",
                         extraction_confidence=None,
-                        validation_status=FieldValidationStatus.UNREADABLE.value,
+                        validation_status=FieldValidationStatus.MISSING.value,
                         validation_note=(
-                            f"Field '{canonical_name}' tidak terdeteksi pada hasil OCR; "
+                            f"Field '{canonical_name}' tidak ditemukan pada hasil OCR; "
                             "lengkapi secara manual bila tersedia pada nota."
                         ),
                     )
@@ -349,6 +429,20 @@ class OCRProcessingService:
 
         # Persist line items (NEVER inventing expiry dates!)
         for item_dto in structured.items:
+            if item_dto.validation_status == FieldValidationStatus.UNREADABLE:
+                self._session.add(
+                    OCRFailureRecord(
+                        store_id=document.store_id,
+                        document_id=document.id,
+                        extraction_id=extraction.id,
+                        failure_category=OCRFailureCategory.INCORRECT_CHARACTER_RECOGNITION.value,
+                        source_stage="structuring_parser",
+                        error_code="UNREADABLE_LINE_ITEM",
+                        field_name="item_name",
+                        detail=(item_dto.raw_line_text or "Baris item tidak terbaca")[:500],
+                        actor_id=actor.user_id,
+                    )
+                )
             self._session.add(
                 OCRExtractionLineItem(
                     store_id=document.store_id,
@@ -358,8 +452,12 @@ class OCRProcessingService:
                     raw_line_text=item_dto.raw_line_text,
                     extracted_product_name=item_dto.product_name,
                     extracted_quantity=item_dto.quantity,
+                    extracted_unit=item_dto.unit,
                     extracted_unit_price=item_dto.unit_price,
                     extracted_line_total=item_dto.line_total,
+                    extracted_expiry_date=item_dto.explicit_expiry_date,
+                    expiry_source=item_dto.expiry_source,
+                    entry_source="ocr",
                     expiration_status=None,
                     expiration_date=None,
                     matched_product_id=item_dto.matched_product_id,
@@ -369,6 +467,7 @@ class OCRProcessingService:
                         c.model_dump(mode="json") for c in item_dto.product_match_candidates
                     ],
                     ocr_confidence=_to_score_decimal(item_dto.ocr_confidence),
+                    confidence_granularity=item_dto.confidence_granularity.value,
                     extraction_confidence=_to_score_decimal(item_dto.extraction_confidence),
                     bounding_box_json={"box": item_dto.bounding_box}
                     if item_dto.bounding_box

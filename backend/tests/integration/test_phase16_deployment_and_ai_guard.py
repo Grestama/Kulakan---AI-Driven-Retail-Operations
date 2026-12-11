@@ -390,6 +390,13 @@ def test_phase16_dev_seed_isolation_and_isolated_backup_restore_simulation(
     monkeypatch.setenv("CORS_ORIGINS", "https://app.kulakan.id")
     monkeypatch.setenv("SECRET_KEY", "phase16-prod-seed-guard-secret-key-with-entropy-64")
     monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    monkeypatch.setenv("STORAGE_PROVIDER", "s3")
+    monkeypatch.setenv("STORAGE_BUCKET_NAME", "kulakan-prod-private")
+    monkeypatch.setenv("MIDTRANS_PROVIDER", "midtrans")
+    monkeypatch.setenv("WHATSAPP_MODE", "production")
+    monkeypatch.setenv("WHATSAPP_DEMO_MODE_ENABLED", "false")
+    monkeypatch.setenv("OCR_PROVIDER", "paddleocr_http")
+    monkeypatch.setenv("SPEECH_PROVIDER", "whisper")
     from app.core.config.settings import get_settings
 
     get_settings.cache_clear()

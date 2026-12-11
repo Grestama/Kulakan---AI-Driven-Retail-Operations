@@ -686,10 +686,32 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
         )
         db.commit()
 
+    # Store Admin is denied Owner financial endpoints (403)
+    assert (
+        client.post(
+            "/api/v1/financial/expenses",
+            headers=tokens["admin_a"],
+            json={
+                "expense_date": "2026-12-05",
+                "category": "utilities",
+                "description": "Denied",
+                "amount": "1000.00",
+            },
+        ).status_code
+        == 403
+    )
+    assert (
+        client.get(
+            "/api/v1/financial/sales-summary?period_start=2026-12-05&period_end=2026-12-05",
+            headers=tokens["admin_a"],
+        ).status_code
+        == 403
+    )
+
     # 3. Record Expenses (FR-029): manual + idempotency + float rejection + update + void + OCR
     float_bad = client.post(
         "/api/v1/financial/expenses",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={
             "expense_date": "2026-12-05",
             "category": "utilities",
@@ -701,7 +723,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
 
     mismatch_idem = client.post(
         "/api/v1/financial/expenses",
-        headers={**tokens["admin_a"], "Idempotency-Key": "hdr-key-1"},
+        headers={**tokens["owner_a"], "Idempotency-Key": "hdr-key-1"},
         json={
             "expense_date": "2026-12-05",
             "category": "utilities",
@@ -714,7 +736,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
 
     exp_res = client.post(
         "/api/v1/financial/expenses",
-        headers={**tokens["admin_a"], "Idempotency-Key": "exp-pln-20261205"},
+        headers={**tokens["owner_a"], "Idempotency-Key": "exp-pln-20261205"},
         json={
             "expense_date": "2026-12-05",
             "category": "utilities",
@@ -730,7 +752,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # Idempotency replay returns identical expense
     exp_replay = client.post(
         "/api/v1/financial/expenses",
-        headers={**tokens["admin_a"], "Idempotency-Key": "exp-pln-20261205"},
+        headers={**tokens["owner_a"], "Idempotency-Key": "exp-pln-20261205"},
         json={
             "expense_date": "2026-12-05",
             "category": "utilities",
@@ -746,7 +768,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # Idempotency conflict with different payload -> 409
     exp_conflict = client.post(
         "/api/v1/financial/expenses",
-        headers={**tokens["admin_a"], "Idempotency-Key": "exp-pln-20261205"},
+        headers={**tokens["owner_a"], "Idempotency-Key": "exp-pln-20261205"},
         json={
             "expense_date": "2026-12-05",
             "category": "utilities",
@@ -760,7 +782,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # Update expense amount from 35,000 -> 40,000
     exp_patch = client.patch(
         f"/api/v1/financial/expenses/{exp1_id}",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={"amount": "40000.00", "change_reason": "Koreksi nominal struk PLN"},
     )
     assert exp_patch.status_code == 200
@@ -769,7 +791,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # Void a mistaken expense -> excluded from financial totals
     exp_void_create = client.post(
         "/api/v1/financial/expenses",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={
             "expense_date": "2026-12-05",
             "category": "other",
@@ -780,7 +802,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     assert exp_void_create.status_code == 201
     exp_void = client.post(
         f"/api/v1/financial/expenses/{exp_void_create.json()['id']}/void",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={"reason": "Terjadi pencatatan ganda"},
     )
     assert exp_void.status_code == 200
@@ -790,7 +812,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # (a) Unapproved OCR doc MUST be blocked (409)
     ocr_unapproved_res = client.post(
         f"/api/v1/financial/expenses/from-ocr/{ids['ocr_unapproved_exp']}",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={"category": "packaging", "payment_method": "cash"},
     )
     assert ocr_unapproved_res.status_code == 409
@@ -798,7 +820,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # (b) Wrong OCR document type (supplier_receipt) MUST be rejected (422)
     ocr_wrong_type_res = client.post(
         f"/api/v1/financial/expenses/from-ocr/{ids['ocr_supplier_doc']}",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={"category": "packaging", "payment_method": "cash"},
     )
     assert ocr_wrong_type_res.status_code == 422
@@ -806,7 +828,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # (c) Approved EXPENSE_RECEIPT OCR doc converts cleanly (201) -> Rp 15.000
     ocr_ok_res = client.post(
         f"/api/v1/financial/expenses/from-ocr/{ids['ocr_approved_exp']}",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={"category": "packaging", "payment_method": "cash"},
     )
     assert ocr_ok_res.status_code == 201, ocr_ok_res.text
@@ -816,7 +838,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # (d) Duplicate conversion of same OCR doc blocked (409)
     ocr_dup_res = client.post(
         f"/api/v1/financial/expenses/from-ocr/{ids['ocr_approved_exp']}",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={"category": "packaging", "payment_method": "cash"},
     )
     assert ocr_dup_res.status_code == 409
@@ -832,7 +854,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # 4. Daily Sales Summary (FR-028)
     sum_res = client.get(
         "/api/v1/financial/sales-summary?period_start=2026-12-05&period_end=2026-12-05",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
     )
     assert sum_res.status_code == 200, sum_res.text
     summary = sum_res.json()
@@ -848,7 +870,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # 5. Prepare Draft Operational Financial Report (FR-028, FR-030, FR-031)
     rep_res = client.post(
         "/api/v1/financial/reports",
-        headers={**tokens["admin_a"], "Idempotency-Key": "daily-20261205-v1"},
+        headers={**tokens["owner_a"], "Idempotency-Key": "daily-20261205-v1"},
         json={
             "report_type": "daily",
             "period_start": "2026-12-05",
@@ -872,7 +894,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     # Replay with same idempotency key returns identical report; conflict returns 409
     rep_replay = client.post(
         "/api/v1/financial/reports",
-        headers={**tokens["admin_a"], "Idempotency-Key": "daily-20261205-v1"},
+        headers={**tokens["owner_a"], "Idempotency-Key": "daily-20261205-v1"},
         json={
             "report_type": "daily",
             "period_start": "2026-12-05",
@@ -884,7 +906,7 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
 
     rep_conflict = client.post(
         "/api/v1/financial/reports",
-        headers={**tokens["admin_a"], "Idempotency-Key": "daily-20261205-v1"},
+        headers={**tokens["owner_a"], "Idempotency-Key": "daily-20261205-v1"},
         json={
             "report_type": "weekly",
             "period_start": "2026-12-01",
@@ -919,10 +941,10 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     )
     assert sup1_draft_get.status_code == 403
 
-    # 7. Submit for approval (admin allowed), Approve (owner ONLY, FR-032)
+    # 7. Submit for approval, Approve (owner ONLY, FR-032)
     sub_res = client.post(
         f"/api/v1/financial/reports/{rep_id}/submit",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={"note": "Mohon tinjau tutup harian"},
     )
     assert sub_res.status_code == 200
@@ -989,10 +1011,17 @@ def test_e2e_daily_closing_expenses_ocr_profit_settlement_approval_revision_and_
     assert dispute_ok.status_code == 200
     assert dispute_ok.json()["status"] == "disputed"
 
-    # 10. Report Exports — CSV & PDF (FR-033)
+    # 10. Report Exports — CSV & PDF (FR-033 — Owner only by default)
+    assert (
+        client.get(
+            f"/api/v1/financial/reports/{rep_id}/export?format=csv",
+            headers=tokens["admin_a"],
+        ).status_code
+        == 403
+    )
     csv_res = client.get(
         f"/api/v1/financial/reports/{rep_id}/export?format=csv",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
     )
     assert csv_res.status_code == 200
     assert csv_res.headers["content-type"].startswith("text/csv")

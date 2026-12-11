@@ -63,6 +63,7 @@ export const notificationService = {
   },
 
   async listAuditLogs(params?: {
+    actor_id?: string;
     action?: string;
     entity_type?: string;
     actor_role?: string;

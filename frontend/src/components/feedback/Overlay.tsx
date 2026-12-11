@@ -35,6 +35,37 @@ function useOverlayPresence(open: boolean) {
   return { rendered, isExiting: !open && rendered };
 }
 
+/**
+ * Manages body scroll lock, Escape-key close (via ref to avoid re-running on inline
+ * parent callbacks), and focus restoration strictly when `open` toggles.
+ */
+function useOverlayFocusEscape(open: boolean, onClose: () => void) {
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
+
+  React.useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onCloseRef.current();
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      if (previousFocus && typeof previousFocus.focus === "function" && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, [open]);
+}
+
 export interface ModalProps {
   open: boolean;
   onClose: () => void;
@@ -66,28 +97,7 @@ export function Modal({
   const descId = React.useId();
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const { rendered, isExiting } = useOverlayPresence(open);
-
-  React.useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-      if (previousFocus && typeof previousFocus.focus === "function" && previousFocus.isConnected) {
-        previousFocus.focus();
-      }
-    };
-  }, [open, onClose]);
+  useOverlayFocusEscape(open, onClose);
 
   if (!rendered) {
     return null;
@@ -230,28 +240,7 @@ export function Drawer({
 }: DrawerProps) {
   const titleId = React.useId();
   const { rendered, isExiting } = useOverlayPresence(open);
-
-  React.useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-      if (previousFocus && typeof previousFocus.focus === "function" && previousFocus.isConnected) {
-        previousFocus.focus();
-      }
-    };
-  }, [open, onClose]);
+  useOverlayFocusEscape(open, onClose);
 
   if (!rendered) {
     return null;

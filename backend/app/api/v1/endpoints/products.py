@@ -25,7 +25,7 @@ from app.modules.products.schemas import (
     UpdateProductRequest,
 )
 from app.modules.products.service import ProductService
-from app.modules.products.validators import ProductSortField, ProductStatus
+from app.modules.products.validators import ProductCatalogType, ProductSortField, ProductStatus
 from app.shared.dependencies.database import get_db_session
 
 router = APIRouter()
@@ -60,6 +60,7 @@ def list_products(
     search: str | None = Query(default=None, max_length=200),
     category: str | None = Query(default=None, max_length=100),
     product_status: ProductStatus | None = Query(default=None, alias="status"),
+    catalog_type: ProductCatalogType | None = Query(default=None),
     sort_by: ProductSortField = Query(default=ProductSortField.CREATED_AT),
     sort_order: Literal["asc", "desc"] = Query(default="desc"),
     offset: int = Query(default=0, ge=0),
@@ -75,6 +76,7 @@ def list_products(
         search=search,
         category=category,
         status=product_status,
+        catalog_type=catalog_type,
         sort_by=sort_by,
         sort_order=sort_order,
         offset=offset,

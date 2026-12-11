@@ -67,34 +67,23 @@ export function KulakanMotionLoader({
       </svg>
 
       {/* Authentic Kulakan K mark inside gentle breathing frame */}
-      <svg
-        width={cfg.logo}
-        height={cfg.logo}
-        viewBox="0 0 36 36"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
+      <span
         aria-hidden="true"
-        className="animate-logo-breathe relative z-10 drop-shadow-xs"
+        style={{
+          width: cfg.logo,
+          height: cfg.logo,
+          backgroundColor: "var(--color-brand-badge)",
+          borderColor: "var(--color-brand-badge-border)",
+        }}
+        className="animate-logo-breathe relative z-10 inline-flex items-center justify-center rounded-xl border p-1 shadow-xs"
       >
-        <rect
-          x="1"
-          y="1"
-          width="34"
-          height="34"
-          rx="11"
-          fill="var(--color-brand-badge)"
-          stroke="var(--color-brand-badge-border)"
-          strokeWidth="1.5"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/Logo_Kulakan_mark_darkbg.png"
+          alt=""
+          className="h-full w-full object-contain"
         />
-        <path
-          d="M11 10.5V25.5M11 18L21.5 10.5M15.5 15L23.5 25.5"
-          stroke="#FFFFFF"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="24.5" cy="11.5" r="3" fill="var(--color-secondary)" />
-      </svg>
+      </span>
       <span className="sr-only">{label}</span>
     </span>
   );

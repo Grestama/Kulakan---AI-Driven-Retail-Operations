@@ -58,7 +58,7 @@ describe("Authentication UI, Session Handling & Protected Shell", () => {
     document.cookie = "kulakan_csrf_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
   });
 
-  it("validates login form, toggles password visibility, and redirects cashier to /pos on success", async () => {
+  it("validates login form, toggles password visibility, and redirects cashier to /cashier on success", async () => {
     const user = userEvent.setup();
     const cashier = makeUser("cashier");
 
@@ -97,7 +97,7 @@ describe("Authentication UI, Session Handling & Protected Shell", () => {
     await user.click(submitBtn);
 
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith("/pos");
+      expect(mockReplace).toHaveBeenCalledWith("/cashier");
     });
   });
 

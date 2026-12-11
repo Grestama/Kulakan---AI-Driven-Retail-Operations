@@ -1,6 +1,7 @@
 """Query service and unified facade for the Phase 6 Inventory & FEFO Engine."""
 
 import uuid
+from datetime import UTC, date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -23,10 +24,16 @@ from app.modules.inventory.policy import (
 from app.modules.inventory.receiving_service import InventoryReceivingService
 from app.modules.inventory.repository import InventoryRepository
 from app.modules.inventory.schemas import (
+    BatchOriginClassification,
+    BatchReconciliationDiscrepancy,
     BatchSourceType,
     BatchStatus,
+    ExpiryBucket,
     InventoryBatchDetailResponse,
     InventoryBatchListResponse,
+    InventoryReconciliationResponse,
+    ProductBatchOverviewItem,
+    ProductStockOverviewListResponse,
     ProductStockSummaryResponse,
     StockMovementListResponse,
     StockMovementType,
@@ -85,6 +92,10 @@ class InventoryQueryService:
         supplier_id: uuid.UUID | None = None,
         source_type: BatchSourceType | None = None,
         status: BatchStatus | None = None,
+        origin_classification: BatchOriginClassification | None = None,
+        expiry_bucket: ExpiryBucket | None = None,
+        received_from: date | None = None,
+        received_to: date | None = None,
         include_depleted: bool = True,
         offset: int = 0,
         limit: int = 50,
@@ -108,6 +119,13 @@ class InventoryQueryService:
             supplier_id=effective_supplier_id,
             source_type=effective_source_type,
             status=status,
+            origin_classification=origin_classification,
+            expiry_bucket=expiry_bucket,
+            received_from=received_from,
+            received_to=received_to,
+            reference_date=today,
+            threshold_days=warning_days,
+            tz_name=tz_name,
             include_depleted=include_depleted,
             offset=offset,
             limit=limit,
@@ -180,6 +198,8 @@ class InventoryQueryService:
             store_id=product.store_id,
             product_id=product.id,
             supplier_id=supplier_scope,
+            reference_date=today,
+            threshold_days=warning_days,
         )
         mapped = [
             to_batch_response(b, reference_date=today, threshold_days=warning_days) for b in batches
@@ -263,6 +283,159 @@ class InventoryQueryService:
             total=total,
             offset=offset,
             limit=limit,
+        )
+
+    def list_products_stock_overview(
+        self,
+        actor: AuthContext,
+        *,
+        store_id_filter: uuid.UUID | None = None,
+        product_id: uuid.UUID | None = None,
+        supplier_id: uuid.UUID | None = None,
+        include_zero_stock: bool = True,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> ProductStockOverviewListResponse:
+        """Return per-ingredient aggregates paired with ordered batch breakdown (zero N+1)."""
+        effective_store_id, effective_supplier_id = self._resolve_read_scope(
+            actor,
+            store_id_filter=store_id_filter,
+            supplier_id_filter=supplier_id,
+        )
+        source_scope = BatchSourceType.CONSIGNMENT if actor.role == UserRole.SUPPLIER else None
+        tz_name, warning_days = self._get_store_policy(effective_store_id)
+        today = get_business_today(tz_name)
+
+        products, total = self._repo.list_products_for_overview(
+            store_id=effective_store_id,
+            product_id=product_id,
+            supplier_id=effective_supplier_id,
+            include_zero_stock=include_zero_stock,
+            offset=offset,
+            limit=limit,
+        )
+        batches_by_product = self._repo.list_batches_for_product_ids(
+            store_id=effective_store_id,
+            product_ids=[p.id for p in products],
+            supplier_id=effective_supplier_id,
+            source_type=source_scope,
+            reference_date=today,
+            threshold_days=warning_days,
+        )
+
+        items: list[ProductBatchOverviewItem] = []
+        for prod in products:
+            raw_batches = batches_by_product.get(prod.id, [])
+            mapped = [
+                to_batch_response(b, reference_date=today, threshold_days=warning_days)
+                for b in raw_batches
+            ]
+            dated_with_stock = [
+                b for b in mapped if b.expiry_date is not None and b.remaining_quantity > 0
+            ]
+            earliest_date = min(
+                (b.expiry_date for b in dated_with_stock if b.expiry_date is not None),
+                default=None,
+            )
+            earliest_bucket = mapped[0].fefo_priority_bucket if mapped else None
+            items.append(
+                ProductBatchOverviewItem(
+                    product_id=prod.id,
+                    product_name=prod.name,
+                    base_unit=prod.unit,
+                    product_status=prod.status,
+                    category=prod.category,
+                    total_remaining_quantity=sum(b.remaining_quantity for b in mapped),
+                    allocatable_quantity=sum(
+                        b.remaining_quantity for b in mapped if b.is_allocatable
+                    ),
+                    expired_quantity=sum(
+                        b.remaining_quantity
+                        for b in mapped
+                        if b.expiry_state == "expired" or b.status == BatchStatus.EXPIRED
+                    ),
+                    pending_inspection_quantity=sum(
+                        b.remaining_quantity
+                        for b in mapped
+                        if b.status == BatchStatus.PENDING_INSPECTION
+                    ),
+                    quarantined_quantity=sum(
+                        b.remaining_quantity for b in mapped if b.status == BatchStatus.QUARANTINED
+                    ),
+                    legacy_unclassified_quantity=sum(
+                        b.remaining_quantity
+                        for b in mapped
+                        if b.origin_classification == BatchOriginClassification.LEGACY_UNCLASSIFIED
+                    ),
+                    active_batch_count=sum(1 for b in mapped if b.is_allocatable),
+                    total_batch_count=len(mapped),
+                    earliest_expiry_date=earliest_date,
+                    earliest_expiry_bucket=earliest_bucket,
+                    batches=mapped,
+                )
+            )
+
+        return ProductStockOverviewListResponse(
+            store_id=effective_store_id,
+            as_of_date=today,
+            threshold_days=warning_days,
+            items=items,
+            total=total,
+            offset=offset,
+            limit=limit,
+        )
+
+    def get_reconciliation_report(
+        self,
+        actor: AuthContext,
+        *,
+        store_id_filter: uuid.UUID | None = None,
+    ) -> InventoryReconciliationResponse:
+        """Audit batch remaining_quantity balances against append-only StockMovement sums."""
+        if actor.role == UserRole.SUPPLIER or not actor.has_permission(Permission.INVENTORY_READ):
+            raise ForbiddenError("Insufficient permissions to view inventory reconciliation.")
+        store_id = assert_store_parameter_matches_scope(actor, store_id_filter)
+        rows, unposted_count = self._repo.get_reconciliation_aggregates(store_id)
+
+        origin_counts = {orig.value: 0 for orig in BatchOriginClassification}
+        discrepancies: list[BatchReconciliationDiscrepancy] = []
+        balanced = 0
+        legacy_batches = 0
+        legacy_units = 0
+
+        for batch, ledger_sum in rows:
+            orig_val = getattr(batch, "origin_classification", "manual_intake")
+            origin_counts[orig_val] = origin_counts.get(orig_val, 0) + 1
+            if orig_val == BatchOriginClassification.LEGACY_UNCLASSIFIED.value:
+                legacy_batches += 1
+                legacy_units += int(batch.remaining_quantity)
+
+            if int(batch.remaining_quantity) == ledger_sum:
+                balanced += 1
+            else:
+                discrepancies.append(
+                    BatchReconciliationDiscrepancy(
+                        batch_id=batch.id,
+                        batch_code=batch.batch_code,
+                        product_name=batch.product_name_snapshot,
+                        batch_remaining_quantity=int(batch.remaining_quantity),
+                        ledger_sum_quantity=ledger_sum,
+                        delta=int(batch.remaining_quantity) - ledger_sum,
+                        origin_classification=BatchOriginClassification(orig_val),
+                    )
+                )
+
+        return InventoryReconciliationResponse(
+            store_id=store_id,
+            checked_at=datetime.now(UTC),
+            total_batches=len(rows),
+            balanced_batches=balanced,
+            discrepancies=discrepancies,
+            is_balanced=(len(discrepancies) == 0),
+            origin_counts=origin_counts,
+            legacy_unclassified_batches_count=legacy_batches,
+            legacy_unclassified_units=legacy_units,
+            unposted_confirmed_purchase_items_count=unposted_count,
         )
 
 

@@ -54,6 +54,7 @@ class MockOCRProvider(OCRProvider):
                 confidence=conf,
                 bounding_box=[40, 40 + (idx * 50), 700, 36],
                 line_index=idx,
+                confidence_granularity="line",
             )
             for idx, (line, conf) in enumerate(_DEFAULT_MOCK_LINES)
         ]
@@ -64,6 +65,8 @@ class MockOCRProvider(OCRProvider):
             raw_text="\n".join(r.text for r in regions),
             regions=regions,
             overall_confidence=round(sum(confs) / len(confs), 4) if confs else None,
+            confidence_granularity="line" if confs else "none",
+            confidence_available=bool(confs),
             language=language,
             processing_duration_ms=12,
             provider_status="ok",

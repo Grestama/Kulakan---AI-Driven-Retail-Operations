@@ -3,7 +3,7 @@
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Body, Depends, Query
+from fastapi import APIRouter, Body, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.security.dependencies import (
@@ -14,6 +14,10 @@ from app.core.security.dependencies import (
 from app.core.security.permissions import Permission
 from app.core.security.rate_limit import rate_limit_notifications
 from app.modules.notifications.alert_engine import OperationalAlertEngine
+from app.modules.notifications.daily_expiry_scheduler import (
+    DailyExpiryMonitoringScheduler,
+    DailyExpirySchedulerStatusResponse,
+)
 from app.modules.notifications.enums import NotificationSeverity, NotificationType
 from app.modules.notifications.schemas import (
     AlertEvaluationRequest,
@@ -137,3 +141,27 @@ def evaluate_store_alerts(
         as_of_date=payload.as_of_date,
         store_id=payload.store_id,
     )
+
+
+@router.get(
+    "/scheduler-status",
+    response_model=DailyExpirySchedulerStatusResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def get_daily_expiry_scheduler_status(
+    request: Request,
+    actor: AuthContext = Depends(_require_notifications_read),
+) -> DailyExpirySchedulerStatusResponse:
+    """Return status of the single Daily Expiry Monitoring scheduler & manual fallback info."""
+    _ = actor
+    scheduler: DailyExpiryMonitoringScheduler | None = getattr(
+        request.app.state, "daily_expiry_scheduler", None
+    )
+    if scheduler is None:
+        return DailyExpirySchedulerStatusResponse(
+            running=False,
+            enabled=False,
+            interval_seconds=86400,
+            last_run_status="never_run",
+        )
+    return scheduler.get_status()

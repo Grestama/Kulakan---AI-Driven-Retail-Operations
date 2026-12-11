@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -12,6 +12,7 @@ from sqlalchemy import (
     Integer,
     String,
     Uuid,
+    event,
     func,
     text,
 )
@@ -33,7 +34,9 @@ class StockMovement(UUIDPrimaryKeyMixin, Base):
         CheckConstraint(
             (
                 "movement_type IN ('stock_in', 'stock_out', 'sale_deduction', 'damaged', "
-                "'supplier_return', 'customer_return', 'expired', 'physical_correction')"
+                "'supplier_return', 'customer_return', 'expired', 'physical_correction', "
+                "'recipe_consumption', 'consumption_reversal', 'consumption_adjustment', "
+                "'kitchen_waste', 'stock_opname')"
             ),
             name="valid_movement_type",
         ),
@@ -56,6 +59,7 @@ class StockMovement(UUIDPrimaryKeyMixin, Base):
         Index("ix_stock_movements_store_batch_created", "store_id", "batch_id", "created_at"),
         Index("ix_stock_movements_store_supplier_created", "store_id", "supplier_id", "created_at"),
         Index("ix_stock_movements_store_operation_key", "store_id", "operation_key"),
+        Index("ix_stock_movements_store_type_created", "store_id", "movement_type", "created_at"),
     )
 
     store_id: Mapped[uuid.UUID] = mapped_column(
@@ -87,6 +91,7 @@ class StockMovement(UUIDPrimaryKeyMixin, Base):
     quantity_change: Mapped[int] = mapped_column(Integer, nullable=False)
     quantity_before: Mapped[int] = mapped_column(Integer, nullable=False)
     quantity_after: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_snapshot: Mapped[str | None] = mapped_column(String(50), nullable=True, default=None)
     reference_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     reference_id: Mapped[str | None] = mapped_column(
         String(128),
@@ -125,3 +130,13 @@ class StockMovement(UUIDPrimaryKeyMixin, Base):
     batch: Mapped["InventoryBatch"] = relationship(back_populates="movements")
     product: Mapped["Product"] = relationship()
     supplier: Mapped["Supplier | None"] = relationship()
+
+
+def _block_stock_movement_mutation(_mapper: Any, _connection: Any, _target: Any) -> None:
+    raise ValueError(
+        "StockMovement records are strictly append-only and cannot be updated or deleted."
+    )
+
+
+event.listen(StockMovement, "before_update", _block_stock_movement_mutation)
+event.listen(StockMovement, "before_delete", _block_stock_movement_mutation)

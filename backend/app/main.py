@@ -22,6 +22,7 @@ from app.core.logging.middleware import RequestLoggingMiddleware
 from app.core.security.middleware import SecurityHeadersMiddleware
 from app.core.security.rate_limit import InMemoryRateLimiter
 from app.db.session import DatabaseManager
+from app.modules.notifications.daily_expiry_scheduler import DailyExpiryMonitoringScheduler
 from app.shared.exceptions.handlers import register_exception_handlers
 from app.shared.exceptions.middleware import UnhandledExceptionMiddleware
 
@@ -37,12 +38,17 @@ def create_app(
     configure_logging(app_settings.log_level)
     resolved_db_manager = db_manager or DatabaseManager(app_settings)
     rate_limiter = InMemoryRateLimiter()
+    daily_expiry_scheduler = DailyExpiryMonitoringScheduler(
+        resolved_db_manager,
+        enabled=app_settings.app_env != "test",
+    )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         application.state.settings = app_settings
         application.state.db = resolved_db_manager
         application.state.rate_limiter = rate_limiter
+        application.state.daily_expiry_scheduler = daily_expiry_scheduler
         logger.info(
             "Starting Kulakan backend",
             extra={
@@ -53,10 +59,12 @@ def create_app(
                 "ai_inference_enabled": app_settings.ai_inference_enabled,
             },
         )
+        daily_expiry_scheduler.start()
         try:
             yield
         finally:
             logger.info("Shutting down Kulakan backend")
+            await daily_expiry_scheduler.stop()
             resolved_db_manager.dispose()
 
     docs_url = "/docs" if app_settings.docs_enabled else None
@@ -81,6 +89,7 @@ def create_app(
     application.state.settings = app_settings
     application.state.db = resolved_db_manager
     application.state.rate_limiter = rate_limiter
+    application.state.daily_expiry_scheduler = daily_expiry_scheduler
 
     cors_allow_headers = list(
         dict.fromkeys(

@@ -12,7 +12,10 @@ import type {
   OCRDocumentType,
   OCRDuplicateMatch,
   OCRExtractionRawResponse,
+  OCRFailureCategory,
+  OCRFieldCorrectionListResponse,
   OCRProcessingHistoryResponse,
+  OCRQualityAnalyticsResponse,
   OCRStructuredExtractionResponse,
   ReviewDuplicateMatchRequest,
   UpdateOCRFieldsRequest,
@@ -68,6 +71,13 @@ export const ocrService = {
     );
   },
 
+  async createManualDraft(documentId: string): Promise<OCRStructuredExtractionResponse> {
+    return apiClient.post<OCRStructuredExtractionResponse>(
+      `/ocr/documents/${documentId}/manual-draft`,
+      {},
+    );
+  },
+
   async getDocumentFileBlob(documentId: string): Promise<Blob> {
     const res = await apiClient.getBlob(`/ocr/documents/${documentId}/file`);
     return res.blob;
@@ -93,8 +103,45 @@ export const ocrService = {
     );
   },
 
-  async rejectDocument(documentId: string, reason: string): Promise<OCRDocumentItem> {
-    return apiClient.post<OCRDocumentItem>(`/ocr/documents/${documentId}/reject`, { reason });
+  async quickCreateSupplier(
+    documentId: string,
+    payload: { name: string; phone?: string | null; address?: string | null; notes?: string | null },
+  ): Promise<OCRStructuredExtractionResponse> {
+    return apiClient.post<OCRStructuredExtractionResponse>(
+      `/ocr/documents/${documentId}/quick-supplier`,
+      payload,
+    );
+  },
+
+  async applyDefaultShelfLife(
+    documentId: string,
+    lineItemId: string,
+  ): Promise<OCRStructuredExtractionResponse> {
+    return apiClient.post<OCRStructuredExtractionResponse>(
+      `/ocr/documents/${documentId}/line-items/${lineItemId}/apply-default-shelf-life`,
+      {},
+    );
+  },
+
+  async rejectDocument(
+    documentId: string,
+    reason: string,
+    failureCategory?: OCRFailureCategory | null,
+  ): Promise<OCRDocumentItem> {
+    return apiClient.post<OCRDocumentItem>(`/ocr/documents/${documentId}/reject`, {
+      reason,
+      ...(failureCategory ? { failure_category: failureCategory } : {}),
+    });
+  },
+
+  async getFieldCorrections(documentId: string): Promise<OCRFieldCorrectionListResponse> {
+    return apiClient.get<OCRFieldCorrectionListResponse>(
+      `/ocr/documents/${documentId}/corrections`,
+    );
+  },
+
+  async getQualitySummary(): Promise<OCRQualityAnalyticsResponse> {
+    return apiClient.get<OCRQualityAnalyticsResponse>("/ocr/analytics/quality-summary");
   },
 
   async getRawExtraction(documentId: string): Promise<OCRExtractionRawResponse> {

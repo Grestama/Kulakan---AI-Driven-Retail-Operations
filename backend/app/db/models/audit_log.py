@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Uuid, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Uuid, event, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -66,3 +66,14 @@ class AuditLog(UUIDPrimaryKeyMixin, Base):
         server_default=func.now(),
         index=True,
     )
+
+
+def _block_audit_log_mutation(_mapper: Any, _connection: Any, _target: Any) -> None:
+    raise ValueError(
+        "AuditLog / Decision Log records are strictly append-only "
+        "and cannot be modified or deleted."
+    )
+
+
+event.listen(AuditLog, "before_update", _block_audit_log_mutation)
+event.listen(AuditLog, "before_delete", _block_audit_log_mutation)

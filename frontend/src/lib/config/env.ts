@@ -15,6 +15,7 @@ export interface PublicAppConfig {
   readonly apiTimeoutMs: number;
   readonly csrfCookieName: string;
   readonly csrfHeaderName: string;
+  readonly googleClientId: string | null;
 }
 
 function normalizeBaseUrl(rawUrl: string | undefined): string {
@@ -56,4 +57,5 @@ export const env: PublicAppConfig = Object.freeze({
     "kulakan_csrf_token",
   csrfHeaderName:
     (process.env.NEXT_PUBLIC_CSRF_HEADER_NAME ?? "X-CSRF-Token").trim() || "X-CSRF-Token",
+  googleClientId: (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim() || null,
 });

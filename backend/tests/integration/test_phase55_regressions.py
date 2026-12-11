@@ -15,7 +15,11 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.config.settings import Settings
 from app.core.security.password import hash_password
-from app.core.security.permissions import UserRole
+from app.core.security.permissions import (
+    DELEGATABLE_ROLE_PERMISSIONS,
+    Permission,
+    UserRole,
+)
 from app.db.models import (
     AuditLog,
     Base,
@@ -192,7 +196,7 @@ def test_receipt_integrity_rules_expiry_duplicates_links_and_future_dates(env: E
     client, _db, tokens, ids = env
     agr = _active_agreement(client, tokens, ids, "AGR-INT-1")
     post = lambda body: client.post(  # noqa: E731
-        "/api/v1/consignment/receipts", headers=_h(tokens, "admin_a"), json=body
+        "/api/v1/consignment/receipts", headers=_h(tokens, "owner_a"), json=body
     )
     today = get_business_today()
 
@@ -285,17 +289,17 @@ def test_receipt_update_is_audited_and_confirm_cancel_authorization(env: Env) ->
     agr = _active_agreement(client, tokens, ids, "AGR-INT-2")
     rcp = client.post(
         "/api/v1/consignment/receipts",
-        headers=_h(tokens, "admin_a"),
+        headers=_h(tokens, "owner_a"),
         json=_receipt_body(ids, agr["id"], [_item(ids["p_a1"])]),
     ).json()
     patched = client.patch(
         f"/api/v1/consignment/receipts/{rcp['id']}",
-        headers=_h(tokens, "admin_a"),
+        headers=_h(tokens, "owner_a"),
         json={"notes": "koreksi catatan"},
     )
     assert patched.status_code == 200
 
-    for who in ("cashier_a", "sup_a_user", "sysadmin", "owner_b", "admin_b"):
+    for who in ("admin_a", "cashier_a", "sup_a_user", "sysadmin", "owner_b", "admin_b"):
         assert (
             client.post(
                 f"/api/v1/consignment/receipts/{rcp['id']}/confirm", headers=_h(tokens, who)
@@ -325,7 +329,7 @@ def test_receipt_update_is_audited_and_confirm_cancel_authorization(env: Env) ->
         assert len(by_action["consignment_receipt.created"]) == 1
         assert len(by_action["consignment_receipt.updated"]) == 1
         assert by_action["consignment_receipt.confirmed"][0].actor_id == ids["owner_a"]
-        assert by_action["consignment_receipt.updated"][0].actor_id == ids["admin_a"]
+        assert by_action["consignment_receipt.updated"][0].actor_id == ids["owner_a"]
         assert all(ev.store_id == ids["store_a"] for ev in events)
 
 
@@ -333,9 +337,42 @@ def test_receipt_update_is_audited_and_confirm_cancel_authorization(env: Env) ->
 
 
 @pytest.mark.integration
-def test_admin_cannot_bypass_owner_approval_by_editing_active_agreement(env: Env) -> None:
+def test_admin_cannot_bypass_owner_approval_by_editing_active_agreement(
+    env: Env,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     client, db_manager, tokens, ids = env
     agr = _active_agreement(client, tokens, ids, "AGR-INT-3")
+
+    # Default admin cannot edit agreements without Owner delegation
+    assert (
+        client.patch(
+            f"/api/v1/consignment/agreements/{agr['id']}",
+            headers=_h(tokens, "admin_a"),
+            json={"terms_data": {"unit_price": 1}, "change_reason": "uji"},
+        ).status_code
+        == 403
+    )
+
+    # Even with delegated agreement management (no approve), editing resets to pending_approval
+    monkeypatch.setitem(
+        DELEGATABLE_ROLE_PERMISSIONS,
+        UserRole.STORE_ADMIN,
+        DELEGATABLE_ROLE_PERMISSIONS[UserRole.STORE_ADMIN]
+        | {
+            Permission.AGREEMENTS_READ,
+            Permission.AGREEMENTS_MANAGE,
+            Permission.CONSIGNMENT_CREATE,
+        },
+    )
+    with db_manager.session_factory() as db:
+        admin_user = db.get(User, ids["admin_a"])
+        assert admin_user is not None
+        admin_user.permission_overrides_json = {
+            "grant": ["agreements:read", "agreements:manage", "consignment:create"],
+            "revoke": [],
+        }
+        db.commit()
 
     admin_edit = client.patch(
         f"/api/v1/consignment/agreements/{agr['id']}",
@@ -387,7 +424,7 @@ def test_cross_store_cashier_sysadmin_and_cross_supplier_http_matrix(env: Env) -
     agr = _active_agreement(client, tokens, ids, "AGR-INT-4")
     rcp = client.post(
         "/api/v1/consignment/receipts",
-        headers=_h(tokens, "admin_a"),
+        headers=_h(tokens, "owner_a"),
         json=_receipt_body(ids, agr["id"], [_item(ids["p_a1"])]),
     ).json()
     client.post(f"/api/v1/consignment/receipts/{rcp['id']}/confirm", headers=_h(tokens, "owner_a"))
@@ -497,7 +534,7 @@ def test_deactivated_supplier_blocks_new_receipts_but_preserves_history(env: Env
     agr = _active_agreement(client, tokens, ids, "AGR-INT-5")
     rcp = client.post(
         "/api/v1/consignment/receipts",
-        headers=_h(tokens, "admin_a"),
+        headers=_h(tokens, "owner_a"),
         json=_receipt_body(ids, agr["id"], [_item(ids["p_a1"])]),
     ).json()
     client.post(f"/api/v1/consignment/receipts/{rcp['id']}/confirm", headers=_h(tokens, "owner_a"))
@@ -510,7 +547,7 @@ def test_deactivated_supplier_blocks_new_receipts_but_preserves_history(env: Env
     )
     new_receipt = client.post(
         "/api/v1/consignment/receipts",
-        headers=_h(tokens, "admin_a"),
+        headers=_h(tokens, "owner_a"),
         json=_receipt_body(ids, agr["id"], [_item(ids["p_a1"])]),
     )
     assert new_receipt.status_code == 409
@@ -532,11 +569,11 @@ def test_patch_to_inactive_revokes_qr_and_single_active_identity_is_enforced(env
     client, db_manager, tokens, ids = env
     sid = ids["sup_a"]
     first = client.post(
-        f"/api/v1/suppliers/{sid}/qr/generate", headers=_h(tokens, "admin_a")
+        f"/api/v1/suppliers/{sid}/qr/generate", headers=_h(tokens, "owner_a")
     ).json()
     second = client.post(
         f"/api/v1/suppliers/{sid}/qr/generate",
-        headers=_h(tokens, "admin_a"),
+        headers=_h(tokens, "owner_a"),
         json={"force_regenerate": True},
     ).json()
     third = client.post(

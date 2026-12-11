@@ -2,11 +2,16 @@
 
 import logging
 import time
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
-from app.integrations.ocr_provider.base import OCRProvider, OCRProviderResult, OCRTextRegion
+from app.integrations.ocr_provider.base import (
+    OCRProvider,
+    OCRProviderResult,
+    OCRTextRegion,
+    OCRWordToken,
+)
 from app.modules.ocr.exceptions import (
     OCRProviderError,
     OCRProviderNotConfiguredError,
@@ -70,12 +75,44 @@ def _parse_region(item: Any, idx: int) -> OCRTextRegion | None:
         if bbox is None:
             bbox = poly_bbox
 
+    word_tokens: list[OCRWordToken] = []
+    raw_words = item.get("words")
+    if isinstance(raw_words, list):
+        for w in raw_words:
+            if not isinstance(w, dict):
+                continue
+            w_text = str(w.get("text") or "").strip()
+            if not w_text:
+                continue
+            w_conf = _parse_confidence(w.get("confidence") if "confidence" in w else w.get("score"))
+            w_bbox: list[int] | None = None
+            raw_w_bbox = w.get("bounding_box") or w.get("bbox")
+            if isinstance(raw_w_bbox, list) and len(raw_w_bbox) == 4:
+                try:
+                    w_bbox = [int(v) for v in raw_w_bbox]
+                except (TypeError, ValueError):
+                    w_bbox = None
+            word_tokens.append(OCRWordToken(text=w_text, confidence=w_conf, bounding_box=w_bbox))
+
+    raw_gran = str(item.get("confidence_granularity") or "").strip().lower()
+    granularity: Literal["character", "word", "line", "block", "none"]
+    if raw_gran in {"character", "word", "line", "block", "none"}:
+        granularity = raw_gran  # type: ignore[assignment]
+    elif any(w.confidence is not None for w in word_tokens):
+        granularity = "word"
+    elif conf is not None:
+        granularity = "line"
+    else:
+        granularity = "none"
+
     return OCRTextRegion(
         text=text,
         confidence=conf,
         bounding_box=bbox,
         polygon=polygon,
         line_index=idx,
+        words=word_tokens,
+        confidence_granularity=granularity,
     )
 
 
@@ -168,6 +205,20 @@ class PaddleOCRHTTPProvider(OCRProvider):
         if overall_conf is None and confs:
             overall_conf = round(sum(confs) / len(confs), 4)
 
+        has_conf = bool(confs or overall_conf is not None)
+        payload_gran = str(payload.get("confidence_granularity") or "").strip().lower()
+        doc_granularity: Literal["character", "word", "line", "block", "none"]
+        if payload_gran in {"character", "word", "line", "block", "none"}:
+            doc_granularity = payload_gran  # type: ignore[assignment]
+        elif any(r.confidence_granularity == "word" for r in regions):
+            doc_granularity = "word"
+        elif any(r.confidence_granularity == "character" for r in regions):
+            doc_granularity = "character"
+        elif has_conf:
+            doc_granularity = "line"
+        else:
+            doc_granularity = "none"
+
         provider_status = "empty" if not raw_text else ("partial" if not regions else "ok")
         duration_ms = max(1, int((time.perf_counter() - started) * 1000))
         return OCRProviderResult(
@@ -176,6 +227,8 @@ class PaddleOCRHTTPProvider(OCRProvider):
             raw_text=raw_text,
             regions=regions,
             overall_confidence=overall_conf,
+            confidence_granularity=doc_granularity,
+            confidence_available=has_conf,
             language=language,
             processing_duration_ms=duration_ms,
             provider_status=provider_status,

@@ -415,10 +415,31 @@ class PaymentTransitionService:
             sale.payment_method = attempt.payment_method
             sale.payment_reference = attempt.gateway_transaction_id or attempt.gateway_order_id
 
+            from app.modules.kitchen.consumption_service import RecipeConsumptionService
+
+            consumption, _cons_replayed = RecipeConsumptionService(
+                self._session
+            ).consume_for_final_sale_in_tx(
+                sale=sale,
+                actor_id=actor_id,
+                audit=self._audit,
+            )
+
             if stock_result.outcome == "manual_stock_reconciliation_required":
                 payment.reconciliation_status = (
                     ReconciliationStatus.MANUAL_STOCK_RECONCILIATION_REQUIRED.value
                 )
+            elif stock_result.outcome == "no_direct_items":
+                if consumption is not None and consumption.status == "completed":
+                    sale.stock_deduction_status = StockDeductionStatus.DEDUCTED.value
+                    sale.stock_deducted_at = sale.stock_deducted_at or now
+                if (
+                    payment.reconciliation_status
+                    == ReconciliationStatus.RECONCILIATION_REQUIRED.value
+                ):
+                    payment.reconciliation_status = ReconciliationStatus.RECONCILED.value
+                else:
+                    payment.reconciliation_status = ReconciliationStatus.NONE.value
             else:
                 sale.stock_deduction_status = StockDeductionStatus.DEDUCTED.value
                 sale.stock_deducted_at = sale.stock_deducted_at or now

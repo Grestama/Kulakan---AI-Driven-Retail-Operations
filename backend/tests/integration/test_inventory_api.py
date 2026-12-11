@@ -203,7 +203,7 @@ def test_phase5_to_phase6_receiving_fefo_adjustments_expiry_and_idempotency(
     # 1. Draft consignment receipt does NOT create any InventoryBatch yet
     rcp1 = client.post(
         "/api/v1/consignment/receipts",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={
             "supplier_id": str(ids["sup_a1"]),
             "agreement_id": agr1,
@@ -239,7 +239,7 @@ def test_phase5_to_phase6_receiving_fefo_adjustments_expiry_and_idempotency(
     # 2. Confirming receipt 1 atomically creates InventoryBatch + inbound StockMovement
     conf1 = client.post(
         f"/api/v1/consignment/receipts/{rcp1_id}/confirm",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
     )
     assert conf1.status_code == 200
     assert conf1.json()["inventory_posting_status"] == "posted"
@@ -255,7 +255,7 @@ def test_phase5_to_phase6_receiving_fefo_adjustments_expiry_and_idempotency(
     # 3. Confirm receipt 2 from Supplier A2 (later expiry: +5 days, qty 40)
     rcp2 = client.post(
         "/api/v1/consignment/receipts",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={
             "supplier_id": str(ids["sup_a2"]),
             "agreement_id": agr2,

@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, LogOut, Menu, Settings } from "lucide-react";
+import { BookOpen, ChevronDown, LogOut, Menu, Settings, UserCircle2, UserCog } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { hasAnyPermission, hasPermission } from "@/lib/permissions/rbac";
+import { canAccessRoute, hasPermission } from "@/lib/permissions/rbac";
 import {
   BrandLogo,
   NotificationIndicator,
@@ -62,13 +62,36 @@ export function Topbar({
   }, []);
 
   const canReadNotifications = hasPermission(user, "notifications:read");
-  const canOpenSettings = hasAnyPermission(user, [
-    "notifications:manage",
-    "users:manage",
-    "audit:read",
-  ]);
+  const canOpenSettings = canAccessRoute(user, "/settings");
+  const canOpenTeam = canAccessRoute(user, "/team");
 
-  const menuItems: DropdownMenuItem[] = [];
+  const canOpenGuide =
+    user.role === "store_owner" || user.role === "store_admin" || user.role === "cashier";
+
+  const menuItems: DropdownMenuItem[] = [
+    {
+      id: "account",
+      label: "Profil & Akun Saya",
+      icon: <UserCircle2 className="h-4 w-4 text-text-muted" />,
+      onSelect: () => router.push("/account"),
+    },
+  ];
+  if (canOpenTeam) {
+    menuItems.push({
+      id: "team",
+      label: user.role === "store_owner" ? "Manajemen Akun Akses" : "Kelola Kasir",
+      icon: <UserCog className="h-4 w-4 text-text-muted" />,
+      onSelect: () => router.push("/team"),
+    });
+  }
+  if (canOpenGuide) {
+    menuItems.push({
+      id: "guide",
+      label: "Panduan & FAQ",
+      icon: <BookOpen className="h-4 w-4 text-text-muted" />,
+      onSelect: () => router.push("/guide"),
+    });
+  }
   if (canOpenSettings) {
     menuItems.push({
       id: "settings",
@@ -142,7 +165,7 @@ export function Topbar({
               triggerLabel="Menu profil pengguna"
               trigger={
                 <span className="inline-flex min-h-10 items-center gap-2.5 rounded-full border border-border bg-surface py-1 pl-1.5 pr-3 shadow-[var(--shadow-xs)] transition-colors hover:border-primary hover:bg-primary-soft/70">
-                  <Avatar name={user.full_name} size="sm" />
+                  <Avatar name={user.full_name} src={user.avatar_url} size="sm" />
                   <span className="hidden max-w-[9.5rem] flex-col text-left sm:flex">
                     <span className="truncate text-xs font-semibold leading-tight text-text-primary">
                       {user.full_name}

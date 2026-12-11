@@ -37,7 +37,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "relative rounded-3xl",
+        "relative rounded-2xl sm:rounded-3xl",
         CARD_VARIANTS[variant],
         emphasis === "strong" &&
           (variant === "surface"
@@ -97,12 +97,12 @@ export function KpiCard({
     <Card variant={variant} interactive className={cn("group flex flex-col justify-between", className)}>
       <div>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">{label}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">{label}</p>
           {icon ? (
             <span
               aria-hidden="true"
               className={cn(
-                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105",
+                "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 ease-[var(--ease-spring-soft)] group-hover:scale-110",
                 KPI_ICON_TONES[iconTone],
               )}
             >
@@ -110,12 +110,12 @@ export function KpiCard({
             </span>
           ) : null}
         </div>
-        <div className="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-text-primary">
+        <div className="mt-3 text-2xl font-bold tracking-tight tabular-nums text-text-primary sm:text-[1.65rem]">
           {value}
         </div>
-        {subtitle ? <div className="mt-1 text-xs leading-relaxed text-text-secondary">{subtitle}</div> : null}
+        {subtitle ? <div className="mt-1.5 text-xs leading-relaxed text-text-secondary">{subtitle}</div> : null}
       </div>
-      {footer ? <div className="mt-3.5 pt-2.5 border-t border-border-subtle/80">{footer}</div> : null}
+      {footer ? <div className="mt-3.5 pt-2.5 border-t border-border-subtle">{footer}</div> : null}
     </Card>
   );
 }
@@ -145,7 +145,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-surface p-1.5 shadow-xs",
+        "inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border-2 border-border bg-surface-subtle p-1 shadow-[var(--shadow-xs)] sm:flex-wrap sm:overflow-visible",
         className,
       )}
     >
@@ -159,11 +159,11 @@ export function Tabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-medium cursor-pointer select-none",
-              "transition-[background-color,color,border-color] duration-150",
+              "inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3.5 text-xs font-medium cursor-pointer select-none sm:text-sm",
+              "transition-[background-color,color,border-color,transform,box-shadow] duration-150 active:scale-[0.98]",
               active
-                ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs hover:bg-surface hover:text-primary hover:border-primary"
-                : "border-border-subtle bg-surface-subtle/50 text-text-secondary hover:border-primary hover:bg-primary hover:text-primary-foreground",
+                ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
+                : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary",
             )}
           >
             {opt.icon ? <span aria-hidden="true" className="shrink-0">{opt.icon}</span> : null}
@@ -297,24 +297,28 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "mb-6 flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between",
+        "mb-5 flex flex-col gap-3.5 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between",
         className,
       )}
     >
       <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 ? <Breadcrumb items={breadcrumbs} /> : null}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
             {title}
           </h1>
           {badge}
         </div>
         {description ? (
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-secondary">{description}</p>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-text-secondary sm:text-sm">
+            {description}
+          </p>
         ) : null}
       </div>
       {actions ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 lg:w-auto lg:justify-end">
+          {actions}
+        </div>
       ) : null}
     </header>
   );

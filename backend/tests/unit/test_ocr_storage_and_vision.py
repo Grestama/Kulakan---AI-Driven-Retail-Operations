@@ -77,11 +77,13 @@ def make_synthetic_receipt_image(
         grad = np.linspace(0.35, 1.0, width, dtype=np.float32)[None, :, None]
         arr = np.clip(arr.astype(np.float32) * grad, 0, 255).astype(np.uint8)
     if clip_borders:
-        # Heavy dark content cut off right against all 4 borders
-        arr[:12, :] = text_color
-        arr[-12:, :] = text_color
-        arr[:, :12] = text_color
-        arr[:, -12:] = text_color
+        # Clipped text/ink strokes hitting all 4 borders (~50% edge coverage with transitions)
+        for x in range(0, width, 12):
+            arr[:12, x : x + 6] = text_color
+            arr[-12:, x : x + 6] = text_color
+        for y in range(0, height, 12):
+            arr[y : y + 6, :12] = text_color
+            arr[y : y + 6, -12:] = text_color
     if blur_kernel > 0:
         arr = cv2.GaussianBlur(arr, (blur_kernel, blur_kernel), 0)
     if rotate_degrees != 0.0:

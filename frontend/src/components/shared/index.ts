@@ -15,3 +15,12 @@ export {
   ThemeSwitcher,
   type ThemeSwitcherProps,
 } from "@/components/shared/ThemeSwitcher";
+export {
+  FeatureStatusBadge,
+  type FeatureStatusBadgeProps,
+} from "@/components/shared/FeatureStatusBadge";
+export {
+  JejakNotaButton,
+  JejakNotaDrawer,
+  type JejakNotaDrawerProps,
+} from "@/components/shared/JejakNotaDrawer";

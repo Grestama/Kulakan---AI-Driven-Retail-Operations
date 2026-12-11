@@ -26,7 +26,10 @@ from app.modules.consignment.schemas import (
     ReceiptItemInput,
 )
 from app.modules.inventory.receiving_service import InventoryReceivingService
-from app.modules.inventory.schemas import CreateStoreOwnedBatchRequest
+from app.modules.inventory.schemas import (
+    BatchOriginClassification,
+    CreateStoreOwnedBatchRequest,
+)
 from app.modules.ocr.enums import (
     DownstreamPostingStatus,
     OCRDocumentStatus,
@@ -36,6 +39,7 @@ from app.modules.ocr.exceptions import InvalidOCRDataError, InvalidOCRStateError
 from app.modules.ocr.serializers import (
     effective_header_values,
     line_effective_quantity,
+    line_effective_unit,
     line_effective_unit_price,
 )
 
@@ -220,6 +224,20 @@ class DownstreamDocumentPoster:
             )
 
         if doc_type in {OCRDocumentType.PURCHASE_RECEIPT, OCRDocumentType.SUPPLIER_DOCUMENT}:
+            from app.modules.purchases.schemas import PurchaseInventoryPostingStatus
+            from app.modules.purchases.service import PurchaseService
+
+            purchase_service = PurchaseService(self._session)
+            purchase = purchase_service.create_purchase_from_ocr_in_tx(
+                actor,
+                document,
+                extraction,
+                audit=audit,
+            )
+            purchase_items_by_ocr_id = {
+                pi.ocr_line_item_id: pi for pi in purchase.items if pi.ocr_line_item_id is not None
+            }
+
             receiving_service = InventoryReceivingService(self._session)
             created_batch_ids: list[str] = []
             created_batch_codes: list[str] = []
@@ -233,11 +251,14 @@ class DownstreamDocumentPoster:
                     else ExpirationStatus.UNKNOWN_NEEDS_INSPECTION
                 )
                 exp_date = item.expiration_date if exp_status == ExpirationStatus.KNOWN else None
+                matched_pi = purchase_items_by_ocr_id.get(item.id)
                 batch = receiving_service.create_store_owned_batch(
                     actor,
                     CreateStoreOwnedBatchRequest(
                         product_id=item.matched_product_id,
+                        supplier_id=extraction.matched_supplier_id,
                         quantity=qty,
+                        unit=line_effective_unit(item),
                         unit_cost=line_effective_unit_price(item),
                         batch_reference=(
                             f"OCR-{eff_doc_num}-L{item.line_number}"[:100]
@@ -247,16 +268,29 @@ class DownstreamDocumentPoster:
                         received_at=received_at,
                         expiration_status=exp_status,
                         expiry_date=exp_date,
+                        expiry_source=item.expiry_source,
+                        expiry_confirmed=bool(getattr(item, "expiry_confirmed", False)),
                         notes=f"Posted from approved OCR document {document.id}",
                         idempotency_key=f"ocr:{document.id}:line:{item.id}",
                         store_id=document.store_id,
+                        purchase_id=purchase.id,
+                        purchase_item_id=matched_pi.id if matched_pi is not None else None,
+                        lot_sequence=1,
+                        origin_classification=BatchOriginClassification.VERIFIED_PURCHASE,
+                        reference_type="purchase_receipt",
+                        reference_id=str(purchase.id),
                     ),
                     commit=False,
                     audit=audit,
                 )
+                if matched_pi is not None:
+                    matched_pi.inventory_batch_id = batch.id
                 created_batch_ids.append(str(batch.id))
                 created_batch_codes.append(batch.batch_code)
 
+            purchase.inventory_posting_status = (
+                PurchaseInventoryPostingStatus.POSTED_TO_INVENTORY.value
+            )
             ref_id = (
                 created_batch_ids[0]
                 if len(created_batch_ids) == 1
@@ -269,6 +303,8 @@ class DownstreamDocumentPoster:
                 else "inventory_batch_group",
                 reference_id=ref_id,
                 details={
+                    "purchase_id": str(purchase.id),
+                    "purchase_number": purchase.purchase_number,
                     "batch_ids": created_batch_ids,
                     "batch_codes": created_batch_codes,
                     "batch_count": len(created_batch_ids),

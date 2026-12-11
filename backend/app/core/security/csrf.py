@@ -61,6 +61,38 @@ def clear_auth_cookies(response: Response, *, settings: Settings) -> None:
     )
 
 
+def set_oauth_state_cookie(
+    response: Response,
+    *,
+    state_token: str,
+    max_age_seconds: int,
+    settings: Settings,
+) -> None:
+    """Bind OAuth 2.0 authorization-code `state` to the browser with an HttpOnly cookie."""
+    response.set_cookie(
+        key=settings.oauth_state_cookie_name,
+        value=state_token,
+        max_age=max_age_seconds,
+        path=settings.refresh_cookie_path,
+        domain=settings.refresh_cookie_domain,
+        secure=settings.effective_cookie_secure,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def clear_oauth_state_cookie(response: Response, *, settings: Settings) -> None:
+    """Clear the temporary OAuth 2.0 authorization-code `state` cookie."""
+    response.delete_cookie(
+        key=settings.oauth_state_cookie_name,
+        path=settings.refresh_cookie_path,
+        domain=settings.refresh_cookie_domain,
+        secure=settings.effective_cookie_secure,
+        httponly=True,
+        samesite="lax",
+    )
+
+
 def _extract_request_origin(request: Request) -> str | None:
     origin = request.headers.get("origin")
     if origin:

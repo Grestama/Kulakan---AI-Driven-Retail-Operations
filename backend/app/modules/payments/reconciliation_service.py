@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from app.core.security.dependencies import AuthContext, assert_same_store
-from app.core.security.permissions import Permission
+from app.core.security.permissions import Permission, UserRole
 from app.db.models.payment import Payment, PaymentAttempt, PaymentStatusHistory
 from app.integrations.midtrans.base import PaymentProvider
 from app.modules.audit.service import AuditService
@@ -94,6 +94,17 @@ class PaymentReconciliationService:
                     return att
         return attempts[-1]
 
+    @staticmethod
+    def _assert_cashier_sale_ownership(actor: AuthContext, sale_cashier_id: uuid.UUID) -> None:
+        if (
+            actor.role == UserRole.CASHIER
+            and not actor.has_permission(Permission.REPORTS_READ)
+            and sale_cashier_id != actor.user_id
+        ):
+            raise ForbiddenError(
+                "Kasir hanya dapat mengakses pembayaran transaksi miliknya sendiri."
+            )
+
     def get_payment(self, actor: AuthContext, payment_id: uuid.UUID) -> PaymentResponse:
         """Fetch a single store-scoped Payment with its active/latest QRIS attempt."""
         self._require_payment_read(actor)
@@ -103,6 +114,7 @@ class PaymentReconciliationService:
         assert_same_store(actor, payment.store_id)
         sale = self._repo.get_sale_with_items(payment.sale_id)
         assert sale is not None
+        self._assert_cashier_sale_ownership(actor, sale.cashier_id)
         return to_payment_response(payment, sale)
 
     def get_payment_by_sale(self, actor: AuthContext, sale_id: uuid.UUID) -> PaymentResponse:
@@ -114,6 +126,7 @@ class PaymentReconciliationService:
         assert_same_store(actor, payment.store_id)
         sale = self._repo.get_sale_with_items(payment.sale_id)
         assert sale is not None
+        self._assert_cashier_sale_ownership(actor, sale.cashier_id)
         return to_payment_response(payment, sale)
 
     def get_qris_details(self, actor: AuthContext, payment_id: uuid.UUID) -> QRISDisplayResponse:
@@ -125,6 +138,7 @@ class PaymentReconciliationService:
         assert_same_store(actor, payment.store_id)
         sale = self._repo.get_sale_with_items(payment.sale_id)
         assert sale is not None
+        self._assert_cashier_sale_ownership(actor, sale.cashier_id)
         attempt = self._select_target_attempt(payment)
         return to_qris_display_response(payment, sale, attempt)
 
@@ -139,6 +153,9 @@ class PaymentReconciliationService:
         if payment is None:
             raise PaymentNotFoundError("Payment record was not found.")
         assert_same_store(actor, payment.store_id)
+        sale = self._repo.get_sale_with_items(payment.sale_id)
+        assert sale is not None
+        self._assert_cashier_sale_ownership(actor, sale.cashier_id)
         attempts = self._repo.list_attempts_for_payment(payment.id)
         histories = self._repo.list_status_histories_for_payment(payment.id)
         return to_attempt_history_response(payment, attempts, histories)
@@ -296,6 +313,9 @@ class PaymentReconciliationService:
         if payment is None:
             raise PaymentNotFoundError("Payment record was not found.")
         assert_same_store(actor, payment.store_id)
+        sale = self._repo.get_sale_with_items(payment.sale_id)
+        assert sale is not None
+        self._assert_cashier_sale_ownership(actor, sale.cashier_id)
 
         if PaymentStatus(payment.status) == PaymentStatus.PAID:
             raise InvalidPaymentStateError("Verified paid payments cannot be cancelled.")

@@ -344,8 +344,10 @@ def test_voice_api_rbac_audio_validation_provider_errors_and_rate_limit(
         == 401
     )
 
-    # 2. Unauthorized roles blocked (403): store_admin, supplier, system_admin lack POS_ACCESS
-    for denied in ("admin_a", "supplier_user", "sysadmin"):
+    # 2. Store Admin has POS access; Supplier and System Admin lack POS_ACCESS (403)
+    cap_admin = client.get("/api/v1/voice/capabilities", headers=_auth(tokens, "admin_a"))
+    assert cap_admin.status_code == 200
+    for denied in ("supplier_user", "sysadmin"):
         assert (
             client.get("/api/v1/voice/capabilities", headers=_auth(tokens, denied)).status_code
             == 403

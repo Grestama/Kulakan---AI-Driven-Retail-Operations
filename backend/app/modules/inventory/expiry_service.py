@@ -25,6 +25,7 @@ from app.modules.inventory.policy import (
 from app.modules.inventory.repository import InventoryRepository
 from app.modules.inventory.schemas import (
     ExpiryMonitorResponse,
+    ExpiryOverviewResponse,
     InventorySettingsResponse,
     UpdateInventorySettingsRequest,
 )
@@ -188,6 +189,96 @@ class ExpiryMonitoringService:
             items=items,
         )
 
+    def get_expiry_overview(
+        self,
+        actor: AuthContext,
+        *,
+        store_id_filter: uuid.UUID | None = None,
+        product_id: uuid.UUID | None = None,
+        supplier_id: uuid.UUID | None = None,
+        batch_id: uuid.UUID | None = None,
+        threshold_days: int | None = None,
+        as_of_date: date | None = None,
+        include_zero_stock: bool = False,
+    ) -> ExpiryOverviewResponse:
+        """Return 4-category expiry overview without inventing null expiry dates."""
+        effective_store_id, effective_supplier_id = self._resolve_read_scope(
+            actor,
+            store_id_filter=store_id_filter,
+            supplier_id_filter=supplier_id,
+        )
+        self._assert_batch_filter_access(actor, batch_id)
+        tz_name, store_threshold = self._get_store_policy(effective_store_id)
+        effective_threshold = store_threshold if threshold_days is None else threshold_days
+        if (
+            effective_threshold < MIN_EXPIRY_WARNING_DAYS
+            or effective_threshold > MAX_EXPIRY_WARNING_DAYS
+        ):
+            raise InvalidInventoryDataError(
+                f"threshold_days must be between {MIN_EXPIRY_WARNING_DAYS} and "
+                f"{MAX_EXPIRY_WARNING_DAYS}."
+            )
+
+        reference_date = as_of_date or get_business_today(tz_name)
+        expired_raw = self._repo.list_expired_batches(
+            store_id=effective_store_id,
+            reference_date=reference_date,
+            product_id=product_id,
+            supplier_id=effective_supplier_id,
+            batch_id=batch_id,
+            include_zero_stock=include_zero_stock,
+        )
+        near_raw = self._repo.list_near_expiry_batches(
+            store_id=effective_store_id,
+            reference_date=reference_date,
+            threshold_days=effective_threshold,
+            product_id=product_id,
+            supplier_id=effective_supplier_id,
+            batch_id=batch_id,
+            include_zero_stock=include_zero_stock,
+        )
+        unknown_raw = self._repo.list_unknown_expiry_batches(
+            store_id=effective_store_id,
+            product_id=product_id,
+            supplier_id=effective_supplier_id,
+            batch_id=batch_id,
+            include_zero_stock=include_zero_stock,
+        )
+
+        expired_items = [
+            to_batch_response(b, reference_date=reference_date, threshold_days=effective_threshold)
+            for b in expired_raw
+        ]
+        today_items = []
+        near_items = []
+        for b in near_raw:
+            dto = to_batch_response(
+                b, reference_date=reference_date, threshold_days=effective_threshold
+            )
+            if dto.fefo_priority_bucket.value == "expires_today":
+                today_items.append(dto)
+            else:
+                near_items.append(dto)
+        unknown_items = [
+            to_batch_response(b, reference_date=reference_date, threshold_days=effective_threshold)
+            for b in unknown_raw
+        ]
+        return ExpiryOverviewResponse(
+            store_id=effective_store_id,
+            as_of_date=reference_date,
+            threshold_days=effective_threshold,
+            expired=expired_items,
+            expires_today=today_items,
+            near_expiry=near_items,
+            unknown_expiry=unknown_items,
+            counts={
+                "expired": len(expired_items),
+                "expires_today": len(today_items),
+                "near_expiry": len(near_items),
+                "unknown_expiry": len(unknown_items),
+            },
+        )
+
     def get_settings(self, actor: AuthContext) -> InventorySettingsResponse:
         """Retrieve store expiry monitoring threshold and business timezone."""
         if not actor.has_permission(Permission.INVENTORY_READ):
@@ -208,7 +299,7 @@ class ExpiryMonitoringService:
         payload: UpdateInventorySettingsRequest,
     ) -> InventorySettingsResponse:
         """Update store-configurable expiry warning threshold and business timezone."""
-        if not actor.has_permission(Permission.INVENTORY_MANAGE):
+        if not actor.has_permission(Permission.SETTINGS_MANAGE):
             raise ForbiddenError("Insufficient permissions to update inventory settings.")
         store_id = assert_store_parameter_matches_scope(actor, None)
         store = self._repo.get_store_by_id(store_id)

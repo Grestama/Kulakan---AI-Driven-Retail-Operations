@@ -128,11 +128,13 @@ def _make_receipt_image(
         draw.rectangle([42, 42, width - 42, height - 42], outline=text_color, width=2)
 
     if fill_edges_black:
-        # Draw heavy ink touching all 4 borders to simulate severe document cropping
-        draw.rectangle([0, 0, width - 1, 10], fill=(10, 10, 10))
-        draw.rectangle([0, height - 11, width - 1, height - 1], fill=(10, 10, 10))
-        draw.rectangle([0, 0, 10, height - 1], fill=(10, 10, 10))
-        draw.rectangle([width - 11, 0, width - 1, height - 1], fill=(10, 10, 10))
+        # Clipped text/ink strokes touching all 4 borders (~50% coverage with transitions)
+        for x in range(0, width, 12):
+            draw.rectangle([x, 0, min(width - 1, x + 5), 10], fill=(10, 10, 10))
+            draw.rectangle([x, height - 11, min(width - 1, x + 5), height - 1], fill=(10, 10, 10))
+        for y in range(0, height, 12):
+            draw.rectangle([0, y, 10, min(height - 1, y + 5)], fill=(10, 10, 10))
+            draw.rectangle([width - 11, y, width - 1, min(height - 1, y + 5)], fill=(10, 10, 10))
 
     if blur_kernel is not None:
         arr = cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)

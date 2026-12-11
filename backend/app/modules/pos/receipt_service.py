@@ -6,7 +6,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.core.security.dependencies import AuthContext, assert_same_store
-from app.core.security.permissions import Permission
+from app.core.security.permissions import Permission, UserRole
 from app.db.models.sale import Sale
 from app.modules.pos.enums import EDITABLE_CART_STATUSES, SaleStatus, StockDeductionStatus
 from app.modules.pos.exceptions import (
@@ -62,6 +62,12 @@ class ReceiptService:
         if sale is None:
             raise SaleNotFoundError("POS transaction was not found.")
         assert_same_store(actor, sale.store_id)
+        if (
+            actor.role == UserRole.CASHIER
+            and not actor.has_permission(Permission.REPORTS_READ)
+            and sale.cashier_id != actor.user_id
+        ):
+            raise ForbiddenError("Kasir hanya dapat mengakses struk transaksi miliknya sendiri.")
         if SaleStatus(sale.status) in EDITABLE_CART_STATUSES and not can_view_drafts:
             raise ForbiddenError("Your role cannot view preview receipts for draft POS carts.")
         return sale

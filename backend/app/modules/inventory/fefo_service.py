@@ -258,6 +258,7 @@ class FEFOAllocationService:
                     quantity_change=-take,
                     quantity_before=qty_before,
                     quantity_after=qty_after,
+                    unit_snapshot=batch.unit_snapshot,
                     reference_type=ref_type,
                     reference_id=ref_id,
                     reason="fefo_sale_allocation",

@@ -18,6 +18,8 @@ from app.modules.payments.creation_service import PaymentCreationService
 from app.modules.payments.reconciliation_service import PaymentReconciliationService
 from app.modules.payments.schemas import (
     CancelPaymentRequest,
+    CashPaymentResponse,
+    CreateCashPaymentRequest,
     CreateQRISPaymentRequest,
     MidtransWebhookPayload,
     PaymentAttemptHistoryResponse,
@@ -85,6 +87,26 @@ def create_qris_payment(
         actor,
         effective_payload,
     )
+
+
+@router.post(
+    "/cash",
+    response_model=CashPaymentResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_payment_api)],
+)
+def record_cash_payment(
+    payload: CreateCashPaymentRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    actor: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_session),
+) -> CashPaymentResponse:
+    """Record and validate a cash POS payment atomically with FEFO stock deduction."""
+    effective_key = payload.idempotency_key or (
+        idempotency_key.strip() if idempotency_key else None
+    )
+    effective_payload = payload.model_copy(update={"idempotency_key": effective_key})
+    return PaymentCreationService(db).record_cash_payment(actor, effective_payload)
 
 
 @router.get("/by-sale/{sale_id}", response_model=PaymentResponse)

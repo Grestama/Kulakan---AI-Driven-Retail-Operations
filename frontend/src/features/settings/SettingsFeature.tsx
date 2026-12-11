@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Palette, Plus, Power, RefreshCw, Shield, Users } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Bell, MessageSquare, Palette, Plus, Power, RefreshCw, Shield, Users } from "lucide-react";
 import { notificationService, userService } from "@/services";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { hasPermission } from "@/lib/permissions/rbac";
@@ -14,7 +15,6 @@ import type {
   NotificationSettingsResponse,
 } from "@/types/notification";
 import {
-  Alert,
   ConfirmationDialog,
   EmptyState,
   ErrorState,
@@ -42,6 +42,11 @@ import {
   type DataTableColumn,
 } from "@/components/ui";
 
+const WhatsAppOpsPanel = dynamic(() => import("@/features/settings/WhatsAppOpsPanel"), {
+  loading: () => <Skeleton className="h-56 w-full rounded-xl" />,
+});
+import { StoreProfileAndSchedulerCard } from "@/features/settings/StoreProfileAndSchedulerCard";
+
 export function SettingsFeature() {
   const { user } = useAuth();
   const { pushToast } = useToast();
@@ -56,9 +61,9 @@ export function SettingsFeature() {
       : canReadAudit
         ? "audit"
         : "appearance";
-  const [tab, setTab] = React.useState<"notifications" | "users" | "audit" | "appearance">(
-    defaultTab,
-  );
+  const [tab, setTab] = React.useState<
+    "notifications" | "users" | "audit" | "whatsapp_ops" | "appearance"
+  >(defaultTab);
 
   // Notification Settings state
   const [settings, setSettings] = React.useState<NotificationSettingsResponse | null>(null);
@@ -219,13 +224,42 @@ export function SettingsFeature() {
     }
   };
 
+  const handleApproveOrActivateUser = async (target: UserProfile) => {
+    try {
+      await userService.updateUserStatus(target.id, {
+        account_status: "active",
+        ...(target.pending_supplier_id ? { link_supplier_id: target.pending_supplier_id } : {}),
+      });
+      pushToast({
+        tone: "success",
+        title: target.account_status === "pending" ? "Akun disetujui" : "Akun diaktifkan kembali",
+        message: `${target.full_name} kini dapat masuk ke Kulakan sesuai perannya.`,
+      });
+      await loadTab();
+    } catch (err) {
+      const apiErr = err instanceof ApiClientError ? err : null;
+      pushToast({
+        tone: "danger",
+        title: apiErr?.userTitle ?? "Gagal memperbarui status akun",
+        message: apiErr?.userMessage ?? "Periksa kembali status akun pengguna.",
+      });
+    }
+  };
+
   const userColumns: DataTableColumn<UserProfile>[] = [
     {
       key: "name",
       header: "Pengguna",
       render: (row) => (
         <div>
-          <p className="font-semibold text-text-primary">{row.full_name}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="font-semibold text-text-primary">{row.full_name}</p>
+            {row.auth_providers?.includes("google") ? (
+              <Badge tone="info" size="sm">
+                Google
+              </Badge>
+            ) : null}
+          </div>
           <p className="text-xs text-text-muted">{row.email}</p>
         </div>
       ),
@@ -238,19 +272,40 @@ export function SettingsFeature() {
     {
       key: "status",
       header: "Status",
-      render: (row) => (
-        <StatusBadge
-          tone={row.is_active ? "success" : "neutral"}
-          label={row.is_active ? "Aktif" : "Nonaktif"}
-        />
-      ),
+      render: (row) => {
+        const status = row.account_status ?? (row.is_active ? "active" : "disabled");
+        const meta =
+          status === "active"
+            ? { tone: "success" as const, label: "Aktif" }
+            : status === "pending"
+              ? { tone: "warning" as const, label: "Menunggu" }
+              : status === "suspended"
+                ? { tone: "warning" as const, label: "Ditangguhkan" }
+                : { tone: "neutral" as const, label: "Nonaktif" };
+        return <StatusBadge tone={meta.tone} label={meta.label} />;
+      },
     },
     {
       key: "actions",
       header: "Tindakan",
       align: "right",
-      render: (row) =>
-        row.is_active && row.id !== user?.id ? (
+      render: (row) => {
+        const status = row.account_status ?? (row.is_active ? "active" : "disabled");
+        if (row.id === user?.id) {
+          return <span className="text-xs text-text-muted">Akun Anda</span>;
+        }
+        if (status === "pending" || status === "suspended" || !row.is_active) {
+          return (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleApproveOrActivateUser(row)}
+            >
+              {status === "pending" ? "Setujui" : "Aktifkan"}
+            </Button>
+          );
+        }
+        return (
           <Button
             variant="ghost"
             size="sm"
@@ -260,9 +315,8 @@ export function SettingsFeature() {
           >
             Nonaktifkan
           </Button>
-        ) : (
-          <span className="text-xs text-text-muted">-</span>
-        ),
+        );
+      },
     },
   ];
 
@@ -308,7 +362,7 @@ export function SettingsFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Pengaturan Toko"
-        description="Kelola konfigurasi peringatan kedaluwarsa & stok kritis, akun staf toko, serta telusuri log aktivitas bisnis immutable."
+        description="Atur batas peringatan, akun staf, tampilan tema, dan riwayat aktivitas."
         breadcrumbs={[{ label: "Kulakan" }, { label: "Pengaturan" }]}
       />
 
@@ -362,6 +416,20 @@ export function SettingsFeature() {
           <button
             type="button"
             role="tab"
+            aria-selected={tab === "whatsapp_ops"}
+            onClick={() => setTab("whatsapp_ops")}
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
+              tab === "whatsapp_ops"
+                ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
+                : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
+            }`}
+          >
+            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+            Kanal WhatsApp Ops
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === "appearance"}
             onClick={() => setTab("appearance")}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
@@ -374,7 +442,7 @@ export function SettingsFeature() {
             Tampilan &amp; Tema
           </button>
         </div>
-        {tab !== "appearance" ? (
+        {tab !== "appearance" && tab !== "whatsapp_ops" ? (
           <Button
             variant="ghost"
             size="sm"
@@ -394,9 +462,7 @@ export function SettingsFeature() {
               <CardTitle>Tema Tampilan Aplikasi</CardTitle>
             </div>
             <CardDescription>
-              Pilih tampilan siang (Terang), malam (Gelap), atau ikuti preferensi perangkat Anda.
-              Seluruh kode QR pembayaran dan foto nota OCR tetap dijaga agar akurat dan mudah
-              dipindai pada kedua tema.
+              Pilih mode Terang, Gelap, atau ikuti preferensi perangkat Anda.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -421,7 +487,15 @@ export function SettingsFeature() {
         </Card>
       ) : null}
 
-      {error && tab !== "appearance" ? (
+      {tab === "whatsapp_ops" ? (
+        <WhatsAppOpsPanel
+          canEditTemplates={
+            canManageNotif || hasPermission(user, "suppliers:manage") || hasPermission(user, "settings:manage")
+          }
+        />
+      ) : null}
+
+      {error && tab !== "appearance" && tab !== "whatsapp_ops" ? (
         <ErrorState
           title={error.userTitle}
           description={error.userMessage}
@@ -569,6 +643,8 @@ export function SettingsFeature() {
         </Card>
       ) : null}
 
+      {tab === "notifications" && canManageNotif ? <StoreProfileAndSchedulerCard /> : null}
+
       {tab === "users" && canManageUsers ? (
         <Card>
           <CardHeader>
@@ -611,10 +687,9 @@ export function SettingsFeature() {
               <div className="flex items-center gap-2">
                 <Shield className="h-5 w-5 text-primary" />
                 <div>
-                  <CardTitle>Riwayat Aktivitas Bisnis (Read-Only)</CardTitle>
+                  <CardTitle>Riwayat Aktivitas</CardTitle>
                   <CardDescription>
-                    Catatan append-only tersanitasi untuk penjualan, perubahan harga, konsinyasi,
-                    stok, OCR, dan persetujuan laporan.
+                    Catatan permanen perubahan stok, nota, harga, penjualan, dan persetujuan.
                   </CardDescription>
                 </div>
               </div>
@@ -631,11 +706,6 @@ export function SettingsFeature() {
             </div>
           </CardHeader>
           <CardContent>
-            <Alert
-              tone="info"
-              message="Log aktivitas bersifat permanen (immutable) dan tidak dapat diubah atau dihapus demi integritas audit."
-              className="mb-4"
-            />
             <DataTable
               columns={auditColumns}
               data={auditLogs}

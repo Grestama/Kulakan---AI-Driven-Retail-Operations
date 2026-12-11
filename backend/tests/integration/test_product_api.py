@@ -161,11 +161,28 @@ def test_product_crud_filtering_pagination_and_audit_trail(
     assert len(paginated.json()["items"]) == 1
     assert paginated.json()["items"][0]["id"] == p2["id"]
 
-    # Update name & price
-    patch_resp = client.patch(
+    # Store Admin cannot change sale_price without owner delegation (403)
+    price_denied = client.patch(
         f"/api/v1/products/{p2['id']}",
         headers=_auth(tokens, "admin_a"),
         json={"name": "Geplak Bantul", "sale_price": "22500.00"},
+    )
+    assert price_denied.status_code == 403
+
+    # Store Admin CAN update operational metadata (name) without changing price
+    admin_meta_patch = client.patch(
+        f"/api/v1/products/{p2['id']}",
+        headers=_auth(tokens, "admin_a"),
+        json={"name": "Geplak Bantul"},
+    )
+    assert admin_meta_patch.status_code == 200
+    assert admin_meta_patch.json()["name"] == "Geplak Bantul"
+
+    # Store Owner updates sale_price
+    patch_resp = client.patch(
+        f"/api/v1/products/{p2['id']}",
+        headers=_auth(tokens, "owner_a"),
+        json={"sale_price": "22500.00"},
     )
     assert patch_resp.status_code == 200
     assert patch_resp.json()["name"] == "Geplak Bantul"
@@ -200,11 +217,11 @@ def test_product_crud_filtering_pagination_and_audit_trail(
         ).all()
         assert [a.action for a in p2_audits] == [
             "product.created",
-            "product.price_changed",
             "product.updated",
+            "product.price_changed",
             "product.deactivated",
         ]
-        assert p2_audits[1].metadata_json == {
+        assert p2_audits[2].metadata_json == {
             "previous_sale_price": "20000.00",
             "new_sale_price": "22500.00",
         }

@@ -82,6 +82,23 @@ def rate_limit_login(
     )
 
 
+def rate_limit_register(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply configured per-minute rate limiting to the UMKM registration endpoint."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"auth:register:{client_ip}",
+        max_requests=settings.auth_login_rate_limit_per_minute,
+        window_seconds=60,
+        message="Terlalu banyak percobaan pendaftaran akun. Silakan tunggu sebentar.",
+    )
+
+
 def rate_limit_refresh(
     request: Request,
     settings: Settings = Depends(get_settings_dependency),
@@ -180,4 +197,72 @@ def rate_limit_notifications(
         max_requests=settings.notification_rate_limit_per_minute,
         window_seconds=60,
         message="Too many notification evaluation requests. Please try again later.",
+    )
+
+
+def rate_limit_supplier_qr_resolve(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply per-minute IP rate limiting to public Supplier QR identity lookups."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"suppliers:qr_resolve:{client_ip}",
+        max_requests=30,
+        window_seconds=60,
+        message="Terlalu banyak permintaan pemeriksaan QR pemasok. Coba lagi sebentar.",
+    )
+
+
+def rate_limit_google_auth(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply per-minute IP rate limiting to Google OAuth / onboarding endpoints."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"auth:google:{client_ip}",
+        max_requests=settings.google_auth_rate_limit_per_minute,
+        window_seconds=60,
+        message="Terlalu banyak percobaan autentikasi Google. Coba lagi beberapa saat lagi.",
+    )
+
+
+def rate_limit_activation_resolve(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply per-minute IP rate limiting to Supplier Activation token lookups."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"supplier:activate:{client_ip}",
+        max_requests=settings.supplier_activation_rate_limit_per_minute,
+        window_seconds=60,
+        message="Terlalu banyak permintaan aktivasi supplier. Coba lagi sebentar.",
+    )
+
+
+def rate_limit_whatsapp_webhook(
+    request: Request,
+    settings: Settings = Depends(get_settings_dependency),
+) -> None:
+    """Apply per-minute IP rate limiting to Meta WhatsApp Cloud webhook endpoints."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    client_ip = extract_client_ip(request)
+    limiter.check_rate_limit(
+        f"whatsapp:webhook:{client_ip}",
+        max_requests=settings.whatsapp_webhook_rate_limit_per_minute,
+        window_seconds=60,
+        message="Batas permintaan webhook WhatsApp terlampaui.",
     )

@@ -12,8 +12,10 @@ from app.ai.nlu.schemas import QuantityValidationStatus, VoiceIntent
 from app.ai.product_matching.schemas import MatchStatus
 from app.modules.inventory.schemas import FEFOAllocationLine
 from app.modules.pos.enums import (
+    IngredientDeductionStatus,
     SaleInputSource,
     SaleItemSource,
+    SaleRefundStatus,
     SaleStatus,
     StockDeductionStatus,
 )
@@ -249,6 +251,7 @@ class SaleResponse(BaseModel):
     id: uuid.UUID
     store_id: uuid.UUID
     cashier_id: uuid.UUID
+    shift_id: uuid.UUID | None = None
     transaction_number: str | None
     status: SaleStatus
     input_source: SaleInputSource
@@ -264,6 +267,10 @@ class SaleResponse(BaseModel):
     cancellation_reason: str | None
     stock_deduction_status: StockDeductionStatus
     stock_deducted_at: datetime | None
+    ingredient_deduction_status: IngredientDeductionStatus = (
+        IngredientDeductionStatus.NOT_APPLICABLE
+    )
+    refund_status: SaleRefundStatus = SaleRefundStatus.NONE
     paid_at: datetime | None
     payment_reference: str | None
     payment_method: str | None

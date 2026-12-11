@@ -9,7 +9,12 @@ import tempfile
 import time
 from collections import defaultdict
 
-from app.integrations.ocr_provider.base import OCRProvider, OCRProviderResult, OCRTextRegion
+from app.integrations.ocr_provider.base import (
+    OCRProvider,
+    OCRProviderResult,
+    OCRTextRegion,
+    OCRWordToken,
+)
 from app.modules.ocr.exceptions import (
     OCRProviderError,
     OCRProviderNotConfiguredError,
@@ -117,13 +122,38 @@ class TesseractCLIProvider(OCRProvider):
                 else None
             )
             confs: list[float] = []
+            word_tokens: list[OCRWordToken] = []
             for w in words:
+                w_text = (w.get("text") or "").strip()
+                w_conf: float | None = None
                 try:
                     c = float(w.get("conf", "-1"))
                     if 0.0 <= c <= 100.0:
-                        confs.append(c / 100.0)
+                        w_conf = round(c / 100.0, 4)
+                        confs.append(w_conf)
                 except ValueError:
-                    continue
+                    w_conf = None
+                w_bbox: list[int] | None = None
+                if (
+                    (w.get("left") or "").isdigit()
+                    and (w.get("top") or "").isdigit()
+                    and (w.get("width") or "").isdigit()
+                    and (w.get("height") or "").isdigit()
+                ):
+                    w_bbox = [
+                        int(w["left"]),
+                        int(w["top"]),
+                        max(0, int(w["width"])),
+                        max(0, int(w["height"])),
+                    ]
+                if w_text:
+                    word_tokens.append(
+                        OCRWordToken(
+                            text=w_text,
+                            confidence=w_conf,
+                            bounding_box=w_bbox,
+                        )
+                    )
             line_conf = round(sum(confs) / len(confs), 4) if confs else None
             regions.append(
                 OCRTextRegion(
@@ -131,6 +161,8 @@ class TesseractCLIProvider(OCRProvider):
                     confidence=line_conf,
                     bounding_box=bbox,
                     line_index=idx,
+                    words=word_tokens,
+                    confidence_granularity="word" if confs else "none",
                 )
             )
 
@@ -138,12 +170,15 @@ class TesseractCLIProvider(OCRProvider):
         all_confs = [r.confidence for r in regions if r.confidence is not None]
         overall = round(sum(all_confs) / len(all_confs), 4) if all_confs else None
         duration_ms = max(1, int((time.perf_counter() - started) * 1000))
+        has_conf = bool(all_confs)
         return OCRProviderResult(
             provider_name=self.provider_name,
             model_version=self.model_version,
             raw_text=raw_text,
             regions=regions,
             overall_confidence=overall,
+            confidence_granularity="word" if has_conf else "none",
+            confidence_available=has_conf,
             language=language,
             processing_duration_ms=duration_ms,
             provider_status="empty" if not raw_text else "ok",

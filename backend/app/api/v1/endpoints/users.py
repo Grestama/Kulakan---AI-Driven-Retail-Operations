@@ -2,15 +2,23 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.security.dependencies import AuthContext, require_any_permission
+from app.core.security.dependencies import (
+    AuthContext,
+    require_any_permission,
+    require_permissions,
+)
 from app.core.security.permissions import Permission, UserRole
 from app.modules.users.schemas import (
     CreateUserRequest,
+    ResetUserPasswordRequest,
+    ResetUserPasswordResponse,
+    UpdateUserPermissionsRequest,
     UpdateUserRequest,
     UpdateUserRoleRequest,
+    UpdateUserStatusRequest,
     UserListResponse,
     UserResponse,
 )
@@ -21,8 +29,10 @@ router = APIRouter()
 
 _require_user_admin = require_any_permission(
     Permission.USERS_MANAGE,
+    Permission.USERS_MANAGE_CASHIERS,
     Permission.PLATFORM_MANAGE,
 )
+_require_owner_user_manage = require_permissions(Permission.USERS_MANAGE)
 
 
 @router.get("", response_model=UserListResponse)
@@ -91,6 +101,47 @@ def update_user_role(
     """Reassign a target user's role within strict authorization boundaries."""
     service = UserService(db)
     return service.update_user_role(actor, user_id, payload)
+
+
+@router.patch("/{user_id}/status", response_model=UserResponse)
+def update_user_status(
+    user_id: uuid.UUID,
+    payload: UpdateUserStatusRequest,
+    actor: AuthContext = Depends(_require_user_admin),
+    db: Session = Depends(get_db_session),
+) -> UserResponse:
+    """Update a user's lifecycle status (active/pending/suspended/disabled) within scope."""
+    service = UserService(db)
+    return service.update_user_status(
+        actor,
+        user_id,
+        account_status=payload.account_status,
+        link_supplier_id=payload.link_supplier_id,
+    )
+
+
+@router.patch("/{user_id}/permissions", response_model=UserResponse)
+def update_user_permissions(
+    user_id: uuid.UUID,
+    payload: UpdateUserPermissionsRequest,
+    actor: AuthContext = Depends(_require_owner_user_manage),
+    db: Session = Depends(get_db_session),
+) -> UserResponse:
+    """Delegate or revoke allowed role permissions for an internal account (Store Owner only)."""
+    service = UserService(db)
+    return service.update_user_permissions(actor, user_id, payload)
+
+
+@router.post("/{user_id}/reset-password", response_model=ResetUserPasswordResponse)
+def reset_user_password(
+    user_id: uuid.UUID,
+    payload: ResetUserPasswordRequest = Body(default_factory=ResetUserPasswordRequest),
+    actor: AuthContext = Depends(_require_user_admin),
+    db: Session = Depends(get_db_session),
+) -> ResetUserPasswordResponse:
+    """Reset password for an internal staff account and revoke active sessions."""
+    service = UserService(db)
+    return service.reset_user_password(actor, user_id, payload)
 
 
 @router.post("/{user_id}/deactivate", response_model=UserResponse)

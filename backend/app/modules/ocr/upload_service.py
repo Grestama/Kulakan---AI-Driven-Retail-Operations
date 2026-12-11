@@ -16,7 +16,7 @@ from app.core.security.dependencies import (
     assert_store_parameter_matches_scope,
 )
 from app.core.security.permissions import Permission
-from app.db.models.ocr_document import OCRDocument, OCRRevisionHistory
+from app.db.models.ocr_document import OCRDocument, OCRFailureRecord, OCRRevisionHistory
 from app.integrations.object_storage import (
     ObjectStorageProvider,
     build_private_storage_key,
@@ -29,6 +29,7 @@ from app.modules.ocr.enums import (
     ImageQualityStatus,
     OCRDocumentStatus,
     OCRDocumentType,
+    OCRFailureCategory,
 )
 from app.modules.ocr.exceptions import (
     InvalidOCRDataError,
@@ -145,6 +146,32 @@ class OCRUploadService:
                 if blocking_messages
                 else "Gambar nota tidak terbaca untuk pemrosesan OCR."
             )
+            blocking_codes = {
+                issue.code for issue in quality_report.issues if issue.severity == "blocking"
+            }
+            if "IMAGE_TOO_BLURRY" in blocking_codes:
+                fail_cat = OCRFailureCategory.BLURRY_IMAGE
+            elif blocking_codes & {"DOCUMENT_CROPPED", "IMAGE_CROPPED", "IMAGE_EDGES_CLIPPED"}:
+                fail_cat = OCRFailureCategory.CROPPED_RECEIPT
+            else:
+                fail_cat = OCRFailureCategory.INVALID_EXTRACTION
+            primary_code = next(iter(sorted(blocking_codes)), "UNREADABLE_IMAGE")
+            self._session.add(
+                OCRFailureRecord(
+                    store_id=scoped_store_id,
+                    document_id=None,
+                    extraction_id=None,
+                    failure_category=fail_cat.value,
+                    source_stage="upload_quality_gate",
+                    error_code=primary_code,
+                    detail=summary_msg[:500],
+                    actor_id=actor.user_id,
+                )
+            )
+            try:
+                self._session.commit()
+            except Exception:
+                self._session.rollback()
             raise UnreadableImageError(
                 summary_msg,
                 details={

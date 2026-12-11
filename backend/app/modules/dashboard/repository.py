@@ -9,13 +9,16 @@ from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.security.dependencies import get_cached_store
+from app.db.models.cashier_shift import CashierShift
 from app.db.models.financial import (
     Expense,
     FinancialReport,
     SupplierSettlementStatement,
 )
 from app.db.models.inventory_batch import InventoryBatch
+from app.db.models.kitchen_tracking import StockCountSession
 from app.db.models.notification import Notification
+from app.db.models.ocr_document import OCRDocument
 from app.db.models.payment import Payment
 from app.db.models.product import Product
 from app.db.models.sale import Sale
@@ -23,6 +26,7 @@ from app.db.models.stock_movement import StockMovement
 from app.db.models.stock_reservation import StockReservation
 from app.db.models.store import Store
 from app.db.models.supplier import Supplier
+from app.db.models.user import User
 from app.modules.financial.enums import (
     ExpenseStatus,
     FinancialReportStatus,
@@ -46,6 +50,7 @@ class DashboardRepository:
         store_id: uuid.UUID,
         start_utc: datetime,
         end_utc: datetime,
+        cashier_id: uuid.UUID | None = None,
     ) -> list[tuple[str, int, Decimal]]:
         """Group sales counts & grand totals using paid_at (for paid) or transaction_date."""
         effective_ts = func.coalesce(Sale.paid_at, Sale.transaction_date)
@@ -60,8 +65,10 @@ class DashboardRepository:
                 effective_ts >= start_utc,
                 effective_ts < end_utc,
             )
-            .group_by(Sale.status)
         )
+        if cashier_id is not None:
+            stmt = stmt.where(Sale.cashier_id == cashier_id)
+        stmt = stmt.group_by(Sale.status)
         rows = self._session.execute(stmt).all()
         return [(str(r[0]), int(r[1]), Decimal(str(r[2]))) for r in rows]
 
@@ -71,24 +78,24 @@ class DashboardRepository:
         store_id: uuid.UUID,
         start_utc: datetime,
         end_utc: datetime,
+        cashier_id: uuid.UUID | None = None,
     ) -> list[tuple[str, str, str, int, Decimal]]:
         """Group verified payment statuses, methods, and reconciliation states in one query."""
         effective_ts = func.coalesce(Payment.paid_at, Payment.created_at)
-        stmt = (
-            select(
-                Payment.status,
-                Payment.payment_method,
-                Payment.reconciliation_status,
-                func.count(Payment.id),
-                func.coalesce(func.sum(Payment.amount), Decimal("0.00")),
-            )
-            .where(
-                Payment.store_id == store_id,
-                effective_ts >= start_utc,
-                effective_ts < end_utc,
-            )
-            .group_by(Payment.status, Payment.payment_method, Payment.reconciliation_status)
+        stmt = select(
+            Payment.status,
+            Payment.payment_method,
+            Payment.reconciliation_status,
+            func.count(Payment.id),
+            func.coalesce(func.sum(Payment.amount), Decimal("0.00")),
         )
+        if cashier_id is not None:
+            stmt = stmt.join(Sale, Sale.id == Payment.sale_id).where(Sale.cashier_id == cashier_id)
+        stmt = stmt.where(
+            Payment.store_id == store_id,
+            effective_ts >= start_utc,
+            effective_ts < end_utc,
+        ).group_by(Payment.status, Payment.payment_method, Payment.reconciliation_status)
         rows = self._session.execute(stmt).all()
         return [(str(r[0]), str(r[1]), str(r[2]), int(r[3]), Decimal(str(r[4]))) for r in rows]
 
@@ -572,3 +579,248 @@ class DashboardRepository:
             "critical_unresolved_count": critical_total,
             "by_type": by_type,
         }
+
+    def list_recent_stock_movements(
+        self,
+        *,
+        store_id: uuid.UUID,
+        limit: int = 8,
+    ) -> list[dict[str, Any]]:
+        """Fetch latest stock movement activity without cost or margin fields."""
+        stmt = (
+            select(
+                StockMovement.id,
+                StockMovement.product_id,
+                Product.name,
+                Product.unit,
+                StockMovement.movement_type,
+                StockMovement.quantity_change,
+                StockMovement.reason,
+                StockMovement.created_at,
+            )
+            .join(Product, Product.id == StockMovement.product_id)
+            .where(StockMovement.store_id == store_id)
+            .order_by(StockMovement.created_at.desc())
+            .limit(limit)
+        )
+        rows = self._session.execute(stmt).all()
+        return [
+            {
+                "id": r[0],
+                "product_id": r[1],
+                "product_name": str(r[2]),
+                "unit": str(r[3]),
+                "movement_type": str(r[4]),
+                "quantity_change": int(r[5]),
+                "reason": str(r[6]) if r[6] else None,
+                "created_at": r[7],
+            }
+            for r in rows
+        ]
+
+    def count_pending_ocr_documents(self, *, store_id: uuid.UUID) -> int:
+        stmt = select(func.count(OCRDocument.id)).where(
+            OCRDocument.store_id == store_id,
+            OCRDocument.processing_status.in_(
+                ["uploaded", "processing", "extracted", "review_required", "verified"]
+            ),
+        )
+        return int(self._session.scalar(stmt) or 0)
+
+    def count_open_stock_counts(self, *, store_id: uuid.UUID) -> int:
+        stmt = select(func.count(StockCountSession.id)).where(
+            StockCountSession.store_id == store_id,
+            StockCountSession.status == "draft",
+        )
+        return int(self._session.scalar(stmt) or 0)
+
+    def list_open_shifts_summary(self, *, store_id: uuid.UUID) -> list[dict[str, Any]]:
+        """Fetch currently open cashier shifts with live transaction counts."""
+        tx_subq = (
+            select(
+                Sale.shift_id.label("shift_id"),
+                func.count(Sale.id).label("tx_count"),
+            )
+            .where(
+                Sale.store_id == store_id,
+                Sale.shift_id.is_not(None),
+                Sale.status == "paid",
+            )
+            .group_by(Sale.shift_id)
+            .subquery()
+        )
+        stmt = (
+            select(
+                CashierShift.id,
+                CashierShift.shift_number,
+                CashierShift.cashier_id,
+                User.full_name,
+                CashierShift.opened_at,
+                func.coalesce(tx_subq.c.tx_count, 0),
+            )
+            .join(User, User.id == CashierShift.cashier_id)
+            .outerjoin(tx_subq, tx_subq.c.shift_id == CashierShift.id)
+            .where(
+                CashierShift.store_id == store_id,
+                CashierShift.status == "open",
+            )
+            .order_by(CashierShift.opened_at.asc())
+        )
+        return [
+            {
+                "shift_id": r[0],
+                "shift_number": str(r[1]),
+                "cashier_id": r[2],
+                "cashier_name": str(r[3]),
+                "opened_at": r[4],
+                "total_transactions_count": int(r[5]),
+            }
+            for r in self._session.execute(stmt).all()
+        ]
+
+    def get_cashier_open_shift_summary(
+        self,
+        *,
+        store_id: uuid.UUID,
+        cashier_id: uuid.UUID,
+    ) -> dict[str, Any] | None:
+        shift = self._session.scalars(
+            select(CashierShift).where(
+                CashierShift.store_id == store_id,
+                CashierShift.cashier_id == cashier_id,
+                CashierShift.status == "open",
+            )
+        ).first()
+        if shift is None:
+            return None
+
+        rows = self._session.execute(
+            select(
+                Sale.status,
+                Sale.payment_method,
+                func.count(Sale.id),
+                func.coalesce(func.sum(Sale.grand_total), Decimal("0.00")),
+            )
+            .where(
+                Sale.store_id == store_id,
+                Sale.shift_id == shift.id,
+                Sale.status.in_(["paid", "awaiting_payment"]),
+            )
+            .group_by(Sale.status, Sale.payment_method)
+        ).all()
+
+        cash_total = Decimal("0.00")
+        qris_total = Decimal("0.00")
+        paid_cnt = 0
+        pending_cnt = 0
+        for st_val, pm_val, cnt, amt in rows:
+            dec_amt = Decimal(str(amt)).quantize(Decimal("0.01"))
+            if st_val == "paid":
+                paid_cnt += int(cnt)
+                if pm_val == "cash":
+                    cash_total += dec_amt
+                else:
+                    qris_total += dec_amt
+            elif st_val == "awaiting_payment":
+                pending_cnt += int(cnt)
+
+        opening_cash = Decimal(shift.opening_cash).quantize(Decimal("0.01"))
+        return {
+            "shift_id": shift.id,
+            "shift_number": shift.shift_number,
+            "opened_at": shift.opened_at,
+            "opening_cash": opening_cash,
+            "cash_sales_total": cash_total.quantize(Decimal("0.01")),
+            "qris_sales_total": qris_total.quantize(Decimal("0.01")),
+            "expected_cash": (opening_cash + cash_total).quantize(Decimal("0.01")),
+            "transactions_count": paid_cnt,
+            "pending_transactions_count": pending_cnt,
+        }
+
+    def list_cashier_sales_in_period(
+        self,
+        *,
+        store_id: uuid.UUID,
+        cashier_id: uuid.UUID,
+        start_utc: datetime,
+        end_utc: datetime,
+        limit: int = 10,
+    ) -> tuple[dict[str, Any], list[Sale], list[Sale]]:
+        """Compute today's cashier-scoped metrics, unfinished orders, and recent sales."""
+        from sqlalchemy.orm import selectinload
+
+        effective_ts = func.coalesce(Sale.paid_at, Sale.transaction_date)
+        agg_rows = self._session.execute(
+            select(
+                Sale.status,
+                Sale.payment_method,
+                func.count(Sale.id),
+                func.coalesce(func.sum(Sale.grand_total), Decimal("0.00")),
+            )
+            .where(
+                Sale.store_id == store_id,
+                Sale.cashier_id == cashier_id,
+                Sale.status.not_in(["draft", "awaiting_confirmation"]),
+                effective_ts >= start_utc,
+                effective_ts < end_utc,
+            )
+            .group_by(Sale.status, Sale.payment_method)
+        ).all()
+
+        total_orders = 0
+        paid_count = 0
+        awaiting_count = 0
+        cancelled_count = 0
+        cash_total = Decimal("0.00")
+        qris_total = Decimal("0.00")
+        for st_val, pm_val, cnt, amt in agg_rows:
+            c = int(cnt)
+            dec_amt = Decimal(str(amt)).quantize(Decimal("0.01"))
+            total_orders += c
+            if st_val == "paid":
+                paid_count += c
+                if pm_val == "cash":
+                    cash_total += dec_amt
+                else:
+                    qris_total += dec_amt
+            elif st_val == "awaiting_payment":
+                awaiting_count += c
+            elif st_val == "cancelled":
+                cancelled_count += c
+
+        unfinished = list(
+            self._session.scalars(
+                select(Sale)
+                .options(selectinload(Sale.items))
+                .where(
+                    Sale.store_id == store_id,
+                    Sale.cashier_id == cashier_id,
+                    Sale.status == "awaiting_payment",
+                )
+                .order_by(Sale.transaction_date.desc())
+                .limit(5)
+            ).all()
+        )
+        recent = list(
+            self._session.scalars(
+                select(Sale)
+                .options(selectinload(Sale.items))
+                .where(
+                    Sale.store_id == store_id,
+                    Sale.cashier_id == cashier_id,
+                    Sale.status.not_in(["draft", "awaiting_confirmation"]),
+                )
+                .order_by(Sale.transaction_date.desc())
+                .limit(limit)
+            ).all()
+        )
+        summary = {
+            "total_orders": total_orders,
+            "paid_count": paid_count,
+            "awaiting_payment_count": awaiting_count,
+            "cancelled_count": cancelled_count,
+            "cash_total": cash_total.quantize(Decimal("0.01")),
+            "qris_total": qris_total.quantize(Decimal("0.01")),
+            "total_collected": (cash_total + qris_total).quantize(Decimal("0.01")),
+        }
+        return summary, unfinished, recent

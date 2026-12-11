@@ -12,7 +12,7 @@ from app.core.security.dependencies import (
     assert_same_store,
     assert_store_parameter_matches_scope,
 )
-from app.core.security.permissions import UserRole
+from app.core.security.permissions import Permission, UserRole
 from app.db.models.product import Product
 from app.db.models.product_alias import ProductAlias
 from app.modules.audit.service import AuditService
@@ -41,6 +41,7 @@ from app.modules.products.validators import (
     MAX_CATEGORY_LENGTH,
     MAX_PRODUCT_NAME_LENGTH,
     MAX_UNIT_LENGTH,
+    ProductCatalogType,
     ProductSortField,
     ProductStatus,
     clean_display_text,
@@ -93,8 +94,17 @@ class ProductService:
             unit=product.unit,
             sale_price=Decimal(product.sale_price).quantize(Decimal("0.01")),
             status=ProductStatus(product.status),
+            catalog_type=ProductCatalogType(
+                getattr(product, "catalog_type", None) or ProductCatalogType.STANDARD.value
+            ),
             shelf_life_days=product.shelf_life_days,
             min_stock_threshold=product.min_stock_threshold,
+            target_stock_level=getattr(product, "target_stock_level", None),
+            preferred_supplier_id=getattr(product, "preferred_supplier_id", None),
+            reorder_lead_time_days=getattr(product, "reorder_lead_time_days", None),
+            default_purchase_unit=getattr(product, "default_purchase_unit", None),
+            default_purchase_pack_size=getattr(product, "default_purchase_pack_size", None),
+            reorder_notes=getattr(product, "reorder_notes", None),
             aliases=aliases,
             created_at=product.created_at,
             updated_at=product.updated_at,
@@ -181,6 +191,13 @@ class ProductService:
             seen_norm_aliases.add(norm_alias)
             prepared_aliases.append((cleaned_alias, norm_alias))
 
+        if (
+            payload.target_stock_level is not None
+            and payload.min_stock_threshold is not None
+            and payload.target_stock_level < payload.min_stock_threshold
+        ):
+            raise InvalidProductDataError("Target stok tidak boleh lebih kecil dari minimum stok.")
+
         product = Product(
             store_id=store_id,
             name=cleaned_name,
@@ -189,8 +206,19 @@ class ProductService:
             unit=cleaned_unit,
             sale_price=sale_price,
             status=ProductStatus.ACTIVE.value,
+            catalog_type=payload.catalog_type.value,
             shelf_life_days=shelf_life_days,
             min_stock_threshold=payload.min_stock_threshold,
+            target_stock_level=payload.target_stock_level,
+            preferred_supplier_id=payload.preferred_supplier_id,
+            reorder_lead_time_days=payload.reorder_lead_time_days,
+            default_purchase_unit=(
+                payload.default_purchase_unit.strip().lower()[:50]
+                if payload.default_purchase_unit
+                else None
+            ),
+            default_purchase_pack_size=payload.default_purchase_pack_size,
+            reorder_notes=payload.reorder_notes,
             created_by=actor.user_id,
             updated_by=actor.user_id,
         )
@@ -270,6 +298,7 @@ class ProductService:
         search: str | None = None,
         category: str | None = None,
         status: ProductStatus | None = None,
+        catalog_type: ProductCatalogType | None = None,
         sort_by: ProductSortField = ProductSortField.CREATED_AT,
         sort_order: Literal["asc", "desc"] = "desc",
         offset: int = 0,
@@ -293,6 +322,7 @@ class ProductService:
             normalized_search=norm_search,
             normalized_category=norm_category,
             status=effective_status,
+            catalog_type=catalog_type,
             sort_by=sort_by,
             sort_order=sort_order,
             offset=offset,
@@ -332,6 +362,7 @@ class ProductService:
             ("name", "Product name"),
             ("category", "Category"),
             ("unit", "Unit"),
+            ("catalog_type", "Catalog type"),
             ("sale_price", "Sale price"),
         ):
             if required_field in fields_set and getattr(payload, required_field) is None:
@@ -379,6 +410,10 @@ class ProductService:
             new_price = validate_sale_price(payload.sale_price)
             old_price = Decimal(product.sale_price).quantize(Decimal("0.01"))
             if new_price != old_price:
+                if not actor.has_permission(Permission.PRODUCTS_PRICE_UPDATE):
+                    raise ForbiddenError(
+                        "Perubahan harga jual produk memerlukan izin Pemilik Toko."
+                    )
                 price_change = {
                     "previous_sale_price": str(old_price),
                     "new_sale_price": str(new_price),
@@ -402,6 +437,42 @@ class ProductService:
                     "new": new_min_stock,
                 }
                 product.min_stock_threshold = new_min_stock
+
+        if "catalog_type" in fields_set and payload.catalog_type is not None:
+            new_ctype = payload.catalog_type.value
+            if new_ctype != product.catalog_type:
+                non_price_changes["catalog_type"] = {
+                    "old": product.catalog_type,
+                    "new": new_ctype,
+                }
+                product.catalog_type = new_ctype
+
+        for extra_col in (
+            "target_stock_level",
+            "preferred_supplier_id",
+            "reorder_lead_time_days",
+            "default_purchase_unit",
+            "default_purchase_pack_size",
+            "reorder_notes",
+        ):
+            if extra_col in fields_set:
+                new_val = getattr(payload, extra_col)
+                if extra_col == "default_purchase_unit" and new_val is not None:
+                    new_val = new_val.strip().lower()[:50]
+                old_val = getattr(product, extra_col)
+                if new_val != old_val:
+                    non_price_changes[extra_col] = {
+                        "old": str(old_val) if old_val is not None else None,
+                        "new": str(new_val) if new_val is not None else None,
+                    }
+                    setattr(product, extra_col, new_val)
+
+        if (
+            product.target_stock_level is not None
+            and product.min_stock_threshold is not None
+            and product.target_stock_level < product.min_stock_threshold
+        ):
+            raise InvalidProductDataError("Target stok tidak boleh lebih kecil dari minimum stok.")
 
         if non_price_changes or price_change:
             product.updated_by = actor.user_id

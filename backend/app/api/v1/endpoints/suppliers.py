@@ -1,10 +1,12 @@
 """Version 1 Supplier Management and Supplier-Product endpoints (/api/v1/suppliers/*)."""
 
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.core.config.settings import Settings
 from app.core.security.dependencies import (
     AuthContext,
     require_any_permission,
@@ -12,6 +14,42 @@ from app.core.security.dependencies import (
     require_store_scope,
 )
 from app.core.security.permissions import Permission
+from app.core.security.rate_limit import rate_limit_activation_resolve
+from app.modules.financial.schemas import (
+    DisputeSettlementRequest,
+    SupplierSettlementResponse,
+)
+from app.modules.shipments.schemas import (
+    CreateSupplierPortalShipmentRequest,
+    ShipmentListResponse,
+    ShipmentResponse,
+)
+from app.modules.shipments.service import ShipmentService
+from app.modules.suppliers.activation_schemas import (
+    ActivationInvitationListResponse,
+    ActivationInvitationResponse,
+    CreateActivationInvitationRequest,
+    PublicActivationResolveRequest,
+    PublicActivationResolveResponse,
+    RevokeActivationInvitationRequest,
+    VerifySupplierWhatsAppRequest,
+    VerifySupplierWhatsAppResponse,
+)
+from app.modules.suppliers.activation_service import SupplierActivationService
+from app.modules.suppliers.partner_token import (
+    JoinUmkmPartnerRequest,
+    JoinUmkmPartnerResponse,
+    StorePartnerTokenService,
+    SupplierPartnerListResponse,
+    SwitchUmkmPartnerRequest,
+    SwitchUmkmPartnerResponse,
+)
+from app.modules.suppliers.portal_schemas import (
+    SupplierPortalOverviewResponse,
+    SupplierPortalPeriodPreset,
+    SupplierPortalProductDetailResponse,
+)
+from app.modules.suppliers.portal_service import SupplierPortalService
 from app.modules.suppliers.schemas import (
     AddSupplierProductRequest,
     CreateSupplierRequest,
@@ -25,12 +63,16 @@ from app.modules.suppliers.schemas import (
 )
 from app.modules.suppliers.service import SupplierService
 from app.modules.suppliers.validators import CooperationStatus
-from app.shared.dependencies.database import get_db_session
+from app.shared.dependencies.database import get_db_session, get_settings_dependency
 
 router = APIRouter()
 
 _require_suppliers_read = require_permissions(Permission.SUPPLIERS_READ)
 _require_suppliers_manage = require_permissions(Permission.SUPPLIERS_MANAGE)
+_require_supplier_owner_action = require_permissions(
+    Permission.SUPPLIERS_MANAGE,
+    Permission.USERS_MANAGE,
+)
 _require_supplier_account_link = require_permissions(
     Permission.SUPPLIERS_MANAGE,
     Permission.USERS_MANAGE,
@@ -53,6 +95,169 @@ def get_my_supplier_profile(
     """Retrieve the authenticated supplier user's own linked supplier profile."""
     service = SupplierService(db)
     return service.get_my_supplier_profile(actor)
+
+
+@router.get(
+    "/me/partners",
+    response_model=SupplierPartnerListResponse,
+)
+def list_my_umkm_partners(
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+) -> SupplierPartnerListResponse:
+    """List all Mitra UMKM stores connected to the authenticated supplier account."""
+    return StorePartnerTokenService(db).list_my_partners(actor)
+
+
+@router.post(
+    "/me/partners/join",
+    response_model=JoinUmkmPartnerResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def join_umkm_partner_by_token(
+    payload: JoinUmkmPartnerRequest,
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> JoinUmkmPartnerResponse:
+    """Connect the authenticated supplier account to a Mitra UMKM via its 6-char partner token."""
+    return StorePartnerTokenService(db).join_partner_by_token(actor, payload, settings=settings)
+
+
+@router.post(
+    "/me/partners/switch",
+    response_model=SwitchUmkmPartnerResponse,
+)
+def switch_active_umkm_partner(
+    payload: SwitchUmkmPartnerRequest,
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> SwitchUmkmPartnerResponse:
+    """Switch active UMKM store workspace for a supplier linked to multiple UMKM partners."""
+    return StorePartnerTokenService(db).switch_active_partner(
+        actor, payload.store_id, settings=settings
+    )
+
+
+@router.get(
+    "/me/portal",
+    response_model=SupplierPortalOverviewResponse,
+)
+def get_my_supplier_portal_overview(
+    period: SupplierPortalPeriodPreset = Query(default=SupplierPortalPeriodPreset.CURRENT_MONTH),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+) -> SupplierPortalOverviewResponse:
+    """Return the complete isolated read-only Supplier Tracking Portal overview (Phase 13)."""
+    return SupplierPortalService(db).get_my_portal_overview(
+        actor,
+        preset=period,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+
+@router.get(
+    "/me/products/{product_id}",
+    response_model=SupplierPortalProductDetailResponse,
+)
+def get_my_supplier_product_detail(
+    product_id: uuid.UUID,
+    period: SupplierPortalPeriodPreset = Query(default=SupplierPortalPeriodPreset.CURRENT_MONTH),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+) -> SupplierPortalProductDetailResponse:
+    """Return full consignment lifecycle and StockMovement ledger for one own product."""
+    return SupplierPortalService(db).get_my_product_detail(
+        actor,
+        product_id,
+        preset=period,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+
+@router.get(
+    "/me/shipments",
+    response_model=ShipmentListResponse,
+)
+def get_my_supplier_shipments(
+    include_demo: bool = Query(default=True),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> ShipmentListResponse:
+    """List own supplier-submitted delivery shipments and Batch QR tracking status."""
+    return ShipmentService(db, settings).list_my_shipments(
+        actor,
+        include_demo=include_demo,
+        offset=offset,
+        limit=limit,
+    )
+
+
+@router.post(
+    "/me/shipments",
+    response_model=ShipmentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_my_supplier_shipment(
+    payload: CreateSupplierPortalShipmentRequest,
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> ShipmentResponse:
+    """Submit a consignment shipment directly from the authenticated Supplier Web Portal."""
+    return ShipmentService(db, settings).create_supplier_portal_shipment(actor, payload)
+
+
+@router.post(
+    "/me/settlements/{statement_id}/dispute",
+    response_model=SupplierSettlementResponse,
+)
+def dispute_my_supplier_settlement(
+    statement_id: uuid.UUID,
+    payload: DisputeSettlementRequest,
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+) -> SupplierSettlementResponse:
+    """Allow authenticated supplier to dispute an own ready_for_settlement statement."""
+    return SupplierPortalService(db).dispute_my_settlement(actor, statement_id, payload)
+
+
+@router.get(
+    "/me/shipments/{batch_qr_code}",
+    response_model=ShipmentResponse,
+)
+def get_my_supplier_shipment_by_batch_code(
+    batch_qr_code: str,
+    actor: AuthContext = Depends(_require_supplier_own_profile),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> ShipmentResponse:
+    """Fetch own batch shipment tracking view (enforces supplier login + ownership)."""
+    return ShipmentService(db, settings).get_my_shipment_by_batch_code(actor, batch_qr_code)
+
+
+@router.post(
+    "/activation/resolve",
+    response_model=PublicActivationResolveResponse,
+    dependencies=[Depends(rate_limit_activation_resolve)],
+)
+def resolve_public_activation_invitation(
+    payload: PublicActivationResolveRequest,
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> PublicActivationResolveResponse:
+    """Resolve non-sensitive invitation metadata for a Supplier Activation QR/link."""
+    return SupplierActivationService(db, settings).public_resolve_invitation(payload.payload)
 
 
 @router.post(
@@ -134,7 +339,7 @@ def update_supplier(
 )
 def deactivate_supplier(
     supplier_id: uuid.UUID,
-    actor: AuthContext = Depends(_require_suppliers_manage),
+    actor: AuthContext = Depends(_require_supplier_owner_action),
     db: Session = Depends(get_db_session),
 ) -> SupplierResponse:
     """Softly deactivate a supplier and revoke its active QR while preserving history."""
@@ -220,3 +425,72 @@ def deactivate_supplier_product(
     """Softly deactivate a supplier-product link while preserving consignment history."""
     service = SupplierService(db)
     return service.deactivate_supplier_product(actor, supplier_id, product_id)
+
+
+@router.post(
+    "/{supplier_id}/activation-invitations",
+    response_model=ActivationInvitationResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_store_scope)],
+)
+def create_supplier_activation_invitation(
+    supplier_id: uuid.UUID,
+    payload: CreateActivationInvitationRequest,
+    actor: AuthContext = Depends(_require_supplier_owner_action),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> ActivationInvitationResponse:
+    """Generate a single-use, expiring, revocable Supplier Activation QR & link."""
+    return SupplierActivationService(db, settings).create_invitation(actor, supplier_id, payload)
+
+
+@router.get(
+    "/{supplier_id}/activation-invitations",
+    response_model=ActivationInvitationListResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def list_supplier_activation_invitations(
+    supplier_id: uuid.UUID,
+    actor: AuthContext = Depends(_require_suppliers_manage),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> ActivationInvitationListResponse:
+    """List activation invitation history for a supplier (without exposing raw tokens)."""
+    return SupplierActivationService(db, settings).list_invitations(actor, supplier_id)
+
+
+@router.post(
+    "/{supplier_id}/activation-invitations/{invitation_id}/revoke",
+    response_model=ActivationInvitationResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def revoke_supplier_activation_invitation(
+    supplier_id: uuid.UUID,
+    invitation_id: uuid.UUID,
+    payload: RevokeActivationInvitationRequest,
+    actor: AuthContext = Depends(_require_supplier_owner_action),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> ActivationInvitationResponse:
+    """Revoke an unused Supplier Activation invitation immediately."""
+    return SupplierActivationService(db, settings).revoke_invitation(
+        actor, supplier_id, invitation_id, payload
+    )
+
+
+@router.post(
+    "/{supplier_id}/whatsapp-verify",
+    response_model=VerifySupplierWhatsAppResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def verify_supplier_whatsapp_number(
+    supplier_id: uuid.UUID,
+    payload: VerifySupplierWhatsAppRequest,
+    actor: AuthContext = Depends(_require_suppliers_manage),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> VerifySupplierWhatsAppResponse:
+    """Register and verify an official WhatsApp sender phone for consignment delivery alerts."""
+    return SupplierActivationService(db, settings).verify_supplier_whatsapp(
+        actor, supplier_id, payload
+    )

@@ -1,0 +1,2983 @@
+{
+  "dataset": "naver-clova-ix/cord-v2",
+  "license": "CC-BY-4.0",
+  "sample_count": 30,
+  "secondary_audit_sample_count": 6,
+  "records": [
+    {
+      "receipt_id": "CORD-TEST-0000",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 0,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/0",
+      "image_sha256": "4e13b815b540420a4d68229494bd6259768c226a595114609970edae9a620aa9",
+      "dimensions": {
+        "width": 432,
+        "height": 648
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 1536.73,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "adaptive_thresholding"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "301015\n-TICKET\n\"50.000\nDIÉ: C\nSubtota!\nTOTAL •2.00\n60",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "-TICKET CP 901016\n60.000 60.000 2\nTOTAL DISC $ -60.000\nTAX 5.455\nSubtotal 60.000\n(Qty 60.000 2.00 TOTAL\nxx7730 NIAGA No: 60.000 EDC CIMB",
+        "grand_total": "60000.00",
+        "items": [
+          {
+            "item_name": "-TICKET CP",
+            "quantity": 2,
+            "unit": null,
+            "unit_price": "30000.00",
+            "subtotal": "60000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": {
+        "checked": true,
+        "sum_menu_prices": "60000.00",
+        "gt_subtotal": "60000.00",
+        "gt_total": "60000.00",
+        "menu_matches_subtotal_or_total": true
+      },
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0000",
+          "cer": 0.7574,
+          "wer": 0.8387,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 5,
+          "predicted_grand_total": null,
+          "expected_grand_total": "60000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0000",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 5,
+          "predicted_grand_total": null,
+          "expected_grand_total": "60000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0001",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 1,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/1",
+      "image_sha256": "636284664cfc357e05f7b10d67ddb380f828a1be0a20809514f9e7fc0c611a9f",
+      "dimensions": {
+        "width": 960,
+        "height": 1280
+      },
+      "opencv_quality_status": "unreadable",
+      "opencv_quality_issues": [
+        "IMAGE_TOO_BLURRY"
+      ],
+      "opencv_blur_score": 15.79,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "J.'Tb\nY.a.BÅT\nTOTAL\nCASH\n9\n1000\n1000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "J.STB PROMO 17500\nY.B.BAT 46000\nPROM Y.BASO 27500\nTOTAL 91000\n91000 CASH",
+        "grand_total": "91000.00",
+        "items": [
+          {
+            "item_name": "J.STB PROMO",
+            "quantity": null,
+            "unit": null,
+            "unit_price": null,
+            "subtotal": "17500.00"
+          },
+          {
+            "item_name": "Y.B.BAT",
+            "quantity": null,
+            "unit": null,
+            "unit_price": null,
+            "subtotal": "46000.00"
+          },
+          {
+            "item_name": "Y.BASO PROM",
+            "quantity": null,
+            "unit": null,
+            "unit_price": null,
+            "subtotal": "27500.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0001",
+          "cer": 0.6528,
+          "wer": 0.875,
+          "expected_item_count": 3,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 7,
+          "fields_requiring_correction": 7,
+          "predicted_grand_total": null,
+          "expected_grand_total": "91000.00",
+          "failure_categories": [
+            "blurry_image",
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0001",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 3,
+          "extracted_item_count": 3,
+          "matched_item_tp": 3,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 0,
+          "needs_manual_input": true,
+          "fields_evaluated": 7,
+          "fields_requiring_correction": 1,
+          "predicted_grand_total": "91000.00",
+          "expected_grand_total": "91000.00",
+          "failure_categories": [
+            "incorrect_character_recognition"
+          ]
+        }
+      },
+      "error_categories": [
+        "blurry_image",
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0002",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 2,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/2",
+      "image_sha256": "bcf0c175181bfc6b2352ab8f452704b8f18e27fa51f2278bc5c41f6765179edb",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 109.51,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction",
+        "adaptive_thresholding"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "SUB\nTOTAL\nTOTAL IS\nCHANGE\nJELLY (L\nI)'zNnLlfl) —\n24.000\n20,000\n, ooo\n100,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "JASMINE MT ( L 1 ) 24,000\nJELLY COCONUT ( L ) 4,000\nTOTAL SUB 28,000\n28,000 SAI S TOTAL\n1 ITEMS TOTAL\n100,000 CASH\n72,000 CHANGE",
+        "grand_total": "28000.00",
+        "items": [
+          {
+            "item_name": "JASMINE MT ( L )",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "24000.00",
+            "subtotal": "24000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0002",
+          "cer": 0.7109,
+          "wer": 0.7931,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 5,
+          "predicted_grand_total": null,
+          "expected_grand_total": "28000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0002",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 2,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 1,
+          "missed_gt_fn": 0,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 4,
+          "predicted_grand_total": null,
+          "expected_grand_total": "28000.00",
+          "failure_categories": [
+            "missing_information",
+            "incorrect_character_recognition",
+            "numeric_recognition_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0003",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 3,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/3",
+      "image_sha256": "175fdc716afc51e67bcb79954c3dad4b54633299ec124780e5af04a8e8305333",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "IMAGE_DIM_LIGHTING"
+      ],
+      "opencv_blur_score": 140.87,
+      "preprocessing_steps": [
+        "perspective_correction",
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "@11000\nDONAT GULA\n1.OOx1TEHs\nSUBTOTAL\nTOTAL\nCASH\n11 ,ooo\n11 ,ooo\n11 ,ooo\n11 yooo",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "@11000 1X\n11,000 GULA DONAT\n1.00xITEMs\n11,000 SUBTOTAL\n11,000 TOTAL\n11,000 CASH",
+        "grand_total": "11000.00",
+        "items": [
+          {
+            "item_name": "DONAT GULA",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "11000.00",
+            "subtotal": "11000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0003",
+          "cer": 0.7089,
+          "wer": 0.8235,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 5,
+          "predicted_grand_total": null,
+          "expected_grand_total": "11000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0003",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 4,
+          "predicted_grand_total": "11000.00",
+          "expected_grand_total": "11000.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0004",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 4,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/4",
+      "image_sha256": "b4261949b52af19e53c27526fc8c4230b10eed207101bf51741c428b4c055c01",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "IMAGE_SLIGHTLY_BLURRY"
+      ],
+      "opencv_blur_score": 36.79,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "_'78tAL",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "ICE BLACKCOFFE 2 82,000\nAVOCADO COFFEE 1 61,000\nKATSU CHIKEN FF 1 51,000\nSUB_TOTAL 194,000\nDISCOUNT 19,400\nTOTAL 174,600\nCASH 200,000\nCHANGE 25,400",
+        "grand_total": "174600.00",
+        "items": [
+          {
+            "item_name": "ICE BLACKCOFFE",
+            "quantity": 2,
+            "unit": null,
+            "unit_price": "41000.00",
+            "subtotal": "82000.00"
+          },
+          {
+            "item_name": "AVOCADO COFFEE",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "61000.00",
+            "subtotal": "61000.00"
+          },
+          {
+            "item_name": "CHIKEN KATSU FF",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "51000.00",
+            "subtotal": "51000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0004",
+          "cer": 0.9728,
+          "wer": 1.0,
+          "expected_item_count": 3,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 13,
+          "predicted_grand_total": null,
+          "expected_grand_total": "174600.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0004",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 3,
+          "extracted_item_count": 3,
+          "matched_item_tp": 3,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 0,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 2,
+          "predicted_grand_total": "174600.00",
+          "expected_grand_total": "174600.00",
+          "failure_categories": [
+            "numeric_recognition_error",
+            "incorrect_character_recognition"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0005",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 5,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/5",
+      "image_sha256": "02032d7f74a5b74b2a85bd868b433fa57fe77bb997186a0cf33d182cce42fb84",
+      "dimensions": {
+        "width": 2304,
+        "height": 4096
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 266.19,
+      "preprocessing_steps": [
+        "bounded_downscale",
+        "grayscale_conversion",
+        "clahe_contrast_enhancement",
+        "adaptive_thresholding"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "SUBTTL\nPB-1\nTOTAL\nCASH\nTRAD KY TOAST CARTE\nITEMS 1.00\n31 -ooo\n31 -ooo\n28 .182\n28.182",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "TRAD KY TOAST CARTE 28.182\nITEMS 1.00\nSUBTTL 28.182\nPB-1 10% 2.818\nTOTAL 31.000\nCASH 31.000",
+        "grand_total": "31000.00",
+        "items": [
+          {
+            "item_name": "TRAD KY TOAST CARTE",
+            "quantity": null,
+            "unit": null,
+            "unit_price": null,
+            "subtotal": "28182.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": {
+        "checked": true,
+        "sum_menu_prices": "28182.00",
+        "gt_subtotal": "28182.00",
+        "gt_total": "31000.00",
+        "menu_matches_subtotal_or_total": true
+      },
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0005",
+          "cer": 0.7912,
+          "wer": 0.913,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 3,
+          "fields_requiring_correction": 3,
+          "predicted_grand_total": null,
+          "expected_grand_total": "31000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0005",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 1,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 0,
+          "needs_manual_input": false,
+          "fields_evaluated": 3,
+          "fields_requiring_correction": 0,
+          "predicted_grand_total": "31000.00",
+          "expected_grand_total": "31000.00",
+          "failure_categories": []
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0006",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 6,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/6",
+      "image_sha256": "330d2b8d6c44c26f0812f4633cf9429ba17d9f0ea77983d4f954cfeff1b9ea90",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 161.64,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "1 EGG TART\n13,\n2 NOCO\n1 BREAD\nTOTAL\nJASH\nCHANCE\n9,000\n46 , ooo\n50 , ooo\n4,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "TART EGG 13,000 1\nCUS ARD PASTRY CHOCO 2 24,000\nBREAD REDBEAN 9,000 1\n46,000 TOTAL\n50,000 CASH\n4,000 CHANGE",
+        "grand_total": "46000.00",
+        "items": [
+          {
+            "item_name": "EGG TART",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "13000.00",
+            "subtotal": "13000.00"
+          },
+          {
+            "item_name": "CHOCO CUS ARD PASTRY",
+            "quantity": 2,
+            "unit": null,
+            "unit_price": "12000.00",
+            "subtotal": "24000.00"
+          },
+          {
+            "item_name": "REDBEAN BREAD",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "9000.00",
+            "subtotal": "9000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0006",
+          "cer": 0.6636,
+          "wer": 0.7308,
+          "expected_item_count": 3,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 13,
+          "predicted_grand_total": null,
+          "expected_grand_total": "46000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0006",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 3,
+          "extracted_item_count": 1,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 10,
+          "predicted_grand_total": "46000.00",
+          "expected_grand_total": "46000.00",
+          "failure_categories": [
+            "incorrect_character_recognition",
+            "numeric_recognition_error",
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0007",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 7,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/7",
+      "image_sha256": "b3012b04292bc06fd7bd3f8dcc925dafd1958be18400eee06b7f60fb27bf9ea5",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "DOCUMENT_PARTIALLY_CROPPED"
+      ],
+      "opencv_blur_score": 826.12,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "deskew_correction",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "CHICKEN",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "Kupon 15 100,000\nADD CHICKEN BOX 909\nSubtotal 100,909\nPB1 (10%) 10,091\nTotal 111,000\nCash Rp. 111,000",
+        "grand_total": "111000.00",
+        "items": [
+          {
+            "item_name": "Kupon 15",
+            "quantity": null,
+            "unit": null,
+            "unit_price": null,
+            "subtotal": "100000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0007",
+          "cer": 0.9307,
+          "wer": 0.9545,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 3,
+          "fields_requiring_correction": 3,
+          "predicted_grand_total": null,
+          "expected_grand_total": "111000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0007",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 2,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 1,
+          "missed_gt_fn": 0,
+          "needs_manual_input": true,
+          "fields_evaluated": 3,
+          "fields_requiring_correction": 1,
+          "predicted_grand_total": "111000.00",
+          "expected_grand_total": "111000.00",
+          "failure_categories": [
+            "incorrect_character_recognition"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0008",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 8,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/8",
+      "image_sha256": "910372079a2bbafc0857931d252608876e3ba6e3ab1b99947f159192f42c9676",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 185.51,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "1 [REGI BLACK SAKURA\n1 COOKIE DOH SAUCES\n1 NATA DE COCO\nSub Total\nPBI (10%)\nRounding\nTotal\nCard Payment\n45,455\n45i455\n4 545\n50,000\n50,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "45,455 1 [REG] BLACK SAKURA\n0 1 COOKIE DOH SAUCES\n0 NATA 1 DE COCO\n45,455 Total Sub\n4,545 PB1 (10%)\n0 Rounding\n50,000 Total\n50,000 Payment Card",
+        "grand_total": "50000.00",
+        "items": [
+          {
+            "item_name": "[REG] BLACK SAKURA",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "45455.00",
+            "subtotal": "45455.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0008",
+          "cer": 0.5455,
+          "wer": 0.6364,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 5,
+          "predicted_grand_total": null,
+          "expected_grand_total": "50000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0008",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 4,
+          "predicted_grand_total": "50000.00",
+          "expected_grand_total": "50000.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0009",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 9,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/9",
+      "image_sha256": "f1922943a5c2a4627fbd93ca2551bb7a79038ee9a760e63239b0036482b0238c",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "DOCUMENT_PARTIALLY_CROPPED"
+      ],
+      "opencv_blur_score": 178.29,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "Bumbu KalduAyam I\n36000\nSub Total\nDiscount (0 0/0)\nTunai\nKombalian\n36000\n36000\n50000\n14000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "Bumbu Kaldu Ayam 1 36000\n36000\nTotal Sub\n36000\nDiscount (0%)\nTunai\n50000\nKembalian 14000",
+        "grand_total": "50000.00",
+        "items": [
+          {
+            "item_name": "Bumbu Kaldu Ayam 1",
+            "quantity": null,
+            "unit": null,
+            "unit_price": "36000.00",
+            "subtotal": "36000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0009",
+          "cer": 0.5,
+          "wer": 0.7333,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 4,
+          "fields_requiring_correction": 4,
+          "predicted_grand_total": null,
+          "expected_grand_total": "50000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0009",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 1,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 0,
+          "needs_manual_input": true,
+          "fields_evaluated": 4,
+          "fields_requiring_correction": 2,
+          "predicted_grand_total": null,
+          "expected_grand_total": "50000.00",
+          "failure_categories": [
+            "missing_information",
+            "incorrect_character_recognition"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0010",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 10,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/10",
+      "image_sha256": "b815404532dc13595b3722cff86a4c3e76155187f5b289040ca4f9a59d44a546",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 621.84,
+      "preprocessing_steps": [
+        "grayscale_conversion"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "CINNAMON SUGAR\n1 x 17,000\nSUB TOTAL\nGRAND TOTAL\nCASH IDR\nCHANGE DUE\n17,000\n17,000\n17,000\n20,000\n3,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "CINNAMON SUGAR\n1 17,000 x 17,000\nSUB TOTAL 17,000\nGRAND TOTAL 17,000\nCASH IDR 20,000\nCHANGE DUE 3,000",
+        "grand_total": "17000.00",
+        "items": [
+          {
+            "item_name": "CINNAMON SUGAR",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "17000.00",
+            "subtotal": "17000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": {
+        "checked": true,
+        "sum_menu_prices": "17000.00",
+        "gt_subtotal": "17000.00",
+        "gt_total": "17000.00",
+        "menu_matches_subtotal_or_total": true
+      },
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0010",
+          "cer": 0.4851,
+          "wer": 0.5417,
+          "expected_item_count": 1,
+          "extracted_item_count": 1,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 0,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 2,
+          "predicted_grand_total": null,
+          "expected_grand_total": "17000.00",
+          "failure_categories": [
+            "missing_information",
+            "numeric_recognition_error"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0010",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 1,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 0,
+          "needs_manual_input": false,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 0,
+          "predicted_grand_total": "17000.00",
+          "expected_grand_total": "17000.00",
+          "failure_categories": []
+        }
+      },
+      "error_categories": [
+        "missing_information",
+        "numeric_recognition_error"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0011",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 11,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/11",
+      "image_sha256": "e7865926c68a5282fb28040144000ca796a600887eae5e0c30b1827334408bb1",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "DOCUMENT_PARTIALLY_CROPPED"
+      ],
+      "opencv_blur_score": 840.43,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "deskew_correction",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "FRE* CX• 230.000\n'TOTAL - 230 OOO\n'230 .coo",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "230,000 CAK CREAM FRESH BANABERRY 1\n230,000 TOTAL 230,000 CASH\n0 CHANGE",
+        "grand_total": "230000.00",
+        "items": [
+          {
+            "item_name": "BANABERRY FRESH CREAM CAK",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "230000.00",
+            "subtotal": "230000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0011",
+          "cer": 0.7042,
+          "wer": 0.7333,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 5,
+          "predicted_grand_total": null,
+          "expected_grand_total": "230000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0011",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 4,
+          "predicted_grand_total": "230000.00",
+          "expected_grand_total": "230000.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0012",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 12,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/12",
+      "image_sha256": "ea0a09f22980cd090a413b2b83103a32cd0a8d2186ae2baa82efe7740e324f9f",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "IMAGE_SLIGHTLY_BLURRY"
+      ],
+      "opencv_blur_score": 33.14,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "deskew_correction",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "0571-1954 RLS\nIQ-0060\n2880 100:\nCC.Visa.PCA\nrota! Aeealz•n\n120,000\n120,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "0571-1854 WANITA BLUS\n120,000 @120,000 0% 1\n1002-0060 SHOPPING BAG\n1 0 @880 100%\nTOTAL 120,000 (2 item)\nCC.Visa.BCA 120,000\nTotal Kembalian 0",
+        "grand_total": "120000.00",
+        "items": [
+          {
+            "item_name": "BLUS WANITA",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "120000.00",
+            "subtotal": null
+          },
+          {
+            "item_name": "SHOPPING BAG",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "880.00",
+            "subtotal": null
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0012",
+          "cer": 0.7021,
+          "wer": 0.8387,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 7,
+          "fields_requiring_correction": 7,
+          "predicted_grand_total": null,
+          "expected_grand_total": "120000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0012",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 7,
+          "fields_requiring_correction": 6,
+          "predicted_grand_total": "120000.00",
+          "expected_grand_total": "120000.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0013",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 13,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/13",
+      "image_sha256": "2f43f90f4470e7a64904c9429c208b73db32e3703bc2660da5eec35eefadd2ac",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 291.17,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "adaptive_thresholding"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "ieuRNXY\nIOU.) %",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "BASO KUAH 1 43.636 43.636\nA.MINERAL GELAS 1 3,000 3,000\nTOTAL 46.636\nDPP 46.636\nTAX 10.00 % 4.664\nGRAND TOTAL 51.300\nTUNAI 52.000\n700 KEMBALI",
+        "grand_total": "51300.00",
+        "items": [
+          {
+            "item_name": "BASO KUAH",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "43636.00",
+            "subtotal": "43636.00"
+          },
+          {
+            "item_name": "A.MINERAL GELAS",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "3000.00",
+            "subtotal": "3000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0013",
+          "cer": 0.9433,
+          "wer": 1.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "51300.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0013",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 2,
+          "matched_item_tp": 2,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 0,
+          "needs_manual_input": false,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 0,
+          "predicted_grand_total": "51300.00",
+          "expected_grand_total": "51300.00",
+          "failure_categories": []
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0014",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 14,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/14",
+      "image_sha256": "ea8f1c932350e1e2d5182a9dad4ed0fdadf2fe4d88703ee1d4ce20ecf9933067",
+      "dimensions": {
+        "width": 1836,
+        "height": 3264
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 187.97,
+      "preprocessing_steps": [
+        "bounded_downscale",
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "1 Cheese\n1 Chicken Baked Rice\ni Fish n Chips\n1 Mushroom Soup\n1 Chamomile\n1 Iced\nSUBTOTAL\nService\nPBI\nTOTAL\nCou\ncash\nChai'lge\n231\n38,000\n55 , ooo\n65,000\n35,000\n25,000\n20 , ooo\n238 ooo\n17,850\n25,585\n43 S\n100,000\n200,000\n18",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "1 RedVelvet Cheese Slc 38,000\n1 Chicken Rice 55,000 Baked\n1 Fish Chips 65,000 n\nMushroom 1 Soup 35,000\nChamomile 1 25,000\n1 Iced 20,000 Tea\nSUBTOTAL 238,000\n17,850 Service\nPB1 25,585\nTOTAL 281,435\n100,000 Coupon\n200,000 CASH\nChange 18,565",
+        "grand_total": "281435.00",
+        "items": [
+          {
+            "item_name": "RedVelvet Cheese Slc",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "38000.00",
+            "subtotal": "38000.00"
+          },
+          {
+            "item_name": "Chicken Baked Rice",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "55000.00",
+            "subtotal": "55000.00"
+          },
+          {
+            "item_name": "Fish n Chips",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "65000.00",
+            "subtotal": "65000.00"
+          },
+          {
+            "item_name": "Mushroom Soup",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "35000.00",
+            "subtotal": "35000.00"
+          },
+          {
+            "item_name": "Chamomile",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "25000.00",
+            "subtotal": "25000.00"
+          },
+          {
+            "item_name": "Iced Tea",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "20000.00",
+            "subtotal": "20000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0014",
+          "cer": 0.6975,
+          "wer": 0.8113,
+          "expected_item_count": 6,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 6,
+          "needs_manual_input": true,
+          "fields_evaluated": 25,
+          "fields_requiring_correction": 25,
+          "predicted_grand_total": null,
+          "expected_grand_total": "281435.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0014",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 6,
+          "extracted_item_count": 3,
+          "matched_item_tp": 3,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 25,
+          "fields_requiring_correction": 15,
+          "predicted_grand_total": "281435.00",
+          "expected_grand_total": "281435.00",
+          "failure_categories": [
+            "incorrect_character_recognition",
+            "numeric_recognition_error",
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0015",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 15,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/15",
+      "image_sha256": "da370c5b0a1d7b6cd7df20e7c7e03e1d2563751e4f664e271899c4d03946aae9",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "DOCUMENT_PARTIALLY_CROPPED"
+      ],
+      "opencv_blur_score": 362.97,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": ".xxt\n1 Lemon Tea (L)\nI Caramel Small\nCASH\nCHANGED\nTOTAL\n25. ooo\n38. ooo\nooo\n70. ooo\n7.000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "Lemon 1 Tea (L) 25.000\nCaramel 1 Small 38.000\n63.000 TOTAL\nCASH 70.000\nCHANGED 7.000",
+        "grand_total": "63000.00",
+        "items": [
+          {
+            "item_name": "Lemon Tea (L)",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "25000.00",
+            "subtotal": "25000.00"
+          },
+          {
+            "item_name": "Caramel Small",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "38000.00",
+            "subtotal": "38000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": {
+        "checked": true,
+        "sum_menu_prices": "63000.00",
+        "gt_subtotal": null,
+        "gt_total": "63000.00",
+        "menu_matches_subtotal_or_total": true
+      },
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0015",
+          "cer": 0.6429,
+          "wer": 0.75,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "63000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0015",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 2,
+          "matched_item_tp": 2,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 0,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 6,
+          "predicted_grand_total": "63000.00",
+          "expected_grand_total": "63000.00",
+          "failure_categories": [
+            "incorrect_character_recognition",
+            "numeric_recognition_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0016",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 16,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/16",
+      "image_sha256": "413474ee01cc39338be7edd8640addff0c5020aca8c9d49839063b6fe460d15b",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 253.79,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "1 [LG] BLACK SAKURA\n1 LONGAN\n1 ROASTED ALMOND\n1 VANGGO\n1 MINERAL WATER (bundling) 5k\nSub Total\nPBI (10%)\nRounding\nTotal\nCash Payment\nChange\n59,091\n41545\n631636\n6,364\n70,000\n100,000\n30,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "1 [LG] BLACK SAKURA 59,091\nLONGAN 1 0\nROASTED ALMOND 1 0\n1 IVANGGO 0\nIVINERAL WATER (bundling) 1 5k 4,545\nSub Total 63,636\n(10%) PB1 6,364\nRounding 0\nTotal 70,000\nPayment Cash 100,000\nChange 30,000",
+        "grand_total": "70000.00",
+        "items": [
+          {
+            "item_name": "[LG] BLACK SAKURA",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "59091.00",
+            "subtotal": "59091.00"
+          },
+          {
+            "item_name": "IVINERAL WATER (bundling) 5k",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "4545.00",
+            "subtotal": "4545.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0016",
+          "cer": 0.4264,
+          "wer": 0.5814,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "70000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0016",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 1,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 7,
+          "predicted_grand_total": "70000.00",
+          "expected_grand_total": "70000.00",
+          "failure_categories": [
+            "incorrect_character_recognition",
+            "numeric_recognition_error",
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0017",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 17,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/17",
+      "image_sha256": "9b3bf9b87ecec5ad6168a62fa0f0725b7bef7f247de4cdc5de50b2bd2ea1c9c6",
+      "dimensions": {
+        "width": 960,
+        "height": 1280
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "IMAGE_SLIGHTLY_BLURRY"
+      ],
+      "opencv_blur_score": 66.58,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "Oob0n•. M.e•\nMozarella Hot\nChili Pepper\nCroquette\nCheese\nC/ Oquette\nPlastik Amook\nPiastik Putih\nSubtotal\nOisoount\nTOTAL\nDebit\n25,000\n38,000\n14,000\n14.000\n91,000\n(0)\nRp. 91,000\n91 .ooo",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "25,000 Goblin's Mace 1\nHot 2 38,000 Mozarella\nDog\nPepper 1 Chili 14,000\nCroquette\n14,000 Cheese 1\nCroquette\n0 Amook 1 Plastik\nPutih 1 0 Plastik\nAway Take\n91,000 Subtotal\n(0) Discount\n91,000 TOTAL Rp.\nDebit 91,000",
+        "grand_total": "91000.00",
+        "items": [
+          {
+            "item_name": "Goblin's Mace",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "25000.00",
+            "subtotal": "25000.00"
+          },
+          {
+            "item_name": "Mozarella Hot Dog",
+            "quantity": 2,
+            "unit": null,
+            "unit_price": "19000.00",
+            "subtotal": "38000.00"
+          },
+          {
+            "item_name": "Chili Pepper Croquette",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "14000.00",
+            "subtotal": "14000.00"
+          },
+          {
+            "item_name": "Cheese Croquette",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "14000.00",
+            "subtotal": "14000.00"
+          },
+          {
+            "item_name": "Plastik Amook",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "0.00",
+            "subtotal": "0.00"
+          },
+          {
+            "item_name": "Plastik Putih Take Away",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "0.00",
+            "subtotal": "0.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0017",
+          "cer": 0.6038,
+          "wer": 0.8222,
+          "expected_item_count": 6,
+          "extracted_item_count": 1,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 1,
+          "missed_gt_fn": 6,
+          "needs_manual_input": true,
+          "fields_evaluated": 25,
+          "fields_requiring_correction": 25,
+          "predicted_grand_total": null,
+          "expected_grand_total": "91000.00",
+          "failure_categories": [
+            "missing_information",
+            "table_structure_parsing_error"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0017",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 6,
+          "extracted_item_count": 1,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 1,
+          "missed_gt_fn": 6,
+          "needs_manual_input": true,
+          "fields_evaluated": 25,
+          "fields_requiring_correction": 24,
+          "predicted_grand_total": "91000.00",
+          "expected_grand_total": "91000.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "missing_information",
+        "table_structure_parsing_error"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0018",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 18,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/18",
+      "image_sha256": "6f41361934a6a2e69565283b94cabc46b1a175431b2eb6a6f890b8090c402754",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 373.65,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "adaptive_thresholding"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "Propolis Cair 1\n150000\nsub Total\nTunai\nKombalian\nt 56000\n156000\n146000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "Propolis Cair 1\n156000\n156000\nSub Tofal\n156000\nTunai\n156000\nRp. 0 Kembalian",
+        "grand_total": "156000.00",
+        "items": [
+          {
+            "item_name": "Propolis Cair",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "156000.00",
+            "subtotal": "156000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0018",
+          "cer": 0.4933,
+          "wer": 0.6923,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 5,
+          "predicted_grand_total": null,
+          "expected_grand_total": "156000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0018",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 1,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 1,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 5,
+          "predicted_grand_total": null,
+          "expected_grand_total": "156000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0019",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 19,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/19",
+      "image_sha256": "26d34a136b9c69d6299e98fcf3391729fa3824bdbe968f98a91c9eb7f9c817d0",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "unreadable",
+      "opencv_quality_issues": [
+        "IMAGE_TOO_BLURRY"
+      ],
+      "opencv_blur_score": 23.88,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "deskew_correction",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction",
+        "adaptive_thresholding"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "10 CHB",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "AMBUSH 4 CHS DBL 60000\nAMBUSH 10 CHS BUR 100000\nNET SALES 160000\nTAX 16000\nAMOUNT DUE 176000",
+        "grand_total": "176000.00",
+        "items": [
+          {
+            "item_name": "AMBUSH DBL CHS",
+            "quantity": 4,
+            "unit": null,
+            "unit_price": "15000.00",
+            "subtotal": "60000.00"
+          },
+          {
+            "item_name": "AMBUSH CHS BUR",
+            "quantity": 10,
+            "unit": null,
+            "unit_price": "10000.00",
+            "subtotal": "100000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0019",
+          "cer": 0.9348,
+          "wer": 0.9444,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "176000.00",
+          "failure_categories": [
+            "blurry_image",
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0019",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 4,
+          "matched_item_tp": 2,
+          "unmatched_pred_fp": 2,
+          "missed_gt_fn": 0,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 7,
+          "predicted_grand_total": null,
+          "expected_grand_total": "176000.00",
+          "failure_categories": [
+            "missing_information",
+            "incorrect_character_recognition",
+            "numeric_recognition_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "blurry_image",
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0020",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 20,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/20",
+      "image_sha256": "c35dfc79a6ff233070e07661258375f86458708f22698d37edeab834e44e78e4",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 160.96,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "1\n1\n1\n1\n4\nCZEhew nuts chki')\nqerlic pegger beef\nFed curry beef\nphad thai\nsteamed rice\nSUBTOTAL\nService chrg\nTOTAL\n84 , 300\n79\n89,500\n, 600\n325,600\n34",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "64,500 chkn 1 nuts cashew\n79,500 beef garlic 1 pepper\n69,500 beef red 1 curry\n64,500 thai 1 phad\n47,600 rice 4 steamed\n325,600 SUBTOTAL\n17,908 chrg Service\n34,351 PB1 10%\n377,859 TOTAL",
+        "grand_total": "377859.00",
+        "items": [
+          {
+            "item_name": "cashew nuts chkn",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "64500.00",
+            "subtotal": "64500.00"
+          },
+          {
+            "item_name": "garlic pepper beef",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "79500.00",
+            "subtotal": "79500.00"
+          },
+          {
+            "item_name": "red curry beef",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "69500.00",
+            "subtotal": "69500.00"
+          },
+          {
+            "item_name": "phad thai",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "64500.00",
+            "subtotal": "64500.00"
+          },
+          {
+            "item_name": "steamed rice",
+            "quantity": 4,
+            "unit": null,
+            "unit_price": "11900.00",
+            "subtotal": "47600.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": {
+        "checked": true,
+        "sum_menu_prices": "325600.00",
+        "gt_subtotal": "325600.00",
+        "gt_total": "377859.00",
+        "menu_matches_subtotal_or_total": true
+      },
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0020",
+          "cer": 0.6359,
+          "wer": 0.881,
+          "expected_item_count": 5,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 5,
+          "needs_manual_input": true,
+          "fields_evaluated": 21,
+          "fields_requiring_correction": 21,
+          "predicted_grand_total": null,
+          "expected_grand_total": "377859.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0020",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 5,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 5,
+          "needs_manual_input": true,
+          "fields_evaluated": 21,
+          "fields_requiring_correction": 20,
+          "predicted_grand_total": "377859.00",
+          "expected_grand_total": "377859.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0021",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 21,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/21",
+      "image_sha256": "6291c25b08505ad91ae51c39eab33fbb50233c26e38fd6435b9ed857bd817fea",
+      "dimensions": {
+        "width": 960,
+        "height": 1280
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 138.43,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "OOO\n35.000\nGOR\nRp3. OOO\n3. ooo\nOOO\nOOO\nOOO\nCHANGE",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "35.000 Rp 35.000 1\nNASI GOR SFD TLR\n3.000 Rp 3.000 1\nES TAWAR TEH\n38.000 Rp ***TOTAL\nRp 50.000 CASH\nRp 12.000 CHANGE",
+        "grand_total": "38000.00",
+        "items": [
+          {
+            "item_name": "NASI GOR SFD TLR",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "35000.00",
+            "subtotal": "35000.00"
+          },
+          {
+            "item_name": "ES TEH TAWAR",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "3000.00",
+            "subtotal": "3000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0021",
+          "cer": 0.7241,
+          "wer": 0.8387,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "38000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0021",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "38000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0022",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 22,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/22",
+      "image_sha256": "2352eb39d37eb36bdd3028ada3c275c6389aa1e36ecce21b7c70e8c2b8f3788f",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 355.75,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "2 SOFT STEAMED CHEESEC\n2 SOFT STEAMED CHOCCCA\nTOTAL\nCASH\nCHANGE\n20,000\n20 , ooo\n40 ,ooo\n100,000\n60,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "[MD] STEAMED 2 SOFT CHEESEC 20,000\n[MD] 2 SOFT STEAMED CHOCOCA 20,000\nTOTAL 40,000\nCASH 100,000\nCHANGE 60,000",
+        "grand_total": "40000.00",
+        "items": [
+          {
+            "item_name": "[MD] SOFT STEAMED CHEESEC",
+            "quantity": 2,
+            "unit": null,
+            "unit_price": "10000.00",
+            "subtotal": "20000.00"
+          },
+          {
+            "item_name": "[MD] SOFT STEAMED CHOCOCA",
+            "quantity": 2,
+            "unit": null,
+            "unit_price": "10000.00",
+            "subtotal": "20000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0022",
+          "cer": 0.578,
+          "wer": 0.6522,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "40000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0022",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 8,
+          "predicted_grand_total": "40000.00",
+          "expected_grand_total": "40000.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0023",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 23,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/23",
+      "image_sha256": "087ae85b79080c95afc481181120628d478ec7a50b4a45094b9a4e72e5c43315",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "warning",
+      "opencv_quality_issues": [
+        "IMAGE_DIM_LIGHTING",
+        "IMAGE_SLIGHTLY_BLURRY"
+      ],
+      "opencv_blur_score": 54.37,
+      "preprocessing_steps": [
+        "perspective_correction",
+        "grayscale_conversion",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "6 TWIST DONUT\nI BREAD\nTOTAL\nCASH\nCHANGE\n54,000\n9,000\n63, ooo\n70 , ooo\n7,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "54,000 TWIST DONUT 6\nBREAD 9,000 REDBEAN 1\nTOTAL 63,000\n70,000 CASH\n7,000 CHANGE",
+        "grand_total": "63000.00",
+        "items": [
+          {
+            "item_name": "TWIST DONUT",
+            "quantity": 6,
+            "unit": null,
+            "unit_price": "9000.00",
+            "subtotal": "54000.00"
+          },
+          {
+            "item_name": "REDBEAN BREAD",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "9000.00",
+            "subtotal": "9000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0023",
+          "cer": 0.6125,
+          "wer": 0.7368,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "63000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0023",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 9,
+          "fields_requiring_correction": 8,
+          "predicted_grand_total": "63000.00",
+          "expected_grand_total": "63000.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0024",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 24,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/24",
+      "image_sha256": "d65e1061625a27c8819d540dcff3868536d923f2f9b69ed0903b6ce1f827964a",
+      "dimensions": {
+        "width": 576,
+        "height": 864
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 696.39,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "FIBkes Cookies\n5003-ChaP,rreto Cookies\nRag\nRPFS6„OOO\nRpÆ2*Odß\nRpro\nTetsl\nTotal.\nBebet\nIteffß\nCard",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "5001-Corn Flakes Cookies\nRp.56.000 x1 Rp.56.000\n5003-Chokoreto Cookies\nRp.62.000 x1 Rp.62.000\nBag 6002-Plastic Medium\nRp.0 x1 Rp.0\nTotal Item: 3\nTotal, Rp.118.000\nDebet 118.000 Card",
+        "grand_total": "118000.00",
+        "items": [
+          {
+            "item_name": "5001-Corn Flakes Cookies",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "56000.00",
+            "subtotal": "56000.00"
+          },
+          {
+            "item_name": "5003-Chokoreto Cookies",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "62000.00",
+            "subtotal": "62000.00"
+          },
+          {
+            "item_name": "6002-Plastic Bag Medium",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "0.00",
+            "subtotal": "0.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0024",
+          "cer": 0.6409,
+          "wer": 0.9024,
+          "expected_item_count": 3,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 13,
+          "predicted_grand_total": null,
+          "expected_grand_total": "118000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0024",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 3,
+          "extracted_item_count": 2,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 2,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 13,
+          "predicted_grand_total": null,
+          "expected_grand_total": "118000.00",
+          "failure_categories": [
+            "missing_information",
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0025",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 25,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/25",
+      "image_sha256": "2e16293108a0416cba836ea96836ba578d5bd598f3bf2c641d6fb5ce83547b0a",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 146.87,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "1 TWIST STRAWBERRY DONUT\nI TLJ CROQUETTE\nI POTATO PEPPER BAGEL\nTOTAL\nCASH\nCHANGE\n10,000\n17,000\n16,000\n43 , ooo\n50,000\n7,000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "TWIST 1 STRAWBERRY DONUT 10,000\n17,000 1 TLJ CROQUETTE\nPEPPER BAGEL 16,000 POTATO 1\nTOTAL 43,000\n50,000 CASH\n7,000 CHANGE",
+        "grand_total": "43000.00",
+        "items": [
+          {
+            "item_name": "TWIST STRAWBERRY DONUT",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "10000.00",
+            "subtotal": "10000.00"
+          },
+          {
+            "item_name": "TLJ CROQUETTE",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "17000.00",
+            "subtotal": "17000.00"
+          },
+          {
+            "item_name": "POTATO PEPPER BAGEL",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "16000.00",
+            "subtotal": "16000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": {
+        "checked": true,
+        "sum_menu_prices": "43000.00",
+        "gt_subtotal": null,
+        "gt_total": "43000.00",
+        "menu_matches_subtotal_or_total": true
+      },
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0025",
+          "cer": 0.5785,
+          "wer": 0.7692,
+          "expected_item_count": 3,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 13,
+          "predicted_grand_total": null,
+          "expected_grand_total": "43000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0025",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 3,
+          "extracted_item_count": 1,
+          "matched_item_tp": 1,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 11,
+          "predicted_grand_total": "43000.00",
+          "expected_grand_total": "43000.00",
+          "failure_categories": [
+            "incorrect_character_recognition",
+            "numeric_recognition_error",
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0026",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 26,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/26",
+      "image_sha256": "0fc2332d4ba9cce54c9a6bb52b2197ff872aadffcfbdaa59387f0274e089c4bf",
+      "dimensions": {
+        "width": 720,
+        "height": 1280
+      },
+      "opencv_quality_status": "unreadable",
+      "opencv_quality_issues": [
+        "IMAGE_TOO_BLURRY"
+      ],
+      "opencv_blur_score": 19.27,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "deskew_correction",
+        "clahe_contrast_enhancement",
+        "bilateral_noise_reduction"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "Por-si B\ni'\nC. Cay\nNasi Ce Cay\nS5.ooo\nTawar\na, *.ooo\nLain-lain\nFu Y'.ng Hai\n55.000\nUtotal\nrotal\n65.000\nRp 138 000\nRp 138 OOO\nRp 138.000",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "Cap Cay\nB Porsi Cay Cap Nasi\nesar\n65.000 65.000 1\nMinuman\nTawar Teh\n4.000 2\nLain-lain\nHai Fu Yung\n65.000 65.000 1\n138.000 Rp Subtotal\n138.000 Rp Total\n138.000 Rp Cash\n0 Rp Change",
+        "grand_total": "138000.00",
+        "items": [
+          {
+            "item_name": "Nasi Cap Cay Porsi B esar",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "65000.00",
+            "subtotal": "65000.00"
+          },
+          {
+            "item_name": "Teh Tawar",
+            "quantity": 2,
+            "unit": null,
+            "unit_price": "4000.00",
+            "subtotal": null
+          },
+          {
+            "item_name": "Fu Yung Hai",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "65000.00",
+            "subtotal": "65000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0026",
+          "cer": 0.5618,
+          "wer": 0.7045,
+          "expected_item_count": 3,
+          "extracted_item_count": 1,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 1,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 12,
+          "fields_requiring_correction": 12,
+          "predicted_grand_total": null,
+          "expected_grand_total": "138000.00",
+          "failure_categories": [
+            "blurry_image",
+            "missing_information",
+            "table_structure_parsing_error"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0026",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 3,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 12,
+          "fields_requiring_correction": 12,
+          "predicted_grand_total": null,
+          "expected_grand_total": "138000.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        }
+      },
+      "error_categories": [
+        "blurry_image",
+        "missing_information",
+        "table_structure_parsing_error"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0027",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 27,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/27",
+      "image_sha256": "35a47a2e754f3a453442e0c53aa98e1b0f672708a931bdfd4a61f020a405b035",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 178.45,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "adaptive_thresholding"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "PKT AYAM\n33,000\nGULAI OTAK\n23,000\n2.00 IITEMS\nSUBTOTAL\n56 , ooo\nTAX\n5,600\nTOTAL\n61,600\n61 , 600\nCHARGE5",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "33,000 AYAM PKT\n23,000 GULAI OTAK\nITEMS 2.00\n56,000 SUBTOTAL\n5,600 10% TAX\n61,600 TOTAL\n61,600 CHARGE5",
+        "grand_total": "61600.00",
+        "items": [
+          {
+            "item_name": "PKT AYAM",
+            "quantity": null,
+            "unit": null,
+            "unit_price": null,
+            "subtotal": "33000.00"
+          },
+          {
+            "item_name": "GULAI OTAK",
+            "quantity": null,
+            "unit": null,
+            "unit_price": null,
+            "subtotal": "23000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0027",
+          "cer": 0.3922,
+          "wer": 0.5417,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 4,
+          "predicted_grand_total": "61600.00",
+          "expected_grand_total": "61600.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0027",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 2,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 5,
+          "fields_requiring_correction": 4,
+          "predicted_grand_total": "61600.00",
+          "expected_grand_total": "61600.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0028",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 28,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/28",
+      "image_sha256": "8efb14c4db22648bc784a1ff0176524d58eba89051dfc0743a1a4f9e20222495",
+      "dimensions": {
+        "width": 1152,
+        "height": 1728
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 333.59,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "adaptive_thresholding"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "SAMGYOPSAL\nSUL LUNG TANG\nMAKOLI\nSub Total\nSenvioe\nDiscount\nTOTAL\n2\n1\n1\n194,000\n751000\n100,000\n369,000\n18,450\n426,195",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "194,000 SAMGYOPSAL 2\n75,000 TANG 1 LUNG SUL\n100,000 1 MAKOLI\n369,000 Total Sub\n18,450 Service\n38,745 VAT\n0 Discount\n426,195 TOTAL",
+        "grand_total": "426195.00",
+        "items": [
+          {
+            "item_name": "SAMGYOPSAL",
+            "quantity": 2,
+            "unit": null,
+            "unit_price": "97000.00",
+            "subtotal": "194000.00"
+          },
+          {
+            "item_name": "SUL LUNG TANG",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "75000.00",
+            "subtotal": "75000.00"
+          },
+          {
+            "item_name": "MAKOLI",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "100000.00",
+            "subtotal": "100000.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0028",
+          "cer": 0.6667,
+          "wer": 0.8621,
+          "expected_item_count": 3,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 13,
+          "predicted_grand_total": null,
+          "expected_grand_total": "426195.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0028",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 3,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 3,
+          "needs_manual_input": true,
+          "fields_evaluated": 13,
+          "fields_requiring_correction": 12,
+          "predicted_grand_total": "426195.00",
+          "expected_grand_total": "426195.00",
+          "failure_categories": [
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    },
+    {
+      "receipt_id": "CORD-TEST-0029",
+      "dataset": "naver-clova-ix/cord-v2",
+      "split": "test",
+      "hf_row_idx": 29,
+      "license": "CC-BY-4.0",
+      "image_ref": "hf://datasets/naver-clova-ix/cord-v2/test/29",
+      "image_sha256": "9730285664594325563dcf467a66e4b407eb1bb0f55d41a2c917e08fccffa933",
+      "dimensions": {
+        "width": 864,
+        "height": 1296
+      },
+      "opencv_quality_status": "acceptable",
+      "opencv_quality_issues": [],
+      "opencv_blur_score": 275.12,
+      "preprocessing_steps": [
+        "grayscale_conversion",
+        "clahe_contrast_enhancement"
+      ],
+      "ocr_output": {
+        "engine": "Windows.Media.Ocr.OcrEngine (en-US)",
+        "raw_text": "COLD OCHA\ni\nacA PROMO\n1\n:-ABURA UDON SPICY\n1\n:-KAKE UDON\n1\nSKEWERED SHUMAI\n1\nSKEWERED TOFU ROLL\n1\nEBI TEMPURA\n1\nKITSUNE UDON (KIDS)\n1\nSUB ; TOTAL\nRESTAIJR,ANT TAX\nGRAND TOTAL -\nNBCA EDC\n10,909\n54\n12,727\n12,727\n13,636\n28,182\n132,636\n13,264\n145,900",
+        "confidence_supplied": false,
+        "error": null
+      },
+      "ground_truth": {
+        "reference_text": "COLD OCHA 1 10,909\nBCA PROMO 54,455 1\nABURA UDON SPICY 1 0\n:-KAKE UDON 1 0\nSKEWERED SHUMAI 1 12,727\nSKEWERED TOFU ROLL 1 12,727\nEBI TEMPURA 1 13,636\n(KIDS) KITSUNE UDON 1 28,182\nSUB, TOTAL 132,636\nRESTAURANT TAX 13,264\nTOTAL GRAND\n145,900 ~ BCA EDC [145,900]",
+        "grand_total": "145900.00",
+        "items": [
+          {
+            "item_name": "COLD OCHA",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "10909.00",
+            "subtotal": "10909.00"
+          },
+          {
+            "item_name": "BCA PROMO",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "54455.00",
+            "subtotal": "54455.00"
+          },
+          {
+            "item_name": "SKEWERED SHUMAI",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "12727.00",
+            "subtotal": "12727.00"
+          },
+          {
+            "item_name": "SKEWERED TOFU ROLL",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "12727.00",
+            "subtotal": "12727.00"
+          },
+          {
+            "item_name": "EBI TEMPURA",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "13636.00",
+            "subtotal": "13636.00"
+          },
+          {
+            "item_name": "KITSUNE UDON (KIDS)",
+            "quantity": 1,
+            "unit": null,
+            "unit_price": "28182.00",
+            "subtotal": "28182.00"
+          }
+        ],
+        "gt_notes": []
+      },
+      "corrected_result": null,
+      "secondary_consistency_audit": null,
+      "evaluation_status": "evaluated",
+      "extracted_structured_data": {
+        "track_a_end_to_end": {
+          "receipt_id": "CORD-TEST-0029",
+          "cer": 0.5078,
+          "wer": 0.6491,
+          "expected_item_count": 6,
+          "extracted_item_count": 0,
+          "matched_item_tp": 0,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 6,
+          "needs_manual_input": true,
+          "fields_evaluated": 25,
+          "fields_requiring_correction": 25,
+          "predicted_grand_total": null,
+          "expected_grand_total": "145900.00",
+          "failure_categories": [
+            "table_structure_parsing_error",
+            "missing_information"
+          ]
+        },
+        "track_b_post_ocr_parser": {
+          "receipt_id": "CORD-TEST-0029",
+          "cer": 0.0,
+          "wer": 0.0,
+          "expected_item_count": 6,
+          "extracted_item_count": 4,
+          "matched_item_tp": 4,
+          "unmatched_pred_fp": 0,
+          "missed_gt_fn": 2,
+          "needs_manual_input": true,
+          "fields_evaluated": 25,
+          "fields_requiring_correction": 9,
+          "predicted_grand_total": null,
+          "expected_grand_total": "145900.00",
+          "failure_categories": [
+            "missing_information",
+            "table_structure_parsing_error"
+          ]
+        }
+      },
+      "error_categories": [
+        "table_structure_parsing_error",
+        "missing_information"
+      ]
+    }
+  ]
+}

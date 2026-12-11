@@ -86,7 +86,19 @@ def detect_clipped_edges(gray: np.ndarray) -> list[str]:
     clipped: list[str] = []
     for name, strip in edges.items():
         edge_ratio = float(np.mean(strip > 0))
-        if edge_ratio > 0.22:
+        # Solid dark table background / margin (> 0.80 coverage with almost zero stroke
+        # transitions) must NOT trigger a false-positive DOCUMENT_CROPPED block.
+        if not (0.22 < edge_ratio <= 0.80):
+            continue
+        if name in {"top", "bottom"}:
+            transitions = (
+                float(np.mean(strip[:, 1:] != strip[:, :-1])) if strip.shape[1] > 1 else 0.0
+            )
+        else:
+            transitions = (
+                float(np.mean(strip[1:, :] != strip[:-1, :])) if strip.shape[0] > 1 else 0.0
+            )
+        if transitions >= 0.03:
             clipped.append(name)
     return clipped
 

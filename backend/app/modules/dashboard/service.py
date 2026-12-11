@@ -26,6 +26,14 @@ from app.modules.dashboard.enums import DashboardPeriodPreset
 from app.modules.dashboard.exceptions import InvalidDashboardFilterError
 from app.modules.dashboard.repository import DashboardRepository
 from app.modules.dashboard.schemas import (
+    AdminActionTask,
+    AdminActiveShiftItem,
+    AdminDashboardOverviewResponse,
+    AdminRecentMovementItem,
+    CashierActiveShiftSummary,
+    CashierDashboardOverviewResponse,
+    CashierRecentSaleItem,
+    CashierTodaySummary,
     DashboardActionableAlertsSummary,
     DashboardConsignmentMetrics,
     DashboardConsignmentSummaryResponse,
@@ -131,11 +139,13 @@ class DashboardService:
         store_id: uuid.UUID,
         start_utc: datetime,
         end_utc: datetime,
+        cashier_id: uuid.UUID | None = None,
     ) -> DashboardTransactionSummary:
         rows = self._repo.aggregate_sales_by_status(
             store_id=store_id,
             start_utc=start_utc,
             end_utc=end_utc,
+            cashier_id=cashier_id,
         )
         counts: dict[str, int] = {}
         breakdown: list[DashboardStatusCount] = []
@@ -168,11 +178,13 @@ class DashboardService:
         store_id: uuid.UUID,
         start_utc: datetime,
         end_utc: datetime,
+        cashier_id: uuid.UUID | None = None,
     ) -> DashboardPaymentMetrics:
         rows = self._repo.aggregate_payments_by_status_and_method(
             store_id=store_id,
             start_utc=start_utc,
             end_utc=end_utc,
+            cashier_id=cashier_id,
         )
         status_counts: dict[str, int] = {}
         status_amounts: dict[str, Decimal] = {}
@@ -380,8 +392,13 @@ class DashboardService:
         as_of_date: date | None = None,
     ) -> DashboardOverviewResponse:
         """Assemble all 8 FR-034 operational dashboard sections from Phase 4–11 services."""
-        if not actor.has_permission(Permission.DASHBOARD_READ):
-            raise ForbiddenError("Insufficient permissions to access the operational dashboard.")
+        if not (
+            actor.has_permission(Permission.DASHBOARD_READ)
+            and actor.has_permission(Permission.REPORTS_READ)
+        ):
+            raise ForbiddenError(
+                "Insufficient permissions to access the full business financial dashboard."
+            )
         scoped_store_id = assert_store_parameter_matches_scope(actor, store_id)
         tz_name, expiry_days, default_min_stock = self._get_store_config(scoped_store_id)
         biz_today = as_of_date or get_business_today(tz_name)
@@ -857,7 +874,7 @@ class DashboardService:
         store_id: uuid.UUID | None = None,
         as_of_date: date | None = None,
     ) -> DashboardPaymentSummaryResponse:
-        """Return validated payment and transaction status summary (owner, admin, cashier)."""
+        """Return validated payment and transaction status summary (cashier sees own only)."""
         if not (
             actor.has_permission(Permission.DASHBOARD_READ)
             or actor.has_permission(Permission.SALES_READ)
@@ -873,15 +890,25 @@ class DashboardService:
             end_date=end_date,
             as_of_date=biz_today,
         )
+        cashier_scope = (
+            actor.user_id
+            if (
+                actor.role == UserRole.CASHIER
+                and not actor.has_permission(Permission.REPORTS_READ)
+            )
+            else None
+        )
         tx_summary = self._build_transaction_summary(
             store_id=scoped_store_id,
             start_utc=start_utc,
             end_utc=end_utc,
+            cashier_id=cashier_scope,
         )
         pay_metrics = self._build_payment_metrics(
             store_id=scoped_store_id,
             start_utc=start_utc,
             end_utc=end_utc,
+            cashier_id=cashier_scope,
         )
         return DashboardPaymentSummaryResponse(
             store_id=scoped_store_id,
@@ -893,4 +920,213 @@ class DashboardService:
             generated_at=datetime.now(UTC),
             transactions=tx_summary,
             payments=pay_metrics,
+        )
+
+    def get_admin_overview(
+        self,
+        actor: AuthContext,
+        *,
+        store_id: uuid.UUID | None = None,
+        as_of_date: date | None = None,
+    ) -> AdminDashboardOverviewResponse:
+        """Return operational-only dashboard data for Store Administrators (zero profit/margin)."""
+        if not actor.has_permission(Permission.DASHBOARD_READ):
+            raise ForbiddenError("Insufficient permissions to access the operational dashboard.")
+        scoped_store_id = assert_store_parameter_matches_scope(actor, store_id)
+        store = self._repo.get_store_by_id(scoped_store_id)
+        store_name = store.name if store is not None else "Toko Kulakan"
+        tz_name, expiry_days, default_min_stock = self._get_store_config(scoped_store_id)
+        biz_today = as_of_date or get_business_today(tz_name)
+        _, _, start_utc, end_utc = resolve_dashboard_period(
+            preset=DashboardPeriodPreset.TODAY,
+            timezone_name=tz_name,
+            as_of_date=biz_today,
+        )
+
+        tx_summary = self._build_transaction_summary(
+            store_id=scoped_store_id,
+            start_utc=start_utc,
+            end_utc=end_utc,
+        )
+        inv_metrics, _ = self._build_inventory_metrics_and_items(
+            store_id=scoped_store_id,
+            reference_date=biz_today,
+            default_min_stock_threshold=default_min_stock,
+            include_items=False,
+        )
+        expiry_metrics, near_batches, expired_batches = self._build_expiry_metrics_and_batches(
+            store_id=scoped_store_id,
+            reference_date=biz_today,
+            threshold_days=expiry_days,
+        )
+        urgent_batches = [
+            to_batch_response(b, reference_date=biz_today, threshold_days=expiry_days)
+            for b in (expired_batches[:3] + near_batches[:4])
+        ][:6]
+
+        recent_movements = [
+            AdminRecentMovementItem(**m)
+            for m in self._repo.list_recent_stock_movements(store_id=scoped_store_id, limit=8)
+        ]
+        pending_ocr_count = self._repo.count_pending_ocr_documents(store_id=scoped_store_id)
+        open_stock_counts_count = self._repo.count_open_stock_counts(store_id=scoped_store_id)
+        active_shifts = [
+            AdminActiveShiftItem(**sh)
+            for sh in self._repo.list_open_shifts_summary(store_id=scoped_store_id)
+        ]
+        alert_agg = self._repo.aggregate_actor_notifications_summary(
+            store_id=scoped_store_id,
+            recipient_user_id=actor.user_id,
+        )
+
+        action_tasks: list[AdminActionTask] = []
+        if expiry_metrics.expired_batches_count > 0:
+            action_tasks.append(
+                AdminActionTask(
+                    id="expired_batches",
+                    severity="critical",
+                    title=f"{expiry_metrics.expired_batches_count} batch sudah kedaluwarsa",
+                    description="Periksa fisik batch kedaluwarsa dan catat pemusnahan / waste.",
+                    href="/inventory",
+                    count=expiry_metrics.expired_batches_count,
+                )
+            )
+        if expiry_metrics.near_expiry_batches_count > 0:
+            action_tasks.append(
+                AdminActionTask(
+                    id="near_expiry",
+                    severity="warning",
+                    title=f"{expiry_metrics.near_expiry_batches_count} batch mendekati kedaluwarsa",
+                    description="Prioritaskan pemakaian batch sesuai urutan FEFO.",
+                    href="/inventory",
+                    count=expiry_metrics.near_expiry_batches_count,
+                )
+            )
+        if inv_metrics.low_stock_products_count > 0 or inv_metrics.out_of_stock_products_count > 0:
+            low_total = inv_metrics.low_stock_products_count
+            action_tasks.append(
+                AdminActionTask(
+                    id="low_stock",
+                    severity="warning",
+                    title=f"{low_total} produk stok menipis / habis",
+                    description="Cek stok bahan baku & siapkan nota belanja atau stok ulang.",
+                    href="/inventory",
+                    count=low_total,
+                )
+            )
+        if pending_ocr_count > 0:
+            action_tasks.append(
+                AdminActionTask(
+                    id="pending_ocr",
+                    severity="info",
+                    title=f"{pending_ocr_count} nota menunggu verifikasi",
+                    description="Periksa hasil ekstraksi OCR dan cocokkan produk pemasok.",
+                    href="/ocr",
+                    count=pending_ocr_count,
+                )
+            )
+        if inv_metrics.pending_inspection_units > 0:
+            action_tasks.append(
+                AdminActionTask(
+                    id="pending_inspection",
+                    severity="warning",
+                    title="Ada stok menunggu inspeksi tanggal kedaluwarsa",
+                    description=(
+                        "Periksa label fisik batch yang belum memiliki tanggal kedaluwarsa."
+                    ),
+                    href="/inventory",
+                    count=inv_metrics.pending_inspection_units,
+                )
+            )
+        if open_stock_counts_count > 0:
+            action_tasks.append(
+                AdminActionTask(
+                    id="open_opname",
+                    severity="info",
+                    title=f"{open_stock_counts_count} sesi stock opname terbuka",
+                    description="Lengkapi input stok fisik harian untuk peninjauan.",
+                    href="/inventory",
+                    count=open_stock_counts_count,
+                )
+            )
+
+        return AdminDashboardOverviewResponse(
+            store_id=scoped_store_id,
+            store_name=store_name,
+            timezone=tz_name,
+            as_of_date=biz_today,
+            generated_at=datetime.now(UTC),
+            transactions=tx_summary,
+            inventory=inv_metrics,
+            expiry=expiry_metrics,
+            urgent_expiry_batches=urgent_batches,
+            recent_movements=recent_movements,
+            pending_ocr_count=pending_ocr_count,
+            open_stock_counts_count=open_stock_counts_count,
+            active_shifts=active_shifts,
+            alerts=DashboardActionableAlertsSummary(**alert_agg),
+            action_tasks=action_tasks,
+        )
+
+    def get_cashier_overview(
+        self,
+        actor: AuthContext,
+        *,
+        store_id: uuid.UUID | None = None,
+        as_of_date: date | None = None,
+    ) -> CashierDashboardOverviewResponse:
+        """Return lightweight shift & own-transaction dashboard for Cashiers."""
+        if not actor.has_permission(Permission.POS_ACCESS):
+            raise ForbiddenError("Insufficient permissions to access the cashier dashboard.")
+        scoped_store_id = assert_store_parameter_matches_scope(actor, store_id)
+        store = self._repo.get_store_by_id(scoped_store_id)
+        store_name = store.name if store is not None else "Toko Kulakan"
+        tz_name, _, _ = self._get_store_config(scoped_store_id)
+        biz_today = as_of_date or get_business_today(tz_name)
+        _, _, start_utc, end_utc = resolve_dashboard_period(
+            preset=DashboardPeriodPreset.TODAY,
+            timezone_name=tz_name,
+            as_of_date=biz_today,
+        )
+
+        open_shift = self._repo.get_cashier_open_shift_summary(
+            store_id=scoped_store_id,
+            cashier_id=actor.user_id,
+        )
+        today_dict, unfinished_sales, recent_sales = self._repo.list_cashier_sales_in_period(
+            store_id=scoped_store_id,
+            cashier_id=actor.user_id,
+            start_utc=start_utc,
+            end_utc=end_utc,
+            limit=8,
+        )
+
+        def _to_recent_item(sale_obj: object) -> CashierRecentSaleItem:
+            from app.db.models.sale import Sale
+
+            assert isinstance(sale_obj, Sale)
+            return CashierRecentSaleItem(
+                id=sale_obj.id,
+                transaction_number=sale_obj.transaction_number,
+                status=sale_obj.status,
+                payment_method=sale_obj.payment_method,
+                grand_total=Decimal(sale_obj.grand_total).quantize(Decimal("0.01")),
+                currency=sale_obj.currency,
+                item_count=len(sale_obj.items),
+                transaction_date=sale_obj.transaction_date,
+            )
+
+        return CashierDashboardOverviewResponse(
+            store_id=scoped_store_id,
+            store_name=store_name,
+            cashier_id=actor.user_id,
+            cashier_name=actor.full_name,
+            timezone=tz_name,
+            currency="IDR",
+            as_of_date=biz_today,
+            generated_at=datetime.now(UTC),
+            active_shift=CashierActiveShiftSummary(**open_shift) if open_shift else None,
+            today_summary=CashierTodaySummary(**today_dict),
+            unfinished_sales=[_to_recent_item(s) for s in unfinished_sales],
+            recent_sales=[_to_recent_item(s) for s in recent_sales],
         )

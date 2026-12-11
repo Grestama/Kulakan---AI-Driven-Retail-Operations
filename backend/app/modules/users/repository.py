@@ -84,3 +84,23 @@ class UserRepository(BaseRepository[User]):
             )
         )
         return int(self.session.scalar(stmt) or 0)
+
+    def count_by_store_and_role(
+        self,
+        store_id: uuid.UUID,
+        role: UserRole,
+        *,
+        active_only: bool = True,
+        exclude_user_id: uuid.UUID | None = None,
+    ) -> int:
+        """Count store-bound users for a given role, optionally filtered to active accounts."""
+        filters = [
+            User.store_id == store_id,
+            User.role == role.value,
+        ]
+        if active_only:
+            filters.append(User.is_active.is_(True))
+        if exclude_user_id is not None:
+            filters.append(User.id != exclude_user_id)
+        stmt = select(func.count()).select_from(User).where(*filters)
+        return int(self.session.scalar(stmt) or 0)

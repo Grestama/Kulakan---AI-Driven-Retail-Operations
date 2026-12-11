@@ -3,7 +3,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import update
 from sqlalchemy.orm import Session
@@ -34,6 +34,7 @@ class StockCommitmentResult:
         "deducted",
         "deducted_via_late_reallocation",
         "already_deducted",
+        "no_direct_items",
         "manual_stock_reconciliation_required",
     ]
     movements_created: int
@@ -66,6 +67,18 @@ class StockReservationService:
         store = self._inv_repo.get_store_by_id(store_id)
         return store.timezone if store is not None else DEFAULT_BUSINESS_TIMEZONE
 
+    def _get_direct_items(self, sale: Sale) -> list[Any]:
+        from app.modules.kitchen.recipe_service import RecipeService
+
+        ordered_items = sorted(sale.items, key=lambda it: (it.line_number, str(it.id)))
+        product_ids = list(dict.fromkeys(it.product_id for it in ordered_items))
+        recipe_or_menu_ids = RecipeService(self._session).get_recipe_or_menu_product_ids(
+            store_id=sale.store_id,
+            product_ids=product_ids,
+            at_timestamp=sale.transaction_date,
+        )
+        return [it for it in ordered_items if it.product_id not in recipe_or_menu_ids]
+
     def _plan_unreserved_fefo_slices(
         self,
         *,
@@ -73,13 +86,15 @@ class StockReservationService:
         as_of_date: date,
         for_update: bool,
     ) -> tuple[list[tuple[uuid.UUID, InventoryBatch, int]], list[dict[str, object]]]:
-        """Select FEFO batches across all SaleItems subtracting existing active reservations."""
+        """Select FEFO batches across direct SaleItems subtracting existing active holds."""
         planned: list[tuple[uuid.UUID, InventoryBatch, int]] = []
         shortages: list[dict[str, object]] = []
         # Track holds accumulated across items inside this same call
         local_holds: dict[uuid.UUID, int] = {}
 
-        ordered_items = sorted(sale.items, key=lambda it: (it.line_number, str(it.id)))
+        ordered_items = self._get_direct_items(sale)
+        if not ordered_items:
+            return [], []
         unique_product_ids = list(dict.fromkeys(item.product_id for item in ordered_items))
         candidates_by_product = self._inv_repo.list_fefo_candidates_bulk(
             store_id=sale.store_id,
@@ -277,6 +292,7 @@ class StockReservationService:
                     quantity_change=-take,
                     quantity_before=qty_before,
                     quantity_after=qty_after,
+                    unit_snapshot=fresh_batch.unit_snapshot,
                     reference_type="sale",
                     reference_id=str(sale.id),
                     reason="midtrans_qris_verified_payment",
@@ -319,8 +335,17 @@ class StockReservationService:
                 reason="Stock already deducted for this sale.",
             )
 
+        direct_items = self._get_direct_items(sale)
+        if not direct_items:
+            return StockCommitmentResult(
+                outcome="no_direct_items",
+                movements_created=0,
+                total_units_deducted=0,
+                reason="Seluruh item berbasis menu/resep; ditangani oleh RecipeConsumptionService.",
+            )
+
         # Secondary DB ledger check against Phase 6 deterministic operation_key
-        for item in sale.items:
+        for item in direct_items:
             op_key = build_sale_item_stock_idempotency_key(sale_id=sale.id, sale_item_id=item.id)
             existing_mvs = self._inv_repo.list_movements_by_operation_key(sale.store_id, op_key)
             if existing_mvs:
@@ -343,7 +368,7 @@ class StockReservationService:
             )
 
         reservations_complete = bool(active_reservations) and all(
-            reserved_qty_by_item.get(item.id, 0) == item.quantity for item in sale.items
+            reserved_qty_by_item.get(item.id, 0) == item.quantity for item in direct_items
         )
 
         if reservations_complete:

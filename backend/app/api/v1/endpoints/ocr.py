@@ -24,20 +24,28 @@ from app.modules.ocr.schemas import (
     OCRDuplicateListResponse,
     OCRDuplicateMatchResponse,
     OCRExtractionRawResponse,
+    OCRFieldCorrectionListResponse,
     OCRProcessingHistoryResponse,
+    OCRQualityAnalyticsResponse,
     OCRStructuredExtractionResponse,
     ProcessOCRRequest,
+    QuickCreateSupplierContactRequest,
     RejectOCRDocumentRequest,
     ReviewDuplicateMatchRequest,
     SubmitVerificationRequest,
     UpdateOCRFieldsRequest,
 )
 from app.modules.ocr.service import OCRService
+from app.modules.ocr.validation_rules import DeterministicReceiptValidationResponse
 from app.shared.dependencies.database import get_db_session, get_settings_dependency
 
 router = APIRouter()
 
 _require_ocr_access = require_permissions(Permission.OCR_PROCESS)
+_require_ocr_approve = require_permissions(
+    Permission.OCR_PROCESS,
+    Permission.PURCHASES_APPROVE,
+)
 
 
 def get_object_storage_dependency(
@@ -178,6 +186,22 @@ def process_ocr_document(
     return service.process_document(actor, document_id, force_reprocess=force_reprocess)
 
 
+@router.post(
+    "/documents/{document_id}/manual-draft",
+    response_model=OCRStructuredExtractionResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def open_manual_ocr_draft(
+    document_id: uuid.UUID,
+    actor: AuthContext = Depends(_require_ocr_access),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> OCRStructuredExtractionResponse:
+    """Open an editable manual-entry draft workspace alongside the original receipt photo."""
+    service = OCRService(db, settings=settings)
+    return service.create_manual_draft(actor, document_id)
+
+
 @router.get(
     "/documents/{document_id}/raw",
     response_model=OCRExtractionRawResponse,
@@ -282,13 +306,71 @@ def verify_ocr_document(
 def approve_ocr_document(
     document_id: uuid.UUID,
     payload: ApproveOCRDocumentRequest,
-    actor: AuthContext = Depends(_require_ocr_access),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    actor: AuthContext = Depends(_require_ocr_approve),
     db: Session = Depends(get_db_session),
     settings: Settings = Depends(get_settings_dependency),
 ) -> OCRStructuredExtractionResponse:
     """Explicitly approve verified OCR data and optionally post into Phase 5/6/11 handoff."""
+    effective_payload = (
+        payload.model_copy(update={"idempotency_key": idempotency_key})
+        if idempotency_key and payload.idempotency_key is None
+        else payload
+    )
     service = OCRService(db, settings=settings)
-    return service.approve_document(actor, document_id, payload)
+    return service.approve_document(actor, document_id, effective_payload)
+
+
+@router.get(
+    "/documents/{document_id}/validation",
+    response_model=DeterministicReceiptValidationResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def get_ocr_deterministic_validation(
+    document_id: uuid.UUID,
+    actor: AuthContext = Depends(_require_ocr_access),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> DeterministicReceiptValidationResponse:
+    """Return Phase 12F deterministic rule-based validation status & explainable findings."""
+    service = OCRService(db, settings=settings)
+    structured = service.get_structured_extraction(actor, document_id)
+    assert structured.deterministic_validation is not None
+    return structured.deterministic_validation
+
+
+@router.post(
+    "/documents/{document_id}/quick-supplier",
+    response_model=OCRStructuredExtractionResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def quick_create_supplier_from_receipt(
+    document_id: uuid.UUID,
+    payload: QuickCreateSupplierContactRequest,
+    actor: AuthContext = Depends(_require_ocr_access),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> OCRStructuredExtractionResponse:
+    """Create & link a store-owned supplier contact directly from receipt review."""
+    service = OCRService(db, settings=settings)
+    return service.quick_create_supplier_contact(actor, document_id, payload)
+
+
+@router.post(
+    "/documents/{document_id}/line-items/{line_item_id}/apply-default-shelf-life",
+    response_model=OCRStructuredExtractionResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def apply_default_shelf_life_to_line_item(
+    document_id: uuid.UUID,
+    line_item_id: uuid.UUID,
+    actor: AuthContext = Depends(_require_ocr_access),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> OCRStructuredExtractionResponse:
+    """Apply product default shelf life as an UNVERIFIED estimated expiry on a receipt line."""
+    service = OCRService(db, settings=settings)
+    return service.apply_default_shelf_life_estimate(actor, document_id, line_item_id)
 
 
 @router.post(
@@ -356,3 +438,35 @@ def get_ocr_document_history(
     """Retrieve complete extraction attempts and append-only verification revision history."""
     service = OCRService(db, settings=settings)
     return service.get_processing_history(actor, document_id)
+
+
+@router.get(
+    "/documents/{document_id}/corrections",
+    response_model=OCRFieldCorrectionListResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def get_ocr_document_corrections(
+    document_id: uuid.UUID,
+    actor: AuthContext = Depends(_require_ocr_access),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> OCRFieldCorrectionListResponse:
+    """Retrieve immutable append-only field correction history for a single OCR receipt."""
+    service = OCRService(db, settings=settings)
+    return service.get_field_corrections(actor, document_id)
+
+
+@router.get(
+    "/analytics/quality-summary",
+    response_model=OCRQualityAnalyticsResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def get_ocr_quality_analytics(
+    store_id: uuid.UUID | None = Query(default=None),
+    actor: AuthContext = Depends(_require_ocr_access),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> OCRQualityAnalyticsResponse:
+    """Retrieve store-scoped Phase 4 OCR quality, correction, and failure taxonomy summary."""
+    service = OCRService(db, settings=settings)
+    return service.get_quality_analytics(actor, store_id=store_id)

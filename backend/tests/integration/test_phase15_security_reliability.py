@@ -442,9 +442,10 @@ def test_phase15_five_role_rbac_and_supplier_a_vs_b_idor_isolation(
     assert client.get("/api/v1/financial/reports", headers=headers["cashier"]).status_code == 403
     assert client.get("/api/v1/audit-logs", headers=headers["cashier"]).status_code == 403
 
-    # Store Admin CAN manage products, OCR & read audit, CANNOT approve reports or manage users
+    # Store Admin CAN manage products/OCR; Owner audit logs, report approval & users denied
     assert client.get("/api/v1/ocr/documents", headers=headers["admin"]).status_code == 200
-    assert client.get("/api/v1/audit-logs", headers=headers["admin"]).status_code == 200
+    assert client.get("/api/v1/audit-logs", headers=headers["owner"]).status_code == 200
+    assert client.get("/api/v1/audit-logs", headers=headers["admin"]).status_code == 403
     assert client.get("/api/v1/users", headers=headers["admin"]).status_code == 403
     rep_draft = client.post(
         "/api/v1/financial/reports",

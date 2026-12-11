@@ -12,6 +12,12 @@ from app.core.security.dependencies import (
     require_store_scope,
 )
 from app.core.security.permissions import Permission
+from app.core.security.rate_limit import rate_limit_supplier_qr_resolve
+from app.modules.suppliers.portal_schemas import (
+    PublicSupplierQRIdentityResponse,
+    VerifyMySupplierQRResponse,
+)
+from app.modules.suppliers.portal_service import SupplierPortalService
 from app.modules.suppliers.schemas import (
     GenerateSupplierQRRequest,
     RevokeSupplierQRRequest,
@@ -28,11 +34,41 @@ router = APIRouter()
 _require_qr_generate = require_permissions(Permission.SUPPLIERS_QR_GENERATE)
 _require_qr_revoke = require_permissions(Permission.SUPPLIERS_QR_REVOKE)
 _require_qr_scan = require_permissions(Permission.SUPPLIERS_QR_SCAN)
+_require_supplier_own = require_permissions(Permission.CONSIGNMENT_READ_OWN)
 _require_qr_read_or_own = require_any_permission(
     Permission.SUPPLIERS_QR_GENERATE,
     Permission.SUPPLIERS_READ,
     Permission.CONSIGNMENT_READ_OWN,
 )
+
+
+@router.post(
+    "/qr/resolve-identity",
+    response_model=PublicSupplierQRIdentityResponse,
+    dependencies=[Depends(rate_limit_supplier_qr_resolve)],
+)
+def resolve_public_supplier_qr_identity(
+    payload: ScanSupplierQRRequest,
+    db: Session = Depends(get_db_session),
+) -> PublicSupplierQRIdentityResponse:
+    """Resolve non-sensitive display metadata from a scanned Supplier QR without granting access.
+
+    Rejects payment QRIS payloads and never exposes database UUIDs, contact PII, or financials.
+    """
+    return SupplierPortalService(db).public_resolve_qr_identity(raw_payload=payload.payload)
+
+
+@router.post(
+    "/me/verify-qr",
+    response_model=VerifyMySupplierQRResponse,
+)
+def verify_my_supplier_qr(
+    payload: ScanSupplierQRRequest,
+    actor: AuthContext = Depends(_require_supplier_own),
+    db: Session = Depends(get_db_session),
+) -> VerifyMySupplierQRResponse:
+    """Verify that a scanned active Supplier QR matches the authenticated supplier session."""
+    return SupplierPortalService(db).verify_my_qr(actor, raw_payload=payload.payload)
 
 
 @router.post(

@@ -1,0 +1,1388 @@
+{
+  "track_a": {
+    "track_name": "Track A: End-to-End (Image -> OpenCV -> WinRT OCR -> IndonesianReceiptParser)",
+    "dataset_provenance": "naver-clova-ix/cord-v2:split=test:offset=0..29",
+    "dataset_license": "CC-BY-4.0",
+    "ocr_engine_used": "winrt_ocr_en_us",
+    "live_field_dataset_verified": true,
+    "is_preliminary": true,
+    "thresholds_calibrated": false,
+    "sample_count": 30,
+    "metric_definitions": {
+      "CER": "Levenshtein character distance(reference, hypothesis) / len(reference) after lowercasing and whitespace collapse.",
+      "WER": "Levenshtein word distance(reference, hypothesis) / word_count(reference).",
+      "Item_List_Precision_Recall_F1": "Order-independent greedy max-similarity item matching (threshold >= 0.55 on normalized item name).",
+      "Text_Exact_vs_Normalized": "Exact string match vs alphanumerically normalized case-insensitive match.",
+      "Numeric_MAE_MRE": "Mean Absolute Error across GT samples (missing prediction penalized by |GT|); Mean Relative Error computed strictly over GT != 0.",
+      "Pct_Fields_Needing_Correction": "fields_requiring_correction / fields_evaluated across all ground-truth fields."
+    },
+    "evaluation_conditions": "Re-evaluasi offline Phase R2 pada 30 struk CORD-v2.",
+    "limitations": [
+      "CORD-v2 berisi foto struk retail/restoran Indonesia, bukan nota tulisan tangan grosir/pasar B2B Kulakan.",
+      "CORD-v2 tidak menganotasi transaction_date, supplier_name, atau satuan kuliner standar (unit=None).",
+      "Evaluasi offline Track B menggunakan teks ground-truth valid_line CORD-v2 (CER=0) dengan IndonesianReceiptParser; ambang confidence tetap uncalibrated."
+    ],
+    "mean_cer": 0.6589,
+    "mean_wer": 0.785,
+    "item_list_tp": 1,
+    "item_list_fp": 2,
+    "item_list_fn": 71,
+    "item_precision": 0.3333,
+    "item_recall": 0.0139,
+    "item_f1": 0.0267,
+    "text_fields": {
+      "item_name": {
+        "sample_count": 72,
+        "extracted_present_count": 1,
+        "exact_match_count": 1,
+        "normalized_match_count": 1,
+        "exact_match_rate": 0.0139,
+        "normalized_match_rate": 0.0139,
+        "missing_in_pred_count": 71
+      },
+      "unit": {
+        "sample_count": 0,
+        "extracted_present_count": 0,
+        "exact_match_count": 0,
+        "normalized_match_count": 0,
+        "exact_match_rate": 0.0,
+        "normalized_match_rate": 0.0,
+        "missing_in_pred_count": 0
+      },
+      "transaction_date": {
+        "sample_count": 0,
+        "extracted_present_count": 0,
+        "exact_match_count": 0,
+        "normalized_match_count": 0,
+        "exact_match_rate": 0.0,
+        "normalized_match_rate": 0.0,
+        "missing_in_pred_count": 0
+      }
+    },
+    "numeric_fields": {
+      "quantity": {
+        "sample_count": 64,
+        "extracted_present_count": 1,
+        "exact_match_count": 1,
+        "exact_match_rate": 0.0156,
+        "mean_absolute_error": "1.42",
+        "max_absolute_error": "10.00",
+        "non_zero_sample_count": 64,
+        "mean_relative_error": 0.9844
+      },
+      "unit_price": {
+        "sample_count": 65,
+        "extracted_present_count": 1,
+        "exact_match_count": 1,
+        "exact_match_rate": 0.0154,
+        "mean_absolute_error": "37140.66",
+        "max_absolute_error": "230000.00",
+        "non_zero_sample_count": 62,
+        "mean_relative_error": 0.9839
+      },
+      "subtotal": {
+        "sample_count": 69,
+        "extracted_present_count": 0,
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "mean_absolute_error": "43712.25",
+        "max_absolute_error": "230000.00",
+        "non_zero_sample_count": 66,
+        "mean_relative_error": 1.0
+      },
+      "grand_total": {
+        "sample_count": 30,
+        "extracted_present_count": 1,
+        "exact_match_count": 1,
+        "exact_match_rate": 0.0333,
+        "mean_absolute_error": "109942.97",
+        "max_absolute_error": "426195.00",
+        "non_zero_sample_count": 30,
+        "mean_relative_error": 0.9667
+      }
+    },
+    "operational": {
+      "receipt_count": 30,
+      "total_expected_items": 72,
+      "total_extracted_items": 3,
+      "fields_evaluated": 300,
+      "fields_requiring_correction": 296,
+      "pct_fields_needing_correction": 0.9867,
+      "receipts_needing_manual_input": 30,
+      "pct_receipts_needing_manual_input": 1.0,
+      "mean_review_seconds": null
+    },
+    "failure_counts": {
+      "blurry_image": 3,
+      "cropped_receipt": 0,
+      "incorrect_character_recognition": 0,
+      "numeric_recognition_error": 1,
+      "table_structure_parsing_error": 29,
+      "item_mapping_error": 0,
+      "missing_information": 29,
+      "invalid_extraction": 0,
+      "provider_failure": 0
+    },
+    "per_receipt": [
+      {
+        "receipt_id": "CORD-TEST-0000",
+        "cer": 0.7574,
+        "wer": 0.8387,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 5,
+        "predicted_grand_total": null,
+        "expected_grand_total": "60000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0001",
+        "cer": 0.6528,
+        "wer": 0.875,
+        "expected_item_count": 3,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 7,
+        "fields_requiring_correction": 7,
+        "predicted_grand_total": null,
+        "expected_grand_total": "91000.00",
+        "failure_categories": [
+          "blurry_image",
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0002",
+        "cer": 0.7109,
+        "wer": 0.7931,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 5,
+        "predicted_grand_total": null,
+        "expected_grand_total": "28000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0003",
+        "cer": 0.7089,
+        "wer": 0.8235,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 5,
+        "predicted_grand_total": null,
+        "expected_grand_total": "11000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0004",
+        "cer": 0.9728,
+        "wer": 1.0,
+        "expected_item_count": 3,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 13,
+        "predicted_grand_total": null,
+        "expected_grand_total": "174600.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0005",
+        "cer": 0.7912,
+        "wer": 0.913,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 3,
+        "fields_requiring_correction": 3,
+        "predicted_grand_total": null,
+        "expected_grand_total": "31000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0006",
+        "cer": 0.6636,
+        "wer": 0.7308,
+        "expected_item_count": 3,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 13,
+        "predicted_grand_total": null,
+        "expected_grand_total": "46000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0007",
+        "cer": 0.9307,
+        "wer": 0.9545,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 3,
+        "fields_requiring_correction": 3,
+        "predicted_grand_total": null,
+        "expected_grand_total": "111000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0008",
+        "cer": 0.5455,
+        "wer": 0.6364,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 5,
+        "predicted_grand_total": null,
+        "expected_grand_total": "50000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0009",
+        "cer": 0.5,
+        "wer": 0.7333,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 4,
+        "fields_requiring_correction": 4,
+        "predicted_grand_total": null,
+        "expected_grand_total": "50000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0010",
+        "cer": 0.4851,
+        "wer": 0.5417,
+        "expected_item_count": 1,
+        "extracted_item_count": 1,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 0,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 2,
+        "predicted_grand_total": null,
+        "expected_grand_total": "17000.00",
+        "failure_categories": [
+          "missing_information",
+          "numeric_recognition_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0011",
+        "cer": 0.7042,
+        "wer": 0.7333,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 5,
+        "predicted_grand_total": null,
+        "expected_grand_total": "230000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0012",
+        "cer": 0.7021,
+        "wer": 0.8387,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 7,
+        "fields_requiring_correction": 7,
+        "predicted_grand_total": null,
+        "expected_grand_total": "120000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0013",
+        "cer": 0.9433,
+        "wer": 1.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "51300.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0014",
+        "cer": 0.6975,
+        "wer": 0.8113,
+        "expected_item_count": 6,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 6,
+        "needs_manual_input": true,
+        "fields_evaluated": 25,
+        "fields_requiring_correction": 25,
+        "predicted_grand_total": null,
+        "expected_grand_total": "281435.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0015",
+        "cer": 0.6429,
+        "wer": 0.75,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "63000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0016",
+        "cer": 0.4264,
+        "wer": 0.5814,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "70000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0017",
+        "cer": 0.6038,
+        "wer": 0.8222,
+        "expected_item_count": 6,
+        "extracted_item_count": 1,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 1,
+        "missed_gt_fn": 6,
+        "needs_manual_input": true,
+        "fields_evaluated": 25,
+        "fields_requiring_correction": 25,
+        "predicted_grand_total": null,
+        "expected_grand_total": "91000.00",
+        "failure_categories": [
+          "missing_information",
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0018",
+        "cer": 0.4933,
+        "wer": 0.6923,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 5,
+        "predicted_grand_total": null,
+        "expected_grand_total": "156000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0019",
+        "cer": 0.9348,
+        "wer": 0.9444,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "176000.00",
+        "failure_categories": [
+          "blurry_image",
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0020",
+        "cer": 0.6359,
+        "wer": 0.881,
+        "expected_item_count": 5,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 5,
+        "needs_manual_input": true,
+        "fields_evaluated": 21,
+        "fields_requiring_correction": 21,
+        "predicted_grand_total": null,
+        "expected_grand_total": "377859.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0021",
+        "cer": 0.7241,
+        "wer": 0.8387,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "38000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0022",
+        "cer": 0.578,
+        "wer": 0.6522,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "40000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0023",
+        "cer": 0.6125,
+        "wer": 0.7368,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "63000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0024",
+        "cer": 0.6409,
+        "wer": 0.9024,
+        "expected_item_count": 3,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 13,
+        "predicted_grand_total": null,
+        "expected_grand_total": "118000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0025",
+        "cer": 0.5785,
+        "wer": 0.7692,
+        "expected_item_count": 3,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 13,
+        "predicted_grand_total": null,
+        "expected_grand_total": "43000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0026",
+        "cer": 0.5618,
+        "wer": 0.7045,
+        "expected_item_count": 3,
+        "extracted_item_count": 1,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 1,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 12,
+        "fields_requiring_correction": 12,
+        "predicted_grand_total": null,
+        "expected_grand_total": "138000.00",
+        "failure_categories": [
+          "blurry_image",
+          "missing_information",
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0027",
+        "cer": 0.3922,
+        "wer": 0.5417,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 4,
+        "predicted_grand_total": "61600.00",
+        "expected_grand_total": "61600.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0028",
+        "cer": 0.6667,
+        "wer": 0.8621,
+        "expected_item_count": 3,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 13,
+        "predicted_grand_total": null,
+        "expected_grand_total": "426195.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0029",
+        "cer": 0.5078,
+        "wer": 0.6491,
+        "expected_item_count": 6,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 6,
+        "needs_manual_input": true,
+        "fields_evaluated": 25,
+        "fields_requiring_correction": 25,
+        "predicted_grand_total": null,
+        "expected_grand_total": "145900.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      }
+    ]
+  },
+  "track_b": {
+    "track_name": "Track B: Post-OCR Parser Isolation (CORD-v2 valid_line row text -> IndonesianReceiptParser)",
+    "dataset_provenance": "naver-clova-ix/cord-v2:split=test:offset=0..29",
+    "dataset_license": "CC-BY-4.0",
+    "ocr_engine_used": "cord_v2_valid_line_gt_text",
+    "live_field_dataset_verified": true,
+    "is_preliminary": true,
+    "thresholds_calibrated": false,
+    "sample_count": 30,
+    "metric_definitions": {
+      "CER": "Levenshtein character distance(reference, hypothesis) / len(reference) after lowercasing and whitespace collapse.",
+      "WER": "Levenshtein word distance(reference, hypothesis) / word_count(reference).",
+      "Item_List_Precision_Recall_F1": "Order-independent greedy max-similarity item matching (threshold >= 0.55 on normalized item name).",
+      "Text_Exact_vs_Normalized": "Exact string match vs alphanumerically normalized case-insensitive match.",
+      "Numeric_MAE_MRE": "Mean Absolute Error across GT samples (missing prediction penalized by |GT|); Mean Relative Error computed strictly over GT != 0.",
+      "Pct_Fields_Needing_Correction": "fields_requiring_correction / fields_evaluated across all ground-truth fields."
+    },
+    "evaluation_conditions": "Re-evaluasi offline Phase R2 atas IndonesianReceiptParser (CER=0).",
+    "limitations": [
+      "CORD-v2 berisi foto struk retail/restoran Indonesia, bukan nota tulisan tangan grosir/pasar B2B Kulakan.",
+      "CORD-v2 tidak menganotasi transaction_date, supplier_name, atau satuan kuliner standar (unit=None).",
+      "Evaluasi offline Track B menggunakan teks ground-truth valid_line CORD-v2 (CER=0) dengan IndonesianReceiptParser; ambang confidence tetap uncalibrated."
+    ],
+    "mean_cer": 0.0,
+    "mean_wer": 0.0,
+    "item_list_tp": 27,
+    "item_list_fp": 7,
+    "item_list_fn": 45,
+    "item_precision": 0.7941,
+    "item_recall": 0.375,
+    "item_f1": 0.5094,
+    "text_fields": {
+      "item_name": {
+        "sample_count": 72,
+        "extracted_present_count": 27,
+        "exact_match_count": 14,
+        "normalized_match_count": 14,
+        "exact_match_rate": 0.1944,
+        "normalized_match_rate": 0.1944,
+        "missing_in_pred_count": 45
+      },
+      "unit": {
+        "sample_count": 0,
+        "extracted_present_count": 0,
+        "exact_match_count": 0,
+        "normalized_match_count": 0,
+        "exact_match_rate": 0.0,
+        "normalized_match_rate": 0.0,
+        "missing_in_pred_count": 0
+      },
+      "transaction_date": {
+        "sample_count": 0,
+        "extracted_present_count": 0,
+        "exact_match_count": 0,
+        "normalized_match_count": 0,
+        "exact_match_rate": 0.0,
+        "normalized_match_rate": 0.0,
+        "missing_in_pred_count": 0
+      }
+    },
+    "numeric_fields": {
+      "quantity": {
+        "sample_count": 64,
+        "extracted_present_count": 13,
+        "exact_match_count": 13,
+        "exact_match_rate": 0.2031,
+        "mean_absolute_error": "1.20",
+        "max_absolute_error": "10.00",
+        "non_zero_sample_count": 64,
+        "mean_relative_error": 0.7969
+      },
+      "unit_price": {
+        "sample_count": 65,
+        "extracted_present_count": 12,
+        "exact_match_count": 12,
+        "exact_match_rate": 0.1846,
+        "mean_absolute_error": "32407.82",
+        "max_absolute_error": "230000.00",
+        "non_zero_sample_count": 62,
+        "mean_relative_error": 0.8065
+      },
+      "subtotal": {
+        "sample_count": 69,
+        "extracted_present_count": 27,
+        "exact_match_count": 27,
+        "exact_match_rate": 0.3913,
+        "mean_absolute_error": "29996.86",
+        "max_absolute_error": "230000.00",
+        "non_zero_sample_count": 66,
+        "mean_relative_error": 0.5909
+      },
+      "grand_total": {
+        "sample_count": 30,
+        "extracted_present_count": 21,
+        "exact_match_count": 21,
+        "exact_match_rate": 0.7,
+        "mean_absolute_error": "30330.00",
+        "max_absolute_error": "176000.00",
+        "non_zero_sample_count": 30,
+        "mean_relative_error": 0.3
+      }
+    },
+    "operational": {
+      "receipt_count": 30,
+      "total_expected_items": 72,
+      "total_extracted_items": 34,
+      "fields_evaluated": 300,
+      "fields_requiring_correction": 213,
+      "pct_fields_needing_correction": 0.71,
+      "receipts_needing_manual_input": 27,
+      "pct_receipts_needing_manual_input": 0.9,
+      "mean_review_seconds": null
+    },
+    "failure_counts": {
+      "blurry_image": 0,
+      "cropped_receipt": 0,
+      "incorrect_character_recognition": 11,
+      "numeric_recognition_error": 8,
+      "table_structure_parsing_error": 20,
+      "item_mapping_error": 0,
+      "missing_information": 9,
+      "invalid_extraction": 0,
+      "provider_failure": 0
+    },
+    "per_receipt": [
+      {
+        "receipt_id": "CORD-TEST-0000",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 5,
+        "predicted_grand_total": null,
+        "expected_grand_total": "60000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0001",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 3,
+        "extracted_item_count": 3,
+        "matched_item_tp": 3,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 0,
+        "needs_manual_input": true,
+        "fields_evaluated": 7,
+        "fields_requiring_correction": 1,
+        "predicted_grand_total": "91000.00",
+        "expected_grand_total": "91000.00",
+        "failure_categories": [
+          "incorrect_character_recognition"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0002",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 2,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 1,
+        "missed_gt_fn": 0,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 4,
+        "predicted_grand_total": null,
+        "expected_grand_total": "28000.00",
+        "failure_categories": [
+          "missing_information",
+          "incorrect_character_recognition",
+          "numeric_recognition_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0003",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 4,
+        "predicted_grand_total": "11000.00",
+        "expected_grand_total": "11000.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0004",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 3,
+        "extracted_item_count": 3,
+        "matched_item_tp": 3,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 0,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 2,
+        "predicted_grand_total": "174600.00",
+        "expected_grand_total": "174600.00",
+        "failure_categories": [
+          "numeric_recognition_error",
+          "incorrect_character_recognition"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0005",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 1,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 0,
+        "needs_manual_input": false,
+        "fields_evaluated": 3,
+        "fields_requiring_correction": 0,
+        "predicted_grand_total": "31000.00",
+        "expected_grand_total": "31000.00",
+        "failure_categories": []
+      },
+      {
+        "receipt_id": "CORD-TEST-0006",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 3,
+        "extracted_item_count": 1,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 10,
+        "predicted_grand_total": "46000.00",
+        "expected_grand_total": "46000.00",
+        "failure_categories": [
+          "incorrect_character_recognition",
+          "numeric_recognition_error",
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0007",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 2,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 1,
+        "missed_gt_fn": 0,
+        "needs_manual_input": true,
+        "fields_evaluated": 3,
+        "fields_requiring_correction": 1,
+        "predicted_grand_total": "111000.00",
+        "expected_grand_total": "111000.00",
+        "failure_categories": [
+          "incorrect_character_recognition"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0008",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 4,
+        "predicted_grand_total": "50000.00",
+        "expected_grand_total": "50000.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0009",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 1,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 0,
+        "needs_manual_input": true,
+        "fields_evaluated": 4,
+        "fields_requiring_correction": 2,
+        "predicted_grand_total": null,
+        "expected_grand_total": "50000.00",
+        "failure_categories": [
+          "missing_information",
+          "incorrect_character_recognition"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0010",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 1,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 0,
+        "needs_manual_input": false,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 0,
+        "predicted_grand_total": "17000.00",
+        "expected_grand_total": "17000.00",
+        "failure_categories": []
+      },
+      {
+        "receipt_id": "CORD-TEST-0011",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 4,
+        "predicted_grand_total": "230000.00",
+        "expected_grand_total": "230000.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0012",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 7,
+        "fields_requiring_correction": 6,
+        "predicted_grand_total": "120000.00",
+        "expected_grand_total": "120000.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0013",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 2,
+        "matched_item_tp": 2,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 0,
+        "needs_manual_input": false,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 0,
+        "predicted_grand_total": "51300.00",
+        "expected_grand_total": "51300.00",
+        "failure_categories": []
+      },
+      {
+        "receipt_id": "CORD-TEST-0014",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 6,
+        "extracted_item_count": 3,
+        "matched_item_tp": 3,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 25,
+        "fields_requiring_correction": 15,
+        "predicted_grand_total": "281435.00",
+        "expected_grand_total": "281435.00",
+        "failure_categories": [
+          "incorrect_character_recognition",
+          "numeric_recognition_error",
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0015",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 2,
+        "matched_item_tp": 2,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 0,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 6,
+        "predicted_grand_total": "63000.00",
+        "expected_grand_total": "63000.00",
+        "failure_categories": [
+          "incorrect_character_recognition",
+          "numeric_recognition_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0016",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 1,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 7,
+        "predicted_grand_total": "70000.00",
+        "expected_grand_total": "70000.00",
+        "failure_categories": [
+          "incorrect_character_recognition",
+          "numeric_recognition_error",
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0017",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 6,
+        "extracted_item_count": 1,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 1,
+        "missed_gt_fn": 6,
+        "needs_manual_input": true,
+        "fields_evaluated": 25,
+        "fields_requiring_correction": 24,
+        "predicted_grand_total": "91000.00",
+        "expected_grand_total": "91000.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0018",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 1,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 1,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 5,
+        "predicted_grand_total": null,
+        "expected_grand_total": "156000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0019",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 4,
+        "matched_item_tp": 2,
+        "unmatched_pred_fp": 2,
+        "missed_gt_fn": 0,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 7,
+        "predicted_grand_total": null,
+        "expected_grand_total": "176000.00",
+        "failure_categories": [
+          "missing_information",
+          "incorrect_character_recognition",
+          "numeric_recognition_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0020",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 5,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 5,
+        "needs_manual_input": true,
+        "fields_evaluated": 21,
+        "fields_requiring_correction": 20,
+        "predicted_grand_total": "377859.00",
+        "expected_grand_total": "377859.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0021",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "38000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0022",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 8,
+        "predicted_grand_total": "40000.00",
+        "expected_grand_total": "40000.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0023",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 9,
+        "fields_requiring_correction": 8,
+        "predicted_grand_total": "63000.00",
+        "expected_grand_total": "63000.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0024",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 3,
+        "extracted_item_count": 2,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 2,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 13,
+        "predicted_grand_total": null,
+        "expected_grand_total": "118000.00",
+        "failure_categories": [
+          "missing_information",
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0025",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 3,
+        "extracted_item_count": 1,
+        "matched_item_tp": 1,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 11,
+        "predicted_grand_total": "43000.00",
+        "expected_grand_total": "43000.00",
+        "failure_categories": [
+          "incorrect_character_recognition",
+          "numeric_recognition_error",
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0026",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 3,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 12,
+        "fields_requiring_correction": 12,
+        "predicted_grand_total": null,
+        "expected_grand_total": "138000.00",
+        "failure_categories": [
+          "table_structure_parsing_error",
+          "missing_information"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0027",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 2,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 5,
+        "fields_requiring_correction": 4,
+        "predicted_grand_total": "61600.00",
+        "expected_grand_total": "61600.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0028",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 3,
+        "extracted_item_count": 0,
+        "matched_item_tp": 0,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 3,
+        "needs_manual_input": true,
+        "fields_evaluated": 13,
+        "fields_requiring_correction": 12,
+        "predicted_grand_total": "426195.00",
+        "expected_grand_total": "426195.00",
+        "failure_categories": [
+          "table_structure_parsing_error"
+        ]
+      },
+      {
+        "receipt_id": "CORD-TEST-0029",
+        "cer": 0.0,
+        "wer": 0.0,
+        "expected_item_count": 6,
+        "extracted_item_count": 4,
+        "matched_item_tp": 4,
+        "unmatched_pred_fp": 0,
+        "missed_gt_fn": 2,
+        "needs_manual_input": true,
+        "fields_evaluated": 25,
+        "fields_requiring_correction": 9,
+        "predicted_grand_total": null,
+        "expected_grand_total": "145900.00",
+        "failure_categories": [
+          "missing_information",
+          "table_structure_parsing_error"
+        ]
+      }
+    ]
+  },
+  "cv_cropped_summary": {
+    "before_phase_r2": 23,
+    "after_phase_r2": 0,
+    "sample_count": 30
+  }
+}

@@ -50,10 +50,12 @@ export function EmptyState({
 export function LoadingState({
   title = "Memuat data...",
   description = "Mohon tunggu sebentar selagi aplikasi menyiapkan tampilan Anda.",
+  action,
   className,
 }: {
   title?: string;
   description?: string;
+  action?: React.ReactNode;
   className?: string;
 }) {
   return (
@@ -71,6 +73,7 @@ export function LoadingState({
       <p className="relative z-10 mt-1 max-w-sm text-xs leading-relaxed text-text-secondary">
         {description}
       </p>
+      {action ? <div className="relative z-10 mt-4">{action}</div> : null}
     </div>
   );
 }

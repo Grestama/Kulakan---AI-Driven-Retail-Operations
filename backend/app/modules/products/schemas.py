@@ -12,6 +12,7 @@ from app.modules.products.validators import (
     MAX_CATEGORY_LENGTH,
     MAX_PRODUCT_NAME_LENGTH,
     MAX_UNIT_LENGTH,
+    ProductCatalogType,
     ProductStatus,
 )
 
@@ -89,18 +90,39 @@ class CreateProductRequest(BaseModel):
     name: str = Field(min_length=1, max_length=MAX_PRODUCT_NAME_LENGTH)
     category: str = Field(min_length=1, max_length=MAX_CATEGORY_LENGTH)
     unit: str = Field(min_length=1, max_length=MAX_UNIT_LENGTH)
+    catalog_type: ProductCatalogType = ProductCatalogType.STANDARD
     sale_price: Decimal = Field(ge=Decimal("0"))
     shelf_life_days: int | None = Field(default=None, ge=1, le=3650)
     min_stock_threshold: int | None = Field(default=None, ge=0, le=1_000_000)
+    target_stock_level: int | None = Field(default=None, ge=0, le=1_000_000)
+    preferred_supplier_id: uuid.UUID | None = None
+    reorder_lead_time_days: int | None = Field(default=None, ge=0, le=365)
+    default_purchase_unit: str | None = Field(default=None, max_length=MAX_UNIT_LENGTH)
+    default_purchase_pack_size: Decimal | None = Field(default=None, gt=Decimal("0"))
+    reorder_notes: str | None = Field(default=None, max_length=500)
     aliases: list[str] = Field(default_factory=list, max_length=50)
     store_id: uuid.UUID | None = None
+
+    @field_validator("default_purchase_unit", "reorder_notes")
+    @classmethod
+    def _strip_create_reorder_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
 
     @field_validator("sale_price", mode="before")
     @classmethod
     def _coerce_price_safely(cls, value: Any) -> Any:
         return _reject_float_price(value)
 
-    @field_validator("shelf_life_days", "min_stock_threshold", mode="before")
+    @field_validator(
+        "shelf_life_days",
+        "min_stock_threshold",
+        "target_stock_level",
+        "reorder_lead_time_days",
+        mode="before",
+    )
     @classmethod
     def _validate_shelf_life_not_bool(cls, value: Any) -> Any:
         if value is None:
@@ -116,9 +138,24 @@ class UpdateProductRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=MAX_PRODUCT_NAME_LENGTH)
     category: str | None = Field(default=None, min_length=1, max_length=MAX_CATEGORY_LENGTH)
     unit: str | None = Field(default=None, min_length=1, max_length=MAX_UNIT_LENGTH)
+    catalog_type: ProductCatalogType | None = None
     sale_price: Decimal | None = Field(default=None, ge=Decimal("0"))
     shelf_life_days: int | None = Field(default=None, ge=1, le=3650)
     min_stock_threshold: int | None = Field(default=None, ge=0, le=1_000_000)
+    target_stock_level: int | None = Field(default=None, ge=0, le=1_000_000)
+    preferred_supplier_id: uuid.UUID | None = None
+    reorder_lead_time_days: int | None = Field(default=None, ge=0, le=365)
+    default_purchase_unit: str | None = Field(default=None, max_length=MAX_UNIT_LENGTH)
+    default_purchase_pack_size: Decimal | None = Field(default=None, gt=Decimal("0"))
+    reorder_notes: str | None = Field(default=None, max_length=500)
+
+    @field_validator("default_purchase_unit", "reorder_notes")
+    @classmethod
+    def _strip_update_reorder_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
 
     @field_validator("sale_price", mode="before")
     @classmethod
@@ -127,7 +164,13 @@ class UpdateProductRequest(BaseModel):
             return None
         return _reject_float_price(value)
 
-    @field_validator("shelf_life_days", "min_stock_threshold", mode="before")
+    @field_validator(
+        "shelf_life_days",
+        "min_stock_threshold",
+        "target_stock_level",
+        "reorder_lead_time_days",
+        mode="before",
+    )
     @classmethod
     def _validate_optional_shelf_life_not_bool(cls, value: Any) -> Any:
         if value is None:
@@ -148,8 +191,15 @@ class ProductResponse(BaseModel):
     unit: str
     sale_price: Decimal
     status: ProductStatus
+    catalog_type: ProductCatalogType = ProductCatalogType.STANDARD
     shelf_life_days: int | None
     min_stock_threshold: int | None = None
+    target_stock_level: int | None = None
+    preferred_supplier_id: uuid.UUID | None = None
+    reorder_lead_time_days: int | None = None
+    default_purchase_unit: str | None = None
+    default_purchase_pack_size: Decimal | None = None
+    reorder_notes: str | None = None
     aliases: list[ProductAliasResponse]
     created_at: datetime
     updated_at: datetime

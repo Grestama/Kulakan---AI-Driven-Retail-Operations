@@ -3,7 +3,15 @@
  */
 
 import { apiClient } from "@/lib/api/client";
-import type { PaginatedResponse, UserProfile, UserRole } from "@/types/auth";
+import type {
+  AccountStatus,
+  Permission,
+  PermissionOverrides,
+  ResetUserPasswordResponse,
+  UserListResponse,
+  UserProfile,
+  UserRole,
+} from "@/types/auth";
 
 export interface HealthReadyResponse {
   status: string;
@@ -17,8 +25,8 @@ export const userService = {
     limit?: number;
     role?: string;
     is_active?: boolean;
-  }): Promise<PaginatedResponse<UserProfile>> {
-    return apiClient.get<PaginatedResponse<UserProfile>>("/users", { params });
+  }): Promise<UserListResponse> {
+    return apiClient.get<UserListResponse>("/users", { params });
   },
 
   async getUser(userId: string): Promise<UserProfile> {
@@ -31,12 +39,34 @@ export const userService = {
     password: string;
     role: UserRole;
     store_id?: string | null;
+    permission_overrides?: { grant?: Permission[]; revoke?: Permission[] } | null;
   }): Promise<UserProfile> {
     return apiClient.post<UserProfile>("/users", payload);
   },
 
+  async updateUserPermissions(
+    userId: string,
+    payload: PermissionOverrides,
+  ): Promise<UserProfile> {
+    return apiClient.patch<UserProfile>(`/users/${userId}/permissions`, payload);
+  },
+
+  async resetUserPassword(
+    userId: string,
+    payload?: { new_password?: string },
+  ): Promise<ResetUserPasswordResponse> {
+    return apiClient.post<ResetUserPasswordResponse>(`/users/${userId}/reset-password`, payload ?? {});
+  },
+
   async updateUserRole(userId: string, role: UserRole): Promise<UserProfile> {
     return apiClient.patch<UserProfile>(`/users/${userId}/role`, { role });
+  },
+
+  async updateUserStatus(
+    userId: string,
+    payload: { account_status: AccountStatus; link_supplier_id?: string | null },
+  ): Promise<UserProfile> {
+    return apiClient.patch<UserProfile>(`/users/${userId}/status`, payload);
   },
 
   async deactivateUser(userId: string): Promise<UserProfile> {

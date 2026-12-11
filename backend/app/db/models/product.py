@@ -29,6 +29,10 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
         CheckConstraint("status IN ('active', 'inactive')", name="valid_status"),
+        CheckConstraint(
+            "catalog_type IN ('standard', 'menu', 'ingredient')",
+            name="valid_catalog_type",
+        ),
         CheckConstraint("sale_price >= 0", name="non_negative_sale_price"),
         CheckConstraint(
             "shelf_life_days IS NULL OR shelf_life_days > 0",
@@ -37,6 +41,23 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(
             "min_stock_threshold IS NULL OR min_stock_threshold >= 0",
             name="non_negative_min_stock_threshold",
+        ),
+        CheckConstraint(
+            "target_stock_level IS NULL OR target_stock_level >= 0",
+            name="non_negative_target_stock_level",
+        ),
+        CheckConstraint(
+            "target_stock_level IS NULL OR min_stock_threshold IS NULL "
+            "OR target_stock_level >= min_stock_threshold",
+            name="valid_target_vs_min_stock",
+        ),
+        CheckConstraint(
+            "reorder_lead_time_days IS NULL OR reorder_lead_time_days >= 0",
+            name="non_negative_lead_time",
+        ),
+        CheckConstraint(
+            "default_purchase_pack_size IS NULL OR default_purchase_pack_size > 0",
+            name="positive_default_purchase_pack_size",
         ),
         UniqueConstraint(
             "store_id",
@@ -66,6 +87,13 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default="active",
         index=True,
     )
+    catalog_type: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="standard",
+        server_default="standard",
+        index=True,
+    )
     shelf_life_days: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
@@ -73,6 +101,38 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     min_stock_threshold: Mapped[int | None] = mapped_column(
         Integer,
+        nullable=True,
+        default=None,
+    )
+    target_stock_level: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        default=None,
+    )
+    preferred_supplier_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("suppliers.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+        index=True,
+    )
+    reorder_lead_time_days: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        default=None,
+    )
+    default_purchase_unit: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        default=None,
+    )
+    default_purchase_pack_size: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 3),
+        nullable=True,
+        default=None,
+    )
+    reorder_notes: Mapped[str | None] = mapped_column(
+        String(500),
         nullable=True,
         default=None,
     )

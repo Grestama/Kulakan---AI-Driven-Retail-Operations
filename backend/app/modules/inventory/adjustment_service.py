@@ -43,6 +43,8 @@ _REASON_TO_MOVEMENT: dict[AdjustmentReason, StockMovementType] = {
     AdjustmentReason.CUSTOMER_RETURN: StockMovementType.CUSTOMER_RETURN,
     AdjustmentReason.EXPIRED: StockMovementType.EXPIRED,
     AdjustmentReason.PHYSICAL_CORRECTION: StockMovementType.PHYSICAL_CORRECTION,
+    AdjustmentReason.MANUAL_IN: StockMovementType.STOCK_IN,
+    AdjustmentReason.MANUAL_OUT: StockMovementType.STOCK_OUT,
 }
 
 
@@ -122,15 +124,23 @@ class InventoryAdjustmentService:
                 AdjustmentReason.DAMAGED,
                 AdjustmentReason.SUPPLIER_RETURN,
                 AdjustmentReason.EXPIRED,
+                AdjustmentReason.MANUAL_OUT,
             }
             and delta >= 0
         ):
             raise InvalidInventoryDataError(
                 f"Adjustment reason '{reason.value}' must deduct stock (negative quantity_change)."
             )
-        if reason == AdjustmentReason.CUSTOMER_RETURN and delta <= 0:
+        if reason in {AdjustmentReason.CUSTOMER_RETURN, AdjustmentReason.MANUAL_IN} and delta <= 0:
             raise InvalidInventoryDataError(
-                "Adjustment reason 'customer_return' must add stock (positive quantity_change)."
+                f"Adjustment reason '{reason.value}' must add stock (positive quantity_change)."
+            )
+        if reason in {AdjustmentReason.MANUAL_IN, AdjustmentReason.MANUAL_OUT} and (
+            payload.description is None or len(payload.description.strip()) < 3
+        ):
+            raise InvalidInventoryDataError(
+                "Alasan/keterangan penyesuaian minimal 3 karakter wajib diisi untuk "
+                "penyesuaian manual."
             )
         if (
             reason == AdjustmentReason.SUPPLIER_RETURN
@@ -142,13 +152,11 @@ class InventoryAdjustmentService:
 
         tz_name, _warning_days = self._get_store_tz(batch.store_id)
         today = get_business_today(tz_name)
-        if reason == AdjustmentReason.CUSTOMER_RETURN and (
+        if reason in {AdjustmentReason.CUSTOMER_RETURN, AdjustmentReason.MANUAL_IN} and (
             batch.status in {BatchStatus.EXPIRED.value, BatchStatus.QUARANTINED.value}
             or is_expiry_past(batch.expiry_date, today)
         ):
-            raise InvalidInventoryStateError(
-                "Cannot restock customer returns into an expired or quarantined batch."
-            )
+            raise InvalidInventoryStateError("Cannot restock into an expired or quarantined batch.")
 
         qty_before = batch.remaining_quantity
         qty_after = qty_before + delta
@@ -211,6 +219,7 @@ class InventoryAdjustmentService:
             quantity_change=delta,
             quantity_before=qty_before,
             quantity_after=qty_after,
+            unit_snapshot=batch.unit_snapshot,
             reference_type="inventory_adjustment",
             reference_id=str(batch.id),
             reason=reason.value,

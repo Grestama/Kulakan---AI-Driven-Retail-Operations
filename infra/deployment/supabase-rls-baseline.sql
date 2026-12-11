@@ -10,7 +10,7 @@
 --
 -- Purpose of this script:
 --   1. Revoke all direct PostgREST access (`anon` and `authenticated` roles)
---      across all 34 Kulakan operational tables + `alembic_version`.
+--      across all 55 Kulakan operational tables + `alembic_version` (56 total).
 --   2. Enable Row-Level Security (RLS) with default-deny (no permissive policies
 --      for `anon`/`authenticated`) as defense-in-depth if Supabase Data API is
 --      left enabled on the project.
@@ -33,36 +33,65 @@ DECLARE
         'consignment_agreements',
         'consignment_receipt_items',
         'consignment_receipts',
+        'consignment_shipment_items',
+        'consignment_shipment_revisions',
+        'consignment_shipments',
         'expenses',
         'financial_report_revisions',
         'financial_reports',
         'inventory_batches',
+        'kitchen_waste_records',
         'notifications',
+        'oauth_auth_challenges',
         'ocr_documents',
         'ocr_duplicate_matches',
         'ocr_extraction_fields',
         'ocr_extraction_line_items',
         'ocr_extractions',
+        'ocr_failure_records',
+        'ocr_field_corrections',
         'ocr_revision_histories',
         'payment_attempts',
         'payment_notification_events',
         'payment_status_histories',
         'payments',
+        'price_change_alerts',
         'product_aliases',
         'products',
+        'purchase_items',
+        'purchases',
+        'recipe_ingredients',
+        'recipes',
         'refresh_tokens',
+        'sale_consumption_allocations',
+        'sale_consumption_lines',
+        'sale_consumption_reversals',
+        'sale_consumptions',
         'sale_items',
         'sales',
+        'shopping_list_items',
+        'shopping_lists',
+        'stock_count_items',
+        'stock_count_sessions',
         'stock_movements',
         'stock_reservations',
         'stores',
+        'supplier_activation_invitations',
         'supplier_products',
         'supplier_qr_identities',
         'supplier_settlement_lines',
         'supplier_settlement_statements',
         'suppliers',
+        'user_auth_identities',
         'user_sessions',
-        'users'
+        'users',
+        'whatsapp_conversation_sessions',
+        'whatsapp_inbound_messages',
+        'whatsapp_message_templates',
+        'whatsapp_receipt_intakes',
+        'whatsapp_store_quotas',
+        'whatsapp_usage_records',
+        'whatsapp_user_links'
     ];
 BEGIN
     FOREACH tbl IN ARRAY kulakan_tables LOOP
@@ -101,5 +130,5 @@ COMMIT;
 --   FROM pg_tables
 --   WHERE schemaname = 'public'
 --   ORDER BY tablename;
--- Expected: All 35 tables show rowsecurity = true.
+-- Expected: All 64 tables show rowsecurity = true.
 -- =============================================================================

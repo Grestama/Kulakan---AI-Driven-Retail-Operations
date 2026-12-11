@@ -12,6 +12,8 @@ from app.db.models.ocr_document import (
     OCRExtraction,
     OCRExtractionField,
     OCRExtractionLineItem,
+    OCRFailureRecord,
+    OCRFieldCorrection,
     OCRRevisionHistory,
 )
 from app.db.repositories.base import BaseRepository
@@ -42,7 +44,9 @@ class OCRRepository(BaseRepository[OCRDocument]):
         if include_extractions:
             stmt = stmt.options(
                 selectinload(OCRDocument.extractions).selectinload(OCRExtraction.fields),
-                selectinload(OCRDocument.extractions).selectinload(OCRExtraction.line_items),
+                selectinload(OCRDocument.extractions)
+                .selectinload(OCRExtraction.line_items)
+                .selectinload(OCRExtractionLineItem.matched_product),
             )
         if include_revisions:
             stmt = stmt.options(selectinload(OCRDocument.revisions))
@@ -115,7 +119,9 @@ class OCRRepository(BaseRepository[OCRDocument]):
         if include_children:
             stmt = stmt.options(
                 selectinload(OCRExtraction.fields),
-                selectinload(OCRExtraction.line_items),
+                selectinload(OCRExtraction.line_items).selectinload(
+                    OCRExtractionLineItem.matched_product
+                ),
             )
             stmt = stmt.execution_options(populate_existing=True)
         if for_update and self.is_postgresql:
@@ -147,7 +153,9 @@ class OCRRepository(BaseRepository[OCRDocument]):
         if include_children:
             stmt = stmt.options(
                 selectinload(OCRExtraction.fields),
-                selectinload(OCRExtraction.line_items),
+                selectinload(OCRExtraction.line_items).selectinload(
+                    OCRExtractionLineItem.matched_product
+                ),
             ).execution_options(populate_existing=True)
         if for_update and self.is_postgresql:
             stmt = stmt.with_for_update()
@@ -276,5 +284,27 @@ class OCRRepository(BaseRepository[OCRDocument]):
                 OCRDuplicateMatch.similarity_score.desc(), OCRDuplicateMatch.created_at.desc()
             )
             .execution_options(populate_existing=True)
+        )
+        return list(self.session.scalars(stmt).all())
+
+    def list_field_corrections_for_document(
+        self,
+        document_id: uuid.UUID,
+    ) -> list[OCRFieldCorrection]:
+        stmt = (
+            select(OCRFieldCorrection)
+            .where(OCRFieldCorrection.document_id == document_id)
+            .order_by(OCRFieldCorrection.created_at.asc(), OCRFieldCorrection.id.asc())
+        )
+        return list(self.session.scalars(stmt).all())
+
+    def list_failure_records_for_store(
+        self,
+        store_id: uuid.UUID,
+    ) -> list[OCRFailureRecord]:
+        stmt = (
+            select(OCRFailureRecord)
+            .where(OCRFailureRecord.store_id == store_id)
+            .order_by(OCRFailureRecord.created_at.desc(), OCRFailureRecord.id.desc())
         )
         return list(self.session.scalars(stmt).all())

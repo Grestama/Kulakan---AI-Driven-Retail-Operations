@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import {
   AlertCircle,
@@ -41,7 +43,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border-[1.5px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border-2 font-semibold whitespace-nowrap",
         size === "sm" ? "px-2.5 py-0.5 text-xs" : "px-3 py-1 text-sm",
         TONE_CLASSES[tone],
         className,
@@ -77,6 +79,7 @@ export function StatusBadge({
 
 export interface AvatarProps {
   name: string;
+  src?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }
@@ -87,17 +90,36 @@ const AVATAR_SIZES = {
   lg: "h-11 w-11 text-base",
 };
 
-export function Avatar({ name, size = "md", className }: AvatarProps) {
+export function Avatar({ name, src, size = "md", className }: AvatarProps) {
+  const [imgFailed, setImgFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+
+  const showImage = Boolean(src && src.startsWith("https://") && !imgFailed);
+
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary font-semibold border border-primary-border select-none",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-primary font-semibold border border-primary-border select-none",
         AVATAR_SIZES[size],
         className,
       )}
     >
-      {getInitials(name)}
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src ?? undefined}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+          onError={() => setImgFailed(true)}
+        />
+      ) : (
+        getInitials(name)
+      )}
     </span>
   );
 }

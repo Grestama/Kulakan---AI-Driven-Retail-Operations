@@ -19,15 +19,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-primary-foreground border border-primary-outline shadow-xs hover:bg-surface hover:text-primary hover:border-primary active:bg-primary-soft",
+    "bg-primary text-primary-foreground border border-primary-outline shadow-xs hover:bg-primary-hover hover:border-primary-outline-hover active:bg-primary-active",
   secondary:
-    "bg-secondary text-secondary-foreground border border-secondary-outline shadow-xs hover:bg-surface hover:text-[var(--color-secondary-hover-text)] hover:border-secondary active:bg-secondary-soft",
+    "bg-secondary text-secondary-foreground border border-secondary-outline shadow-xs hover:bg-secondary-hover hover:border-secondary-outline-hover active:bg-secondary-active",
   outline:
     "bg-surface text-text-primary border border-border-strong shadow-[var(--shadow-xs)] hover:bg-primary hover:text-primary-foreground hover:border-primary-outline active:bg-primary-active",
   ghost:
-    "bg-transparent text-text-secondary border border-transparent hover:bg-surface hover:text-primary hover:border-primary-border active:bg-surface-hover",
+    "bg-transparent text-text-secondary border border-transparent hover:bg-surface hover:text-primary hover:border-primary active:bg-surface-hover",
   danger:
-    "bg-danger-fill text-text-inverse border border-danger-outline shadow-xs hover:bg-surface hover:text-danger hover:border-danger active:bg-danger-soft",
+    "bg-danger-fill text-text-inverse border border-danger-outline shadow-xs hover:bg-danger-fill-hover hover:border-danger-outline-hover active:bg-danger-hover",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -63,8 +63,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={isLoading || undefined}
         className={cn(
           "group inline-flex items-center justify-center font-semibold select-none cursor-pointer",
-          "transition-[background-color,color,border-color] duration-150 ease-out",
-          "disabled:opacity-55 disabled:cursor-not-allowed",
+          "transition-[background-color,color,border-color,transform,box-shadow] duration-150 ease-out active:scale-[0.98]",
+          "disabled:opacity-55 disabled:cursor-not-allowed disabled:active:scale-100",
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           fullWidth && "w-full",

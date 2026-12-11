@@ -39,6 +39,25 @@ class CreateQRISPaymentRequest(BaseModel):
         return value
 
 
+class CreateCashPaymentRequest(BaseModel):
+    """Record a backend-validated cash payment for a confirmed Sale order."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sale_id: uuid.UUID
+    cash_received: Decimal = Field(..., gt=Decimal("0.00"), max_digits=12, decimal_places=2)
+    idempotency_key: str | None = Field(default=None, min_length=1, max_length=128)
+    notes: str | None = Field(default=None, max_length=300)
+
+    @field_validator("idempotency_key", "notes", mode="before")
+    @classmethod
+    def _strip_cash_optional_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or None
+        return value
+
+
 class CancelPaymentRequest(BaseModel):
     """Explicit cashier/owner request to cancel a pending QRIS payment attempt."""
 
@@ -165,6 +184,14 @@ class PaymentResponse(BaseModel):
     active_attempt: PaymentAttemptResponse | None = None
     attempts_count: int = 0
     idempotent_replay: bool = False
+
+
+class CashPaymentResponse(BaseModel):
+    """Response for a verified cash payment including calculated customer change."""
+
+    payment: PaymentResponse
+    cash_received: Decimal
+    change_amount: Decimal
 
 
 class QRISDisplayResponse(BaseModel):

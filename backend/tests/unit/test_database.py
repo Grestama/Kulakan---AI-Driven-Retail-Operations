@@ -35,19 +35,30 @@ def test_app_metadata_contains_expected_phase12_tables() -> None:
     assert set(AppDeclarativeBase.metadata.tables.keys()) == {
         "stores",
         "users",
+        "user_auth_identities",
+        "oauth_auth_challenges",
         "user_sessions",
         "refresh_tokens",
         "products",
         "product_aliases",
+        "purchases",
+        "purchase_items",
         "audit_logs",
         "suppliers",
         "supplier_qr_identities",
+        "supplier_activation_invitations",
         "supplier_products",
         "consignment_agreements",
         "consignment_receipts",
         "consignment_receipt_items",
+        "consignment_shipments",
+        "consignment_shipment_items",
+        "consignment_shipment_revisions",
+        "whatsapp_conversation_sessions",
+        "whatsapp_inbound_messages",
         "inventory_batches",
         "stock_movements",
+        "cashier_shifts",
         "sales",
         "sale_items",
         "payments",
@@ -61,12 +72,31 @@ def test_app_metadata_contains_expected_phase12_tables() -> None:
         "ocr_extraction_line_items",
         "ocr_revision_histories",
         "ocr_duplicate_matches",
+        "ocr_field_corrections",
+        "ocr_failure_records",
         "expenses",
         "financial_reports",
         "supplier_settlement_statements",
         "supplier_settlement_lines",
         "financial_report_revisions",
         "notifications",
+        "recipes",
+        "recipe_ingredients",
+        "sale_consumptions",
+        "sale_consumption_lines",
+        "sale_consumption_allocations",
+        "sale_consumption_reversals",
+        "kitchen_waste_records",
+        "stock_count_sessions",
+        "stock_count_items",
+        "shopping_lists",
+        "shopping_list_items",
+        "price_change_alerts",
+        "whatsapp_user_links",
+        "whatsapp_message_templates",
+        "whatsapp_receipt_intakes",
+        "whatsapp_usage_records",
+        "whatsapp_store_quotas",
     }
 
 
@@ -100,7 +130,9 @@ def test_alembic_phase5_migration_upgrade_and_downgrade_cycle(
     db_file = tmp_path / "migration_test.db"
     sqlite_url = f"sqlite:///{db_file.as_posix()}"
     monkeypatch.setenv("DATABASE_URL", sqlite_url)
+    monkeypatch.setenv("DATABASE_DIRECT_URL", sqlite_url)
     get_settings.cache_clear()
+    assert get_settings().alembic_database_url == sqlite_url
 
     backend_root = Path(__file__).resolve().parents[2]
     alembic_cfg = Config(str(backend_root / "alembic.ini"))
@@ -117,6 +149,8 @@ def test_alembic_phase5_migration_upgrade_and_downgrade_cycle(
                 "refresh_tokens",
                 "products",
                 "product_aliases",
+                "purchases",
+                "purchase_items",
                 "audit_logs",
                 "suppliers",
                 "supplier_qr_identities",
@@ -139,12 +173,31 @@ def test_alembic_phase5_migration_upgrade_and_downgrade_cycle(
                 "ocr_extraction_line_items",
                 "ocr_revision_histories",
                 "ocr_duplicate_matches",
+                "ocr_field_corrections",
+                "ocr_failure_records",
                 "expenses",
                 "financial_reports",
                 "supplier_settlement_statements",
                 "supplier_settlement_lines",
                 "financial_report_revisions",
                 "notifications",
+                "recipes",
+                "recipe_ingredients",
+                "sale_consumptions",
+                "sale_consumption_lines",
+                "sale_consumption_allocations",
+                "sale_consumption_reversals",
+                "kitchen_waste_records",
+                "stock_count_sessions",
+                "stock_count_items",
+                "shopping_lists",
+                "shopping_list_items",
+                "price_change_alerts",
+                "whatsapp_user_links",
+                "whatsapp_message_templates",
+                "whatsapp_receipt_intakes",
+                "whatsapp_usage_records",
+                "whatsapp_store_quotas",
                 "alembic_version",
             }
             qr_indexes = {i["name"] for i in inspector.get_indexes("supplier_qr_identities")}
@@ -166,12 +219,43 @@ def test_alembic_phase5_migration_upgrade_and_downgrade_cycle(
             notif_indexes = {i["name"] for i in inspector.get_indexes("notifications")}
             assert "uq_notifications_store_recipient_active_dedup" in notif_indexes
             batch_cols = {c["name"] for c in inspector.get_columns("inventory_batches")}
-            assert "unit_cost" in batch_cols
+            assert {
+                "unit_cost",
+                "purchase_id",
+                "purchase_item_id",
+                "lot_sequence",
+                "origin_classification",
+                "transaction_quantity",
+                "transaction_unit",
+                "unit_conversion_factor",
+            } <= batch_cols
+            mv_cols = {c["name"] for c in inspector.get_columns("stock_movements")}
+            assert "unit_snapshot" in mv_cols
             store_cols = {c["name"] for c in inspector.get_columns("stores")}
             assert "default_min_stock_threshold" in store_cols
             assert "notification_preferences_json" in store_cols
+            assert {
+                "business_type",
+                "consignment_enabled",
+                "expiry_usable_until_policy",
+            } <= store_cols
+            assert {"expiry_source", "expiry_confirmed"} <= batch_cols
             prod_cols = {c["name"] for c in inspector.get_columns("products")}
-            assert "min_stock_threshold" in prod_cols
+            assert {
+                "min_stock_threshold",
+                "catalog_type",
+                "target_stock_level",
+                "preferred_supplier_id",
+                "reorder_lead_time_days",
+                "default_purchase_unit",
+                "default_purchase_pack_size",
+                "reorder_notes",
+            } <= prod_cols
+            pitem_cols = {c["name"] for c in inspector.get_columns("purchase_items")}
+            assert "pack_size" in pitem_cols
+            sale_cols = {c["name"] for c in inspector.get_columns("sales")}
+            assert {"ingredient_deduction_status", "refund_status"} <= sale_cols
+            assert "ix_stock_movements_store_type_created" in mv_indexes
             audit_cols = {c["name"] for c in inspector.get_columns("audit_logs")}
             assert {"actor_role", "previous_value", "new_value", "correlation_id"} <= audit_cols
             with engine.connect() as conn:
@@ -187,6 +271,76 @@ def test_alembic_phase5_migration_upgrade_and_downgrade_cycle(
                 assert table_or_col_diffs == []
         finally:
             engine.dispose()
+
+        command.downgrade(alembic_cfg, "20261209_0018")
+        engine_phase8 = create_engine(sqlite_url)
+        try:
+            insp_8 = sa_inspect(engine_phase8)
+            tables_8 = set(insp_8.get_table_names()) - {"alembic_version"}
+            assert "whatsapp_receipt_intakes" not in tables_8
+            assert "business_type" not in {c["name"] for c in insp_8.get_columns("stores")}
+            assert "expiry_source" not in {
+                c["name"] for c in insp_8.get_columns("inventory_batches")
+            }
+        finally:
+            engine_phase8.dispose()
+
+        command.downgrade(alembic_cfg, "20261209_0017")
+        engine_phase7 = create_engine(sqlite_url)
+        try:
+            tables_7 = set(sa_inspect(engine_phase7).get_table_names()) - {"alembic_version"}
+            assert "whatsapp_user_links" not in tables_7
+            assert "whatsapp_usage_records" not in tables_7
+            assert "shopping_lists" in tables_7
+            assert "price_change_alerts" in tables_7
+        finally:
+            engine_phase7.dispose()
+
+        command.downgrade(alembic_cfg, "20261209_0016")
+        engine_phase6 = create_engine(sqlite_url)
+        try:
+            insp_6 = sa_inspect(engine_phase6)
+            tables_6 = set(insp_6.get_table_names()) - {"alembic_version"}
+            assert "shopping_lists" not in tables_6
+            assert "price_change_alerts" not in tables_6
+            assert "recipes" in tables_6
+            assert "kitchen_waste_records" in tables_6
+            assert "target_stock_level" not in {c["name"] for c in insp_6.get_columns("products")}
+        finally:
+            engine_phase6.dispose()
+
+        command.downgrade(alembic_cfg, "20261209_0015")
+        engine_phase5 = create_engine(sqlite_url)
+        try:
+            insp_5 = sa_inspect(engine_phase5)
+            tables_5 = set(insp_5.get_table_names()) - {"alembic_version"}
+            assert "recipes" not in tables_5
+            assert "sale_consumptions" not in tables_5
+            assert "catalog_type" not in {c["name"] for c in insp_5.get_columns("products")}
+        finally:
+            engine_phase5.dispose()
+
+        command.downgrade(alembic_cfg, "20261209_0014")
+        engine_phase4 = create_engine(sqlite_url)
+        try:
+            insp_4 = sa_inspect(engine_phase4)
+            batch_cols_4 = {c["name"] for c in insp_4.get_columns("inventory_batches")}
+            assert "origin_classification" not in batch_cols_4
+            assert "purchase_id" not in batch_cols_4
+            assert "unit_snapshot" not in {c["name"] for c in insp_4.get_columns("stock_movements")}
+        finally:
+            engine_phase4.dispose()
+
+        command.downgrade(alembic_cfg, "20261209_0013")
+        engine_phase3 = create_engine(sqlite_url)
+        try:
+            tables_3 = set(sa_inspect(engine_phase3).get_table_names()) - {"alembic_version"}
+            assert "ocr_field_corrections" not in tables_3
+            assert "ocr_failure_records" not in tables_3
+            assert "purchases" in tables_3
+            assert "purchase_items" in tables_3
+        finally:
+            engine_phase3.dispose()
 
         command.downgrade(alembic_cfg, "20261205_0009")
         engine_phase11 = create_engine(sqlite_url)

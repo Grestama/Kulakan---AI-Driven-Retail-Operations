@@ -4,6 +4,7 @@
  */
 
 export type ProductStatus = "active" | "inactive";
+export type ProductCatalogType = "standard" | "menu" | "ingredient";
 export type ProductSortField =
   | "name"
   | "category"
@@ -32,8 +33,15 @@ export interface ProductItem {
   unit: string;
   sale_price: string;
   status: ProductStatus;
+  catalog_type?: ProductCatalogType;
   shelf_life_days: number | null;
   min_stock_threshold: number | null;
+  target_stock_level?: number | null;
+  preferred_supplier_id?: string | null;
+  reorder_lead_time_days?: number | null;
+  default_purchase_unit?: string | null;
+  default_purchase_pack_size?: string | null;
+  reorder_notes?: string | null;
   aliases: ProductAliasItem[];
   created_at: string;
   updated_at: string;
@@ -52,9 +60,16 @@ export interface CreateProductRequest {
   name: string;
   category: string;
   unit: string;
+  catalog_type?: ProductCatalogType;
   sale_price: string;
   shelf_life_days?: number | null;
   min_stock_threshold?: number | null;
+  target_stock_level?: number | null;
+  preferred_supplier_id?: string | null;
+  reorder_lead_time_days?: number | null;
+  default_purchase_unit?: string | null;
+  default_purchase_pack_size?: string | null;
+  reorder_notes?: string | null;
   aliases?: string[];
 }
 
@@ -62,9 +77,16 @@ export interface UpdateProductRequest {
   name?: string;
   category?: string;
   unit?: string;
+  catalog_type?: ProductCatalogType;
   sale_price?: string;
   shelf_life_days?: number | null;
   min_stock_threshold?: number | null;
+  target_stock_level?: number | null;
+  preferred_supplier_id?: string | null;
+  reorder_lead_time_days?: number | null;
+  default_purchase_unit?: string | null;
+  default_purchase_pack_size?: string | null;
+  reorder_notes?: string | null;
 }
 
 export interface ProductAliasListResponse {

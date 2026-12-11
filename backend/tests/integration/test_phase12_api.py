@@ -41,6 +41,7 @@ from app.db.models import (
 )
 from app.db.session import DatabaseManager
 from app.main import create_app
+from app.modules.inventory.policy import get_business_today
 
 
 def _login(client: TestClient, email: str, password: str) -> dict[str, str]:
@@ -387,10 +388,11 @@ def test_dashboard_metrics_match_phase11_and_handle_empty_and_period_filters(
     assert ov0["inventory"]["low_stock_products_count"] == 0
     assert ov0["inventory"]["unconfigured_threshold_products_count"] == 3
 
-    # 2. Seed rich operational state for 2026-12-05 WIB
-    biz_day = date(2026, 12, 5)
-    ts_day = datetime(2026, 12, 5, 4, 0, tzinfo=UTC)  # 11:00 WIB on 2026-12-05
-    ts_next_day = datetime(2026, 12, 5, 17, 15, tzinfo=UTC)  # 00:15 WIB on 2026-12-06
+    # 2. Seed rich operational state for current business day (WIB)
+    biz_day = get_business_today("Asia/Jakarta")
+    biz_iso = biz_day.isoformat()
+    ts_day = datetime(biz_day.year, biz_day.month, biz_day.day, 4, 0, tzinfo=UTC)  # 11:00 WIB
+    ts_next_day = ts_day + timedelta(hours=13, minutes=15)  # 00:15 WIB on next day
 
     with db_manager.session_factory() as db:
         p_bakpia = db.get(Product, ids["p_bakpia"])
@@ -651,21 +653,21 @@ def test_dashboard_metrics_match_phase11_and_handle_empty_and_period_filters(
         )
         db.commit()
 
-    # 3. Compare Dashboard Overview against Phase 11 Financial Report for 2026-12-05
+    # 3. Compare Dashboard Overview against Phase 11 Financial Report for biz_day
     fin_rep_res = client.post(
         "/api/v1/financial/reports",
         headers=tokens["owner_a"],
         json={
             "report_type": "daily",
-            "period_start": "2026-12-05",
-            "period_end": "2026-12-05",
+            "period_start": biz_iso,
+            "period_end": biz_iso,
         },
     )
     assert fin_rep_res.status_code == 201, fin_rep_res.text
     fin_rep = fin_rep_res.json()
 
     ov_res = client.get(
-        "/api/v1/dashboard/overview?period=custom&start_date=2026-12-05&end_date=2026-12-05",
+        f"/api/v1/dashboard/overview?period=custom&start_date={biz_iso}&end_date={biz_iso}",
         headers=tokens["owner_a"],
     )
     assert ov_res.status_code == 200, ov_res.text
@@ -735,8 +737,7 @@ def test_dashboard_metrics_match_phase11_and_handle_empty_and_period_filters(
     assert exp_sum.json()["expired_total"] == 1
 
     cns_sum = client.get(
-        "/api/v1/dashboard/consignment-summary?period=custom"
-        "&start_date=2026-12-05&end_date=2026-12-05",
+        f"/api/v1/dashboard/consignment-summary?period=custom&start_date={biz_iso}&end_date={biz_iso}",
         headers=tokens["owner_a"],
     )
     assert cns_sum.status_code == 200
@@ -744,7 +745,7 @@ def test_dashboard_metrics_match_phase11_and_handle_empty_and_period_filters(
     assert Decimal(cns_sum.json()["estimated_supplier_entitlement"]) == Decimal("156000.00")
 
     pay_sum = client.get(
-        "/api/v1/dashboard/payment-summary?period=custom&start_date=2026-12-05&end_date=2026-12-05",
+        f"/api/v1/dashboard/payment-summary?period=custom&start_date={biz_iso}&end_date={biz_iso}",
         headers=tokens["cashier_a"],  # Cashier allowed on payment status summary!
     )
     assert pay_sum.status_code == 200
@@ -765,9 +766,18 @@ def test_notifications_settings_reconciliation_lifecycle_and_idempotency(
     assert get_set.json()["default_min_stock_threshold"] is None
     assert get_set.json()["is_default_min_stock_configured"] is False
 
+    # Store Admin cannot mutate store notification/threshold settings (403); Owner succeeds (200)
+    assert (
+        client.put(
+            "/api/v1/settings/notification",
+            headers=tokens["admin_a"],
+            json={"expiry_warning_days": 5},
+        ).status_code
+        == 403
+    )
     put_set = client.put(
         "/api/v1/settings/notification",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={
             "expiry_warning_days": 5,
             "default_min_stock_threshold": 10,
@@ -784,9 +794,10 @@ def test_notifications_settings_reconciliation_lifecycle_and_idempotency(
     assert put_set.json()["expiry_warning_days"] == 5
     assert put_set.json()["default_min_stock_threshold"] == 10
 
-    # Seed consignment batch expiring in 4 days + 1 paid sale on 2026-12-05
-    biz_day = date(2026, 12, 5)
-    ts_day = datetime(2026, 12, 5, 4, 0, tzinfo=UTC)
+    # Seed consignment batch expiring in 4 days + 1 paid sale on biz_day
+    biz_day = get_business_today("Asia/Jakarta")
+    biz_iso = biz_day.isoformat()
+    ts_day = datetime(biz_day.year, biz_day.month, biz_day.day, 4, 0, tzinfo=UTC)
     with db_manager.session_factory() as db:
         p_bakpia = db.get(Product, ids["p_bakpia"])
         assert p_bakpia is not None
@@ -849,8 +860,8 @@ def test_notifications_settings_reconciliation_lifecycle_and_idempotency(
     # 2. Evaluate alerts twice -> idempotent!
     eval1 = client.post(
         "/api/v1/notifications/evaluate",
-        headers=tokens["admin_a"],
-        json={"as_of_date": "2026-12-05"},
+        headers=tokens["owner_a"],
+        json={"as_of_date": biz_iso},
     )
     assert eval1.status_code == 200, eval1.text
     assert eval1.json()["created_count"] > 0
@@ -859,8 +870,8 @@ def test_notifications_settings_reconciliation_lifecycle_and_idempotency(
 
     eval2 = client.post(
         "/api/v1/notifications/evaluate",
-        headers=tokens["admin_a"],
-        json={"as_of_date": "2026-12-05"},
+        headers=tokens["owner_a"],
+        json={"as_of_date": biz_iso},
     )
     assert eval2.status_code == 200
     assert eval2.json()["created_count"] == 0  # Strictly zero duplicates!
@@ -907,8 +918,8 @@ def test_notifications_settings_reconciliation_lifecycle_and_idempotency(
     # 4. Event-Driven Phase 11 Supplier Reconciliation Notifications (FR-036)
     rep = client.post(
         "/api/v1/financial/reports",
-        headers=tokens["admin_a"],
-        json={"report_type": "daily", "period_start": "2026-12-05", "period_end": "2026-12-05"},
+        headers=tokens["owner_a"],
+        json={"report_type": "daily", "period_start": biz_iso, "period_end": biz_iso},
     )
     assert rep.status_code == 201
     rep_id = rep.json()["id"]
@@ -917,7 +928,7 @@ def test_notifications_settings_reconciliation_lifecycle_and_idempotency(
     # Submit report -> Owner receives REPORT_APPROVAL_REQUIRED automatically!
     sub = client.post(
         f"/api/v1/financial/reports/{rep_id}/submit",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={"note": "Siap diperiksa pemilik"},
     )
     assert sub.status_code == 200
@@ -995,10 +1006,10 @@ def test_activity_logging_all_fr037_events_and_audit_api(
     client, db_manager, tokens, ids = phase12_ctx
     corr_hdr = {"X-Request-ID": "corr-fr037-e2e-test"}
 
-    # 1. Product price modification (FR-037 #3)
+    # 1. Product price modification (FR-037 #3 — Owner-authorized by default)
     price_patch = client.patch(
         f"/api/v1/products/{ids['p_keripik']}",
-        headers={**tokens["admin_a"], **corr_hdr},
+        headers={**tokens["owner_a"], **corr_hdr},
         json={"sale_price": "22000.00"},
     )
     assert price_patch.status_code == 200
@@ -1018,9 +1029,11 @@ def test_activity_logging_all_fr037_events_and_audit_api(
     assert ag_patch.status_code == 200
 
     # 3. Consignment goods receiving (FR-037 #4)
+    biz_day = get_business_today("Asia/Jakarta")
+    biz_iso = biz_day.isoformat()
     rcp_create = client.post(
         "/api/v1/consignment/receipts",
-        headers=tokens["admin_a"],
+        headers=tokens["owner_a"],
         json={
             "supplier_id": str(ids["sup1"]),
             "agreement_id": str(ids["ag1"]),
@@ -1029,7 +1042,7 @@ def test_activity_logging_all_fr037_events_and_audit_api(
                     "product_id": str(ids["p_bakpia"]),
                     "quantity": 15,
                     "expiration_status": "known",
-                    "expiration_date": "2026-12-20",
+                    "expiration_date": (biz_day + timedelta(days=15)).isoformat(),
                 }
             ],
         },
@@ -1112,7 +1125,7 @@ def test_activity_logging_all_fr037_events_and_audit_api(
             supplier_match_status="not_applicable",
             raw_extracted_text="Total Rp 12.000",
             extracted_grand_total=Decimal("12000.00"),
-            extracted_transaction_date=date(2026, 12, 5),
+            extracted_transaction_date=biz_day,
         )
         db.add(ext)
         db.flush()
@@ -1131,7 +1144,7 @@ def test_activity_logging_all_fr037_events_and_audit_api(
     rep = client.post(
         "/api/v1/financial/reports",
         headers=tokens["owner_a"],
-        json={"report_type": "daily", "period_start": "2026-12-05", "period_end": "2026-12-05"},
+        json={"report_type": "daily", "period_start": biz_iso, "period_end": biz_iso},
     )
     assert rep.status_code == 201
     rep_approve = client.post(
@@ -1167,8 +1180,8 @@ def test_activity_logging_all_fr037_events_and_audit_api(
     assert price_logs.status_code == 200
     assert price_logs.json()["total"] == 1
     pl = price_logs.json()["items"][0]
-    assert pl["actor_id"] == str(ids["admin_a"])
-    assert pl["actor_role"] == "store_admin"
+    assert pl["actor_id"] == str(ids["owner_a"])
+    assert pl["actor_role"] == "store_owner"
     assert pl["previous_value"] == {"sale_price": "20000.00"}
     assert pl["new_value"] == {"sale_price": "22000.00"}
     assert pl["correlation_id"] == "corr-fr037-e2e-test"
@@ -1342,8 +1355,9 @@ def test_dashboard_performance_under_3s_target_and_concurrent_reads(
     client, db_manager, tokens, ids = phase12_ctx
 
     # Seed realistic store workload: 30 products, 60 batches, 50 paid sales, 20 expenses
-    biz_day = date(2026, 12, 5)
-    ts_day = datetime(2026, 12, 5, 4, 0, tzinfo=UTC)
+    biz_day = get_business_today("Asia/Jakarta")
+    biz_iso = biz_day.isoformat()
+    ts_day = datetime(biz_day.year, biz_day.month, biz_day.day, 4, 0, tzinfo=UTC)
     with db_manager.session_factory() as db:
         store = db.get(Store, ids["store_a"])
         assert store is not None
@@ -1424,7 +1438,7 @@ def test_dashboard_performance_under_3s_target_and_concurrent_reads(
     try:
         t0 = time.perf_counter()
         resp = client.get(
-            "/api/v1/dashboard/overview?period=custom&start_date=2026-12-05&end_date=2026-12-05",
+            f"/api/v1/dashboard/overview?period=custom&start_date={biz_iso}&end_date={biz_iso}",
             headers=tokens["owner_a"],
         )
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -1442,7 +1456,7 @@ def test_dashboard_performance_under_3s_target_and_concurrent_reads(
     def _fetch(_i: int) -> tuple[int, str]:
         with TestClient(client.app) as thread_client:
             r = thread_client.get(
-                "/api/v1/dashboard/overview?period=custom&start_date=2026-12-05&end_date=2026-12-05",
+                f"/api/v1/dashboard/overview?period=custom&start_date={biz_iso}&end_date={biz_iso}",
                 headers=tokens["owner_a"],
             )
             assert r.status_code == 200, r.text

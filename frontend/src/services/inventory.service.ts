@@ -4,19 +4,25 @@
 
 import { apiClient } from "@/lib/api/client";
 import type {
+  BatchOriginClassification,
   BatchSourceType,
   BatchStatus,
   CreateStoreOwnedBatchRequest,
+  ExpiryBucket,
+  ExpiryOverviewResponse,
   FEFOPlanResponse,
   InspectBatchExpiryRequest,
   InventoryAdjustmentRequest,
   InventoryBatchDetailResponse,
   InventoryBatchItem,
   InventoryBatchListResponse,
+  InventoryReconciliationResponse,
   InventorySettingsResponse,
+  ProductStockOverviewListResponse,
   StockMovementItem,
   StockMovementListResponse,
   StockMovementType,
+  UpdateInventorySettingsRequest,
 } from "@/types/inventory";
 
 export const inventoryService = {
@@ -25,11 +31,40 @@ export const inventoryService = {
     supplier_id?: string;
     source_type?: BatchSourceType;
     status?: BatchStatus;
+    origin_classification?: BatchOriginClassification;
+    expiry_bucket?: ExpiryBucket;
+    received_from?: string;
+    received_to?: string;
     include_depleted?: boolean;
     offset?: number;
     limit?: number;
   }): Promise<InventoryBatchListResponse> {
     return apiClient.get<InventoryBatchListResponse>("/inventory/batches", { params });
+  },
+
+  async listProductsSummary(params?: {
+    product_id?: string;
+    supplier_id?: string;
+    include_zero_stock?: boolean;
+    offset?: number;
+    limit?: number;
+  }): Promise<ProductStockOverviewListResponse> {
+    return apiClient.get<ProductStockOverviewListResponse>("/inventory/products/summary", {
+      params,
+    });
+  },
+
+  async getExpiryOverview(params?: {
+    product_id?: string;
+    supplier_id?: string;
+    threshold_days?: number;
+    include_zero_stock?: boolean;
+  }): Promise<ExpiryOverviewResponse> {
+    return apiClient.get<ExpiryOverviewResponse>("/inventory/expiry/overview", { params });
+  },
+
+  async getReconciliation(): Promise<InventoryReconciliationResponse> {
+    return apiClient.get<InventoryReconciliationResponse>("/inventory/reconciliation");
   },
 
   async getBatch(batchId: string): Promise<InventoryBatchDetailResponse> {
@@ -87,5 +122,9 @@ export const inventoryService = {
 
   async getSettings(): Promise<InventorySettingsResponse> {
     return apiClient.get<InventorySettingsResponse>("/inventory/settings");
+  },
+
+  async updateSettings(payload: UpdateInventorySettingsRequest): Promise<InventorySettingsResponse> {
+    return apiClient.patch<InventorySettingsResponse>("/inventory/settings", payload);
   },
 };

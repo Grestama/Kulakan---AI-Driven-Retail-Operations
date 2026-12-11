@@ -6,6 +6,8 @@
 import { apiClient } from "@/lib/api/client";
 import type {
   CartValidationResponse,
+  CashPaymentResponse,
+  CreateCashPaymentRequest,
   PaymentRecord,
   PosReceiptResponse,
   SaleListResponse,
@@ -132,6 +134,10 @@ export const paymentService = {
       sale_id: saleId,
       idempotency_key: idempotencyKey,
     });
+  },
+
+  async recordCashPayment(payload: CreateCashPaymentRequest): Promise<CashPaymentResponse> {
+    return apiClient.post<CashPaymentResponse>("/payments/cash", payload);
   },
 
   async getPaymentBySale(saleId: string): Promise<PaymentRecord> {

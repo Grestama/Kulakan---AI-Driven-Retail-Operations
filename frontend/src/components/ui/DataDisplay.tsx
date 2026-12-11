@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/Button";
 
@@ -69,20 +69,91 @@ export interface FilterBarProps {
   children: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
+  collapsibleOnMobile?: boolean;
+  mobileLabel?: string;
+  activeCount?: number;
 }
 
-export function FilterBar({ children, actions, className }: FilterBarProps) {
+export function FilterBar({
+  children,
+  actions,
+  className,
+  collapsibleOnMobile = false,
+  mobileLabel = "Filter & Saring",
+  activeCount = 0,
+}: FilterBarProps) {
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  if (!collapsibleOnMobile) {
+    return (
+      <div
+        className={cn(
+          "kulakan-container-pop flex flex-col gap-3 rounded-3xl border border-border bg-surface p-3.5 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+          className,
+        )}
+      >
+        <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          {children}
+        </div>
+        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
-        "kulakan-container-pop flex flex-col gap-3 rounded-3xl border border-border bg-surface p-3.5 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+        "kulakan-container-pop rounded-2xl border border-border bg-surface p-3 shadow-xs sm:rounded-3xl md:p-3.5",
         className,
       )}
     >
-      <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-        {children}
+      {/* Compact Phone Toggle */}
+      <div className="flex items-center justify-between gap-2 md:hidden">
+        <button
+          type="button"
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((prev) => !prev)}
+          className={cn(
+            "inline-flex min-h-10 flex-1 items-center justify-between gap-2 rounded-full border-2 px-4 text-xs font-bold transition-colors cursor-pointer",
+            mobileOpen || activeCount > 0
+              ? "border-primary bg-primary-soft text-primary"
+              : "border-border bg-surface-subtle text-text-primary",
+          )}
+        >
+          <span className="inline-flex items-center gap-2">
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{mobileLabel}</span>
+            {activeCount > 0 ? (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground tabular-nums">
+                {activeCount}
+              </span>
+            ) : null}
+          </span>
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 shrink-0 transition-transform duration-200",
+              mobileOpen && "rotate-180",
+            )}
+            aria-hidden="true"
+          />
+        </button>
+        {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+
+      {/* Collapsible Content on Mobile, Always Open on Desktop */}
+      <div
+        className={cn(
+          "flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between",
+          mobileOpen ? "mt-3 flex border-t-2 border-border-subtle pt-3 md:mt-0 md:border-t-0 md:pt-0" : "hidden md:flex",
+        )}
+      >
+        <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          {children}
+        </div>
+        {actions ? (
+          <div className="hidden shrink-0 flex-wrap items-center gap-2 md:flex">{actions}</div>
+        ) : null}
+      </div>
     </div>
   );
 }

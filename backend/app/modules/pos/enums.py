@@ -22,6 +22,26 @@ class StockDeductionStatus(StrEnum):
     DEDUCTED = "deducted"
 
 
+class IngredientDeductionStatus(StrEnum):
+    """Separated Phase 6 status tracking recipe-based ingredient deduction lifecycle."""
+
+    NOT_APPLICABLE = "not_applicable"
+    PENDING = "pending"
+    COMPLETED = "completed"
+    REQUIRES_REVIEW = "requires_review"
+    PARTIALLY_REVERSED = "partially_reversed"
+    REVERSED = "reversed"
+
+
+class SaleRefundStatus(StrEnum):
+    """Explicit refund / post-settlement reversal status separated from SaleStatus."""
+
+    NONE = "none"
+    PARTIALLY_REFUNDED = "partially_refunded"
+    REFUNDED = "refunded"
+    CANCELLED_POST_SALE = "cancelled_post_sale"
+
+
 class SaleInputSource(StrEnum):
     """Tracks whether a POS transaction originated from manual input, Voice AI, or both."""
 

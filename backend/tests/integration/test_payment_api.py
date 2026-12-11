@@ -1029,7 +1029,7 @@ def test_rbac_tenant_isolation_unconfigured_provider_and_webhook_rate_limit(
             == 403
         )
 
-    # Store Admin can read & reconcile, cannot initiate POS QRIS creation
+    # Store Admin has operational POS access (409 on duplicate payment attempt for existing sale)
     admin_h = {"Authorization": f"Bearer {tokens['admin_a']}"}
     assert client.get(f"/api/v1/payments/{pay_id}", headers=admin_h).status_code == 200
     assert (
@@ -1038,7 +1038,7 @@ def test_rbac_tenant_isolation_unconfigured_provider_and_webhook_rate_limit(
             headers={**admin_h, "Idempotency-Key": "admin-create"},
             json={"sale_id": order["id"]},
         ).status_code
-        == 403
+        == 409
     )
 
     # Missing Midtrans credentials fails closed (HTTP 503, NEVER falls back to mock!)

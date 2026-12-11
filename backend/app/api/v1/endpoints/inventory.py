@@ -18,10 +18,13 @@ from app.modules.inventory.expiry_service import ExpiryMonitoringService
 from app.modules.inventory.fefo_service import FEFOAllocationService
 from app.modules.inventory.receiving_service import InventoryReceivingService
 from app.modules.inventory.schemas import (
+    BatchOriginClassification,
     BatchSourceType,
     BatchStatus,
     CreateStoreOwnedBatchRequest,
+    ExpiryBucket,
     ExpiryMonitorResponse,
+    ExpiryOverviewResponse,
     FEFOConsumeRequest,
     FEFOConsumptionResponse,
     FEFOPlanRequest,
@@ -31,7 +34,9 @@ from app.modules.inventory.schemas import (
     InventoryBatchDetailResponse,
     InventoryBatchListResponse,
     InventoryBatchResponse,
+    InventoryReconciliationResponse,
     InventorySettingsResponse,
+    ProductStockOverviewListResponse,
     ProductStockSummaryResponse,
     StockMovementListResponse,
     StockMovementResponse,
@@ -45,6 +50,7 @@ router = APIRouter()
 
 _require_inventory_read = require_permissions(Permission.INVENTORY_READ)
 _require_inventory_manage = require_permissions(Permission.INVENTORY_MANAGE)
+_require_settings_manage = require_permissions(Permission.SETTINGS_MANAGE)
 _require_inventory_read_or_own = require_any_permission(
     Permission.INVENTORY_READ,
     Permission.CONSIGNMENT_READ_OWN,
@@ -79,7 +85,7 @@ def get_inventory_settings(
 )
 def update_inventory_settings(
     payload: UpdateInventorySettingsRequest,
-    actor: AuthContext = Depends(_require_inventory_manage),
+    actor: AuthContext = Depends(_require_settings_manage),
     db: Session = Depends(get_db_session),
 ) -> InventorySettingsResponse:
     """Configure store expiry monitoring threshold and business timezone."""
@@ -111,6 +117,10 @@ def list_inventory_batches(
     supplier_id: uuid.UUID | None = Query(default=None),
     source_type: BatchSourceType | None = Query(default=None),
     batch_status: BatchStatus | None = Query(default=None, alias="status"),
+    origin_classification: BatchOriginClassification | None = Query(default=None),
+    expiry_bucket: ExpiryBucket | None = Query(default=None),
+    received_from: date | None = Query(default=None),
+    received_to: date | None = Query(default=None),
     include_depleted: bool = Query(default=True),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
@@ -125,10 +135,54 @@ def list_inventory_batches(
         supplier_id=supplier_id,
         source_type=source_type,
         status=batch_status,
+        origin_classification=origin_classification,
+        expiry_bucket=expiry_bucket,
+        received_from=received_from,
+        received_to=received_to,
         include_depleted=include_depleted,
         offset=offset,
         limit=limit,
     )
+
+
+@router.get(
+    "/products/summary",
+    response_model=ProductStockOverviewListResponse,
+)
+def list_products_stock_overview(
+    store_id: uuid.UUID | None = Query(default=None),
+    product_id: uuid.UUID | None = Query(default=None),
+    supplier_id: uuid.UUID | None = Query(default=None),
+    include_zero_stock: bool = Query(default=True),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+    actor: AuthContext = Depends(_require_inventory_read_or_own),
+    db: Session = Depends(get_db_session),
+) -> ProductStockOverviewListResponse:
+    """List per-ingredient stock totals with ordered batch breakdowns (zero N+1)."""
+    return InventoryQueryService(db).list_products_stock_overview(
+        actor,
+        store_id_filter=store_id,
+        product_id=product_id,
+        supplier_id=supplier_id,
+        include_zero_stock=include_zero_stock,
+        offset=offset,
+        limit=limit,
+    )
+
+
+@router.get(
+    "/reconciliation",
+    response_model=InventoryReconciliationResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def get_inventory_reconciliation(
+    store_id: uuid.UUID | None = Query(default=None),
+    actor: AuthContext = Depends(_require_inventory_read),
+    db: Session = Depends(get_db_session),
+) -> InventoryReconciliationResponse:
+    """Verify batch balances against append-only StockMovement sums & lineage counts."""
+    return InventoryQueryService(db).get_reconciliation_report(actor, store_id_filter=store_id)
 
 
 @router.get(
@@ -227,6 +281,34 @@ def create_inventory_adjustment(
 ) -> StockMovementResponse:
     """Record a validated stock adjustment (damaged, return, expired, physical correction)."""
     return InventoryAdjustmentService(db).adjust_stock(actor, payload)
+
+
+@router.get(
+    "/expiry/overview",
+    response_model=ExpiryOverviewResponse,
+)
+def get_expiry_overview(
+    store_id: uuid.UUID | None = Query(default=None),
+    product_id: uuid.UUID | None = Query(default=None),
+    supplier_id: uuid.UUID | None = Query(default=None),
+    batch_id: uuid.UUID | None = Query(default=None),
+    threshold_days: int | None = Query(default=None, ge=1, le=365),
+    as_of_date: date | None = Query(default=None),
+    include_zero_stock: bool = Query(default=False),
+    actor: AuthContext = Depends(_require_inventory_read_or_own),
+    db: Session = Depends(get_db_session),
+) -> ExpiryOverviewResponse:
+    """Return 4-category expiry monitoring overview (expired, today, near, unknown)."""
+    return ExpiryMonitoringService(db).get_expiry_overview(
+        actor,
+        store_id_filter=store_id,
+        product_id=product_id,
+        supplier_id=supplier_id,
+        batch_id=batch_id,
+        threshold_days=threshold_days,
+        as_of_date=as_of_date,
+        include_zero_stock=include_zero_stock,
+    )
 
 
 @router.get(

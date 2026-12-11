@@ -5,23 +5,29 @@ import {
   Camera,
   CheckCircle2,
   FileText,
+  MessageCircle,
   Plus,
   QrCode,
   Trash2,
   XCircle,
 } from "lucide-react";
-import { consignmentService, supplierService } from "@/services";
+import { consignmentService, supplierService, systemService, whatsappOpsService } from "@/services";
+import { ShipmentAcceptancePanel } from "@/features/consignment/ShipmentAcceptancePanel";
+import { WhatsAppDemoSimulator } from "@/features/consignment/WhatsAppDemoSimulator";
+import { SupplierWhatsAppSendModal } from "@/features/suppliers/SupplierWhatsAppSendModal";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { hasPermission } from "@/lib/permissions/rbac";
 import { formatDateID, formatDateTimeID, formatNumber } from "@/lib/utils/format";
 import { ApiClientError } from "@/types/api";
 import type { ExpirationStatus } from "@/types/inventory";
+import type { SystemCapabilitiesResponse } from "@/types/system";
 import type {
   AgreementItem,
   ConsignmentReceipt,
   SupplierItem,
   SupplierProductItem,
 } from "@/types/supplier";
+import type { SupplierWhatsAppTemplatesResponse } from "@/types/whatsappOps";
 import {
   Alert,
   ConfirmationDialog,
@@ -32,7 +38,7 @@ import {
   ScenarioAlert,
   useToast,
 } from "@/components/feedback";
-import { DateTapeLabel } from "@/components/shared";
+import { DateTapeLabel, FeatureStatusBadge } from "@/components/shared";
 import {
   Badge,
   Button,
@@ -61,9 +67,37 @@ export function ConsignmentFeature() {
   const canConfirmReceipt = hasPermission(user, "consignment:confirm");
   const canManageAgreements = hasPermission(user, "agreements:manage");
   const canApproveAgreements = hasPermission(user, "agreements:approve");
+  const canManageSuppliers = hasPermission(user, "suppliers:manage");
 
-  const [tab, setTab] = React.useState<"receipts" | "agreements">("receipts");
+  const [waTemplates, setWaTemplates] = React.useState<SupplierWhatsAppTemplatesResponse | null>(
+    null,
+  );
+  const [waReceiptTarget, setWaReceiptTarget] = React.useState<{
+    supplier: SupplierItem;
+    detail: string;
+  } | null>(null);
+
+  React.useEffect(() => {
+    let mounted = true;
+    whatsappOpsService
+      .getSupplierTemplates()
+      .then((res) => {
+        if (mounted) setWaTemplates(res);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const [tab, setTab] = React.useState<"receipts" | "agreements" | "shipments" | "whatsapp_demo">(
+    "receipts",
+  );
+  const [preselectedBatchPayload, setPreselectedBatchPayload] = React.useState<string | null>(
+    null,
+  );
   const [suppliers, setSuppliers] = React.useState<SupplierItem[]>([]);
+  const [capabilities, setCapabilities] = React.useState<SystemCapabilitiesResponse | null>(null);
   const [agreements, setAgreements] = React.useState<AgreementItem[]>([]);
   const [receipts, setReceipts] = React.useState<ConsignmentReceipt[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -152,6 +186,21 @@ export function ConsignmentFeature() {
   React.useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  React.useEffect(() => {
+    let active = true;
+    systemService
+      .getCapabilities()
+      .then((res) => {
+        if (active) setCapabilities(res);
+      })
+      .catch(() => {
+        // Non-blocking runtime capability hint
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!recSupplierId) {
@@ -452,6 +501,26 @@ export function ConsignmentFeature() {
           >
             Nota Digital
           </Button>
+          {row.status === "confirmed" && supplierMap[row.supplier_id] ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const sup = supplierMap[row.supplier_id];
+                if (!sup) return;
+                const itemsText = row.items
+                  .map((i) => `${i.product_name_snapshot} (${i.quantity_received} ${i.unit_snapshot})`)
+                  .join(", ");
+                setWaReceiptTarget({
+                  supplier: sup,
+                  detail: `Nota ${row.receipt_number}: ${itemsText}`,
+                });
+              }}
+              leftIcon={<MessageCircle className="h-3.5 w-3.5 text-success" />}
+            >
+              WA
+            </Button>
+          ) : null}
           {canConfirmReceipt && row.status === "draft" ? (
             <Button
               variant="primary"
@@ -540,10 +609,17 @@ export function ConsignmentFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Penerimaan Konsinyasi"
-        description="Pindai QR identitas pemasok atau pilih pemasok, catat barang titipan masuk beserta label tanggal, dan terbitkan nota titip jual digital."
+        description="Kelola barang titip jual pemasok, perjanjian bagi hasil, dan konfirmasi penerimaan."
         breadcrumbs={[{ label: "Kulakan" }, { label: "Penerimaan Konsinyasi" }]}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <FeatureStatusBadge status="optional" label="Modul Opsional" />
+            {capabilities ? (
+              <FeatureStatusBadge
+                status={capabilities.whatsapp.status}
+                label={`WhatsApp: ${capabilities.whatsapp.label}`}
+              />
+            ) : null}
             {canManageAgreements ? (
               <Button
                 variant="outline"
@@ -573,6 +649,12 @@ export function ConsignmentFeature() {
             ) : null}
           </div>
         }
+      />
+
+      <Alert
+        tone="info"
+        title="Pemisahan Jalur Pemasok & Konsinyasi"
+        message="Pembelian bahan baku toko dicatat pemilik melalui Scan Nota (jalur utama). Modul konsinyasi ini dan pengiriman WhatsApp pemasok bersifat opsional, dan tidak pernah mewajibkan pemasok mengetik ulang seluruh isi nota."
       />
 
       {/* Supplier QR Identification Strip (FR-015) */}
@@ -642,6 +724,8 @@ export function ConsignmentFeature() {
         {(
           [
             ["receipts", `Berita Acara Penerimaan (${receipts.length})`],
+            ["shipments", "Pengiriman Batch QR"],
+            ["whatsapp_demo", "Simulator WhatsApp"],
             ["agreements", `Perjanjian Konsinyasi (${agreements.length})`],
           ] as const
         ).map(([key, label]) => (
@@ -662,7 +746,23 @@ export function ConsignmentFeature() {
         ))}
       </div>
 
-      {error ? (
+      {tab === "shipments" ? (
+        <ShipmentAcceptancePanel
+          agreements={agreements}
+          canConfirm={canConfirmReceipt}
+          preselectedBatchPayload={preselectedBatchPayload}
+          onClearPreselectedBatch={() => setPreselectedBatchPayload(null)}
+          onAcceptedRealShipment={loadAll}
+        />
+      ) : tab === "whatsapp_demo" ? (
+        <WhatsAppDemoSimulator
+          suppliers={suppliers}
+          onSimulateAcceptance={(batchQrPayload) => {
+            setPreselectedBatchPayload(batchQrPayload);
+            setTab("shipments");
+          }}
+        />
+      ) : error ? (
         <ErrorState
           title={error.userTitle}
           description={error.userMessage}
@@ -1026,6 +1126,16 @@ export function ConsignmentFeature() {
           />
         </div>
       </Modal>
+
+      <SupplierWhatsAppSendModal
+        supplier={waReceiptTarget?.supplier ?? null}
+        templates={waTemplates}
+        initialTemplateKey="wa_web_supplier_receipt"
+        initialDetail={waReceiptTarget?.detail ?? ""}
+        canManagePhone={canManageSuppliers}
+        onClose={() => setWaReceiptTarget(null)}
+        onPhoneConfirmed={() => void loadAll()}
+      />
     </div>
   );
 }

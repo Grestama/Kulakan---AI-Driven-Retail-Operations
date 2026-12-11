@@ -19,6 +19,7 @@ from app.core.security.tokens import ensure_utc
 from app.db.models.consignment_receipt import ConsignmentReceipt
 from app.db.models.inventory_batch import InventoryBatch
 from app.db.models.stock_movement import StockMovement
+from app.db.models.supplier import Supplier
 from app.modules.audit.service import AuditService
 from app.modules.consignment.exceptions import ReceiptNotFoundError
 from app.modules.consignment.schemas import (
@@ -42,6 +43,7 @@ from app.modules.inventory.policy import (
 )
 from app.modules.inventory.repository import InventoryRepository
 from app.modules.inventory.schemas import (
+    BatchOriginClassification,
     BatchSourceType,
     BatchStatus,
     CreateStoreOwnedBatchRequest,
@@ -50,6 +52,7 @@ from app.modules.inventory.schemas import (
     StockMovementType,
 )
 from app.modules.inventory.serializers import to_batch_response
+from app.modules.inventory.units import convert_to_base_unit
 from app.modules.products.exceptions import ProductNotFoundError
 from app.modules.products.validators import clean_display_text
 from app.shared.exceptions.base import ConflictError, ForbiddenError
@@ -170,9 +173,13 @@ class InventoryReceivingService:
                 batch_code=_generate_batch_code(receipt.received_at, tz_name),
                 source_batch_key=batch_key,
                 source_type=BatchSourceType.CONSIGNMENT.value,
+                origin_classification=BatchOriginClassification.VERIFIED_CONSIGNMENT.value,
                 batch_reference=item.batch_reference,
                 product_name_snapshot=item.product_name_snapshot,
                 unit_snapshot=item.unit_snapshot,
+                transaction_quantity=Decimal(item.quantity),
+                transaction_unit=item.unit_snapshot,
+                unit_conversion_factor=Decimal("1"),
                 received_at=ensure_utc(receipt.received_at),
                 initial_quantity=item.quantity,
                 remaining_quantity=item.quantity,
@@ -196,6 +203,7 @@ class InventoryReceivingService:
                 quantity_change=item.quantity,
                 quantity_before=0,
                 quantity_after=item.quantity,
+                unit_snapshot=item.unit_snapshot,
                 reference_type="consignment_receipt",
                 reference_id=str(receipt.id),
                 reason="consignment_receipt_confirmed",
@@ -286,6 +294,21 @@ class InventoryReceivingService:
         store_id = assert_store_parameter_matches_scope(actor, payload.store_id)
         tz_name, warning_days = self._get_store_policy_values(store_id)
 
+        product = self._repo.get_product_by_id(payload.product_id)
+        if product is None:
+            raise ProductNotFoundError("Product was not found.")
+        assert_same_store(actor, product.store_id)
+        if product.status != "active":
+            raise ConflictError("Inactive products cannot receive new inventory batches.")
+
+        conv = convert_to_base_unit(
+            payload.quantity,
+            payload.unit,
+            product.unit,
+            unit_cost=payload.unit_cost,
+            pack_size=payload.pack_size,
+        )
+
         # Idempotent replay check when caller supplies an idempotency_key.
         source_key: str | None = None
         if payload.idempotency_key is not None:
@@ -302,7 +325,7 @@ class InventoryReceivingService:
                 )
                 if (
                     existing.product_id != payload.product_id
-                    or existing.initial_quantity != payload.quantity
+                    or existing.initial_quantity != conv.base_quantity
                     or existing.expiration_status != payload.expiration_status.value
                     or existing.expiry_date != payload.expiry_date
                     or (expected_code is not None and existing.batch_code != expected_code)
@@ -317,12 +340,13 @@ class InventoryReceivingService:
                     threshold_days=warning_days,
                 )
 
-        product = self._repo.get_product_by_id(payload.product_id)
-        if product is None:
-            raise ProductNotFoundError("Product was not found.")
-        assert_same_store(actor, product.store_id)
-        if product.status != "active":
-            raise ConflictError("Inactive products cannot receive new inventory batches.")
+        resolved_supplier_id: uuid.UUID | None = None
+        if payload.supplier_id is not None:
+            supplier = self._session.get(Supplier, payload.supplier_id)
+            if supplier is None:
+                raise InvalidInventoryDataError("Selected supplier was not found.")
+            assert_same_store(actor, supplier.store_id)
+            resolved_supplier_id = supplier.id
 
         received_at = ensure_utc(payload.received_at) if payload.received_at else datetime.now(UTC)
         if received_at > datetime.now(UTC) + timedelta(hours=24):
@@ -364,28 +388,53 @@ class InventoryReceivingService:
             else BatchStatus.ACTIVE.value
         )
 
+        origin_class = (
+            payload.origin_classification.value
+            if payload.origin_classification is not None
+            else (
+                BatchOriginClassification.VERIFIED_PURCHASE.value
+                if payload.purchase_id is not None
+                else BatchOriginClassification.MANUAL_INTAKE.value
+            )
+        )
         batch = InventoryBatch(
             store_id=store_id,
             product_id=product.id,
-            supplier_id=None,
+            supplier_id=resolved_supplier_id,
             consignment_receipt_id=None,
             consignment_receipt_item_id=None,
+            purchase_id=payload.purchase_id,
+            purchase_item_id=payload.purchase_item_id,
+            lot_sequence=payload.lot_sequence,
+            origin_classification=origin_class,
             batch_code=batch_code,
             source_batch_key=source_key,
             source_type=BatchSourceType.STORE_OWNED.value,
             batch_reference=batch_reference,
             product_name_snapshot=product.name,
             unit_snapshot=product.unit,
+            transaction_quantity=conv.source_quantity,
+            transaction_unit=conv.source_unit,
+            unit_conversion_factor=conv.conversion_factor,
             received_at=received_at,
-            initial_quantity=payload.quantity,
-            remaining_quantity=payload.quantity,
-            unit_cost=(
-                payload.unit_cost.quantize(Decimal("0.01"))
-                if payload.unit_cost is not None
-                else None
-            ),
+            initial_quantity=conv.base_quantity,
+            remaining_quantity=conv.base_quantity,
+            unit_cost=conv.base_unit_cost,
             expiry_date=payload.expiry_date,
             expiration_status=payload.expiration_status.value,
+            expiry_source=(
+                payload.expiry_source
+                if payload.expiry_source is not None
+                else ("manual" if payload.expiration_status == ExpirationStatus.KNOWN else "none")
+            ),
+            expiry_confirmed=(
+                payload.expiry_confirmed
+                if payload.expiry_confirmed is not None
+                else (
+                    payload.expiration_status == ExpirationStatus.KNOWN
+                    and (payload.expiry_source or "manual") != "default_shelf_life_estimated"
+                )
+            ),
             requires_expiry_inspection=requires_inspection,
             status=initial_status,
             notes=notes,
@@ -407,18 +456,25 @@ class InventoryReceivingService:
                 "A batch with the same batch_code or idempotency key already exists."
             ) from exc
 
+        mv_ref_type = payload.reference_type or (
+            "purchase_receipt" if payload.purchase_id is not None else "manual_intake"
+        )
+        mv_ref_id = payload.reference_id or (
+            str(payload.purchase_id) if payload.purchase_id is not None else str(batch.id)
+        )
         movement = StockMovement(
             store_id=store_id,
             batch_id=batch.id,
             product_id=product.id,
-            supplier_id=None,
+            supplier_id=resolved_supplier_id,
             movement_type=StockMovementType.STOCK_IN.value,
-            quantity_change=payload.quantity,
+            quantity_change=conv.base_quantity,
             quantity_before=0,
-            quantity_after=payload.quantity,
-            reference_type="manual_intake",
-            reference_id=str(batch.id),
-            reason="store_owned_intake",
+            quantity_after=conv.base_quantity,
+            unit_snapshot=product.unit,
+            reference_type=mv_ref_type,
+            reference_id=mv_ref_id,
+            reason="purchase_confirmed" if payload.purchase_id else "store_owned_intake",
             description=notes or f"Store-owned batch intake {batch.batch_code}",
             actor_id=actor.user_id,
             operation_key=source_key,
@@ -485,6 +541,10 @@ class InventoryReceivingService:
         previous_status = batch.status
         batch.expiration_status = payload.expiration_status.value
         batch.expiry_date = payload.expiry_date
+        batch.expiry_source = (
+            "manual" if payload.expiration_status == ExpirationStatus.KNOWN else "none"
+        )
+        batch.expiry_confirmed = payload.expiration_status == ExpirationStatus.KNOWN
         batch.requires_expiry_inspection = False
         if payload.notes is not None:
             batch.notes = clean_display_text(payload.notes, field_name="Notes", max_length=500)

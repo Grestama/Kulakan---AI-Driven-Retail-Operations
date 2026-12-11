@@ -9,7 +9,7 @@ import {
   hasCsrfSessionHint,
 } from "@/lib/auth/session-store";
 import { authService } from "@/services/auth.service";
-import type { AuthenticatedUser, LoginRequest } from "@/types/auth";
+import type { AuthenticatedUser, LoginRequest, RegisterUmkmRequest } from "@/types/auth";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -22,6 +22,8 @@ export interface AuthContextValue {
   sessionNotice: string | null;
   clearSessionNotice: () => void;
   login: (credentials: LoginRequest) => Promise<AuthenticatedUser>;
+  registerUmkm: (payload: RegisterUmkmRequest) => Promise<AuthenticatedUser>;
+  establishAuthenticatedUser: (profile: AuthenticatedUser) => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthenticatedUser | null>;
 }
@@ -80,14 +82,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, [router]);
 
-  const login = React.useCallback(async (credentials: LoginRequest): Promise<AuthenticatedUser> => {
-    const response = await authService.login(credentials);
+  const establishAuthenticatedUser = React.useCallback((profile: AuthenticatedUser) => {
     setDidExplicitLogout(false);
-    setUser(response.user);
+    setUser(profile);
     setStatus("authenticated");
     setSessionNotice(null);
-    return response.user;
   }, []);
+
+  const login = React.useCallback(async (credentials: LoginRequest): Promise<AuthenticatedUser> => {
+    const response = await authService.login(credentials);
+    establishAuthenticatedUser(response.user);
+    return response.user;
+  }, [establishAuthenticatedUser]);
+
+  const registerUmkm = React.useCallback(
+    async (payload: RegisterUmkmRequest): Promise<AuthenticatedUser> => {
+      const response = await authService.registerUmkm(payload);
+      establishAuthenticatedUser(response.user);
+      return response.user;
+    },
+    [establishAuthenticatedUser],
+  );
 
   const logout = React.useCallback(async (): Promise<void> => {
     setDidExplicitLogout(true);
@@ -129,10 +144,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sessionNotice,
       clearSessionNotice,
       login,
+      registerUmkm,
+      establishAuthenticatedUser,
       logout,
       refreshUser,
     }),
-    [status, user, didExplicitLogout, sessionNotice, clearSessionNotice, login, logout, refreshUser],
+    [
+      status,
+      user,
+      didExplicitLogout,
+      sessionNotice,
+      clearSessionNotice,
+      login,
+      registerUmkm,
+      establishAuthenticatedUser,
+      logout,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -144,4 +172,8 @@ export function useAuth(): AuthContextValue {
     throw new Error("useAuth must be used within AuthProvider");
   }
   return ctx;
+}
+
+export function useOptionalAuth(): AuthContextValue | null {
+  return React.useContext(AuthContext);
 }

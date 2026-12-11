@@ -53,6 +53,7 @@ export function ProductsFeature() {
   const { user } = useAuth();
   const { pushToast } = useToast();
   const canManage = hasPermission(user, "products:manage");
+  const canUpdatePrice = hasPermission(user, "products:price_update");
   const canReadInventory = hasPermission(user, "inventory:read");
 
   const [search, setSearch] = React.useState("");
@@ -226,14 +227,24 @@ export function ProductsFeature() {
         : null;
 
       if (editingProduct) {
-        await productService.updateProduct(editingProduct.id, {
+        const updatePayload: {
+          name: string;
+          category: string;
+          unit: string;
+          sale_price?: string;
+          shelf_life_days: number | null;
+          min_stock_threshold: number | null;
+        } = {
           name: name.trim(),
           category: category.trim(),
           unit: unit.trim(),
-          sale_price: Number(salePrice).toFixed(2),
           shelf_life_days: parsedShelf,
           min_stock_threshold: parsedMinStock,
-        });
+        };
+        if (canUpdatePrice) {
+          updatePayload.sale_price = Number(salePrice).toFixed(2);
+        }
+        await productService.updateProduct(editingProduct.id, updatePayload);
         pushToast({
           tone: "success",
           title: "Produk diperbarui",
@@ -497,9 +508,9 @@ export function ProductsFeature() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Produk dan Inventori"
-        description="Kelola katalog produk resmi, harga jual berlaku, dan variasi nama (alias) untuk pengenalan kasir suara."
-        breadcrumbs={[{ label: "Kulakan" }, { label: "Produk dan Inventori" }]}
+        title="Katalog Bahan & Produk"
+        description="Daftar produk, harga jual, batas minimum stok, dan alias nama."
+        breadcrumbs={[{ label: "Kulakan" }, { label: "Katalog Produk" }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {canReadInventory ? (
@@ -659,9 +670,15 @@ export function ProductsFeature() {
               min="1"
               step="100"
               required
+              disabled={Boolean(editingProduct && !canUpdatePrice)}
               placeholder="25000"
               value={salePrice}
               onChange={(e) => setSalePrice(e.target.value)}
+              helperText={
+                editingProduct && !canUpdatePrice
+                  ? "Perubahan harga jual memerlukan izin Pemilik Toko."
+                  : undefined
+              }
             />
             <Input
               label="Umur Simpan (Hari)"

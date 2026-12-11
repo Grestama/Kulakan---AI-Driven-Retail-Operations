@@ -1,20 +1,24 @@
-"""Cryptographic opaque Supplier QR ID generation and on-demand Segno rendering."""
+"""Supplier Identity QR token generator and SVG/PNG rendering helpers."""
 
-import base64
-import io
-import secrets
+from __future__ import annotations
 
-import segno
-
-from app.integrations.supplier_qr.validator import (
-    SUPPLIER_QR_VERSION,
-    build_supplier_qr_payload,
+from app.integrations.qr.codes import (
+    QR_TOKEN_VERSION,
+    generate_opaque_qr_token,
 )
+from app.integrations.qr.codes import (
+    generate_qr_image_data_uri as _generate_qr_image_data_uri,
+)
+from app.integrations.qr.codes import (
+    generate_qr_svg as _generate_qr_svg,
+)
+
+SUPPLIER_QR_VERSION = QR_TOKEN_VERSION
 
 
 def generate_supplier_qr_identifier() -> str:
-    """Generate a cryptographically random, opaque URL-safe Supplier QR identifier."""
-    return secrets.token_urlsafe(24)
+    """Generate a high-entropy URL-safe opaque Supplier Identity QR code."""
+    return generate_opaque_qr_token(24)
 
 
 def generate_qr_svg(
@@ -23,12 +27,13 @@ def generate_qr_svg(
     version: str = SUPPLIER_QR_VERSION,
     scale: int = 4,
 ) -> str:
-    """Render a versioned Supplier QR payload on demand as an inline UTF-8 SVG document."""
-    payload = build_supplier_qr_payload(qr_code_id, version=version)
-    qr = segno.make(payload, error="m")
-    buffer = io.BytesIO()
-    qr.save(buffer, kind="svg", scale=scale, xmldecl=False)
-    return buffer.getvalue().decode("utf-8")
+    """Render a Supplier Identity QR code as an inline UTF-8 SVG string."""
+    return _generate_qr_svg(
+        qr_code_id,
+        kind="supplier_identity",
+        version=version,
+        scale=scale,
+    )
 
 
 def generate_qr_image_data_uri(
@@ -37,10 +42,10 @@ def generate_qr_image_data_uri(
     version: str = SUPPLIER_QR_VERSION,
     scale: int = 6,
 ) -> str:
-    """Render a versioned Supplier QR payload on demand as a PNG base64 data URI."""
-    payload = build_supplier_qr_payload(qr_code_id, version=version)
-    qr = segno.make(payload, error="m")
-    buffer = io.BytesIO()
-    qr.save(buffer, kind="png", scale=scale)
-    encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
-    return f"data:image/png;base64,{encoded}"
+    """Render a Supplier Identity QR code as a PNG data URI."""
+    return _generate_qr_image_data_uri(
+        qr_code_id,
+        kind="supplier_identity",
+        version=version,
+        scale=scale,
+    )

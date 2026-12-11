@@ -1,7 +1,7 @@
 """Subphase 9.3 Dynamic QRIS Payment Creation, Idempotency & Safe Retry Service."""
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy.exc import IntegrityError
@@ -12,7 +12,7 @@ from app.core.security.dependencies import (
     assert_same_store,
     assert_store_parameter_matches_scope,
 )
-from app.core.security.permissions import Permission
+from app.core.security.permissions import Permission, UserRole
 from app.db.models.payment import Payment, PaymentAttempt, PaymentStatusHistory
 from app.integrations.midtrans.base import (
     GatewayQRISChargeRequest,
@@ -38,9 +38,14 @@ from app.modules.payments.exceptions import (
 )
 from app.modules.payments.repository import PaymentRepository
 from app.modules.payments.reservation_service import StockReservationService
-from app.modules.payments.schemas import CreateQRISPaymentRequest, PaymentResponse
+from app.modules.payments.schemas import (
+    CashPaymentResponse,
+    CreateCashPaymentRequest,
+    CreateQRISPaymentRequest,
+    PaymentResponse,
+)
 from app.modules.payments.serializers import to_payment_response
-from app.modules.pos.enums import SaleStatus, is_valid_sale_transition
+from app.modules.pos.enums import SaleStatus, StockDeductionStatus, is_valid_sale_transition
 from app.modules.pos.exceptions import SaleNotFoundError
 from app.modules.pos.pricing_service import quantize_money
 from app.shared.exceptions.base import ForbiddenError
@@ -70,7 +75,7 @@ class PaymentCreationService:
         self,
         session: Session,
         *,
-        provider: PaymentProvider,
+        provider: PaymentProvider | None = None,
     ) -> None:
         self._session = session
         self._provider = provider
@@ -84,7 +89,18 @@ class PaymentCreationService:
             actor.has_permission(Permission.POS_ACCESS)
             and actor.has_permission(Permission.SALES_CREATE)
         ):
-            raise ForbiddenError("Insufficient permissions to create QRIS payments.")
+            raise ForbiddenError("Insufficient permissions to create payments.")
+
+    @staticmethod
+    def _assert_cashier_sale_ownership(actor: AuthContext, sale_cashier_id: uuid.UUID) -> None:
+        if (
+            actor.role == UserRole.CASHIER
+            and not actor.has_permission(Permission.REPORTS_READ)
+            and sale_cashier_id != actor.user_id
+        ):
+            raise ForbiddenError(
+                "Kasir hanya dapat memproses pembayaran untuk transaksinya sendiri."
+            )
 
     def create_qris_payment(
         self,
@@ -104,6 +120,8 @@ class PaymentCreationService:
            release reservations on definitive gateway rejection.
         """
         self._require_payment_write(actor)
+        if self._provider is None:
+            raise RuntimeError("PaymentProvider is required for Dynamic QRIS creation.")
         store_id = assert_store_parameter_matches_scope(actor, None)
 
         idem_key = (payload.idempotency_key or "").strip()
@@ -133,6 +151,7 @@ class PaymentCreationService:
         if sale is None:
             raise SaleNotFoundError("POS Sale order was not found.")
         assert_same_store(actor, sale.store_id)
+        self._assert_cashier_sale_ownership(actor, sale.cashier_id)
 
         sale_status = SaleStatus(sale.status)
         if sale_status not in _RETRYABLE_SALE_STATUSES:
@@ -577,3 +596,266 @@ class PaymentCreationService:
             self._audit.discard_pending_events()
             raise
         self._audit.emit_committed_events()
+
+    def record_cash_payment(
+        self,
+        actor: AuthContext,
+        payload: CreateCashPaymentRequest,
+        *,
+        as_of_date: date | None = None,
+    ) -> CashPaymentResponse:
+        """Atomically settle a confirmed Sale order with verified physical cash received."""
+        self._require_payment_write(actor)
+        store_id = assert_store_parameter_matches_scope(actor, None)
+
+        idem_key = (payload.idempotency_key or "").strip()
+        if not idem_key:
+            raise InvalidPaymentDataError(
+                "Cash payment requires an idempotency_key "
+                "(JSON field or Idempotency-Key header)."
+            )
+
+        existing_by_key = self._repo.get_attempt_by_idempotency_key(store_id, idem_key)
+        if existing_by_key is not None:
+            if existing_by_key.sale_id != payload.sale_id:
+                raise PaymentIdempotencyConflictError(
+                    "Payment idempotency_key was already used for a different Sale order."
+                )
+            payment = self._repo.get_payment_by_id(
+                existing_by_key.payment_id,
+                include_attempts=True,
+            )
+            sale = self._repo.get_sale_with_items(existing_by_key.sale_id)
+            assert payment is not None and sale is not None
+            cash_received = quantize_money(payload.cash_received)
+            grand_total = quantize_money(Decimal(sale.grand_total))
+            change_amount = quantize_money(max(Decimal("0.00"), cash_received - grand_total))
+            return CashPaymentResponse(
+                payment=to_payment_response(payment, sale, idempotent_replay=True),
+                cash_received=cash_received,
+                change_amount=change_amount,
+            )
+
+        sale = self._repo.get_sale_with_items(payload.sale_id, for_update=True)
+        if sale is None:
+            raise SaleNotFoundError("POS Sale order was not found.")
+        assert_same_store(actor, sale.store_id)
+        self._assert_cashier_sale_ownership(actor, sale.cashier_id)
+
+        sale_status = SaleStatus(sale.status)
+        if sale_status not in _RETRYABLE_SALE_STATUSES:
+            raise InvalidPaymentStateError(
+                f"Cannot record cash payment for order in status '{sale.status}'."
+            )
+        if not sale.transaction_number:
+            raise InvalidPaymentStateError(
+                "Order must be confirmed with a transaction_number before payment."
+            )
+        if not sale.items:
+            raise InvalidPaymentDataError("Cannot record cash payment for an order without items.")
+        if sale.stock_deduction_status == StockDeductionStatus.DEDUCTED.value:
+            raise InvalidPaymentStateError("Order stock has already been deducted.")
+
+        sale_grand_total = quantize_money(Decimal(sale.grand_total))
+        items_sum = quantize_money(
+            sum((Decimal(it.subtotal) for it in sale.items), Decimal("0.00"))
+        )
+        if sale_grand_total <= Decimal("0.00") or sale_grand_total != items_sum:
+            raise InvalidPaymentDataError(
+                "Order total does not match persisted line item subtotals; payment blocked."
+            )
+
+        cash_received = quantize_money(payload.cash_received)
+        if cash_received < sale_grand_total:
+            raise InvalidPaymentDataError(
+                f"Uang tunai diterima ({cash_received}) kurang dari "
+                f"total tagihan ({sale_grand_total})."
+            )
+        change_amount = quantize_money(cash_received - sale_grand_total)
+
+        payment = self._repo.get_payment_by_sale_id(sale.id, for_update=True)
+        if payment is not None:
+            if PaymentStatus(payment.status) == PaymentStatus.PAID:
+                raise InvalidPaymentStateError("Order has already been paid.")
+            active_attempt = self._repo.get_active_attempt_for_payment(
+                payment.id,
+                for_update=True,
+            )
+            if active_attempt is not None:
+                raise ActivePaymentAttemptExistsError(
+                    "Order memiliki pembayaran QRIS yang masih aktif. "
+                    "Batalkan QRIS terlebih dahulu sebelum memproses pembayaran tunai."
+                )
+
+        now = datetime.now(UTC)
+        try:
+            if sale.shift_id is None:
+                from app.modules.shifts.repository import ShiftRepository
+
+                open_shift = ShiftRepository(self._session).get_open_shift_for_cashier(
+                    store_id, actor.user_id
+                )
+                if open_shift is not None:
+                    sale.shift_id = open_shift.id
+
+            if payment is None:
+                payment = Payment(
+                    store_id=sale.store_id,
+                    sale_id=sale.id,
+                    provider="cash",
+                    payment_method="cash",
+                    amount=sale_grand_total,
+                    currency=sale.currency,
+                    status=PaymentStatus.PAID.value,
+                    reconciliation_status=ReconciliationStatus.NONE.value,
+                    paid_at=now,
+                    created_by=actor.user_id,
+                )
+                self._session.add(payment)
+                self._session.flush()
+            else:
+                payment.provider = "cash"
+                payment.payment_method = "cash"
+                payment.amount = sale_grand_total
+                payment.status = PaymentStatus.PAID.value
+                payment.reconciliation_status = ReconciliationStatus.NONE.value
+                payment.paid_at = now
+
+            attempt_number = self._repo.next_attempt_number(payment.id)
+            cash_order_id = f"{sale.transaction_number}-C{attempt_number:02d}"
+            cash_tx_id = f"CASH-{cash_order_id}"
+
+            attempt = PaymentAttempt(
+                store_id=sale.store_id,
+                payment_id=payment.id,
+                sale_id=sale.id,
+                attempt_number=attempt_number,
+                provider="cash",
+                payment_method="cash",
+                amount=sale_grand_total,
+                currency=sale.currency,
+                gateway_order_id=cash_order_id,
+                gateway_transaction_id=cash_tx_id,
+                gateway_transaction_status="settlement",
+                idempotency_key=idem_key,
+                status=PaymentAttemptStatus.PAID.value,
+                paid_at=now,
+                created_by=actor.user_id,
+            )
+            self._session.add(attempt)
+            self._session.flush()
+
+            payment.active_attempt_id = attempt.id
+            payment.gateway_order_id = cash_order_id
+            payment.gateway_transaction_id = cash_tx_id
+
+            # Reserve & immediately commit FEFO stock atomically (single deduction guarantee)
+            self._reservations.reserve_for_attempt(
+                sale=sale,
+                attempt=attempt,
+                as_of_date=as_of_date,
+            )
+            stock_result = self._reservations.commit_attempt_reservations_for_paid_sale(
+                sale=sale,
+                attempt=attempt,
+                actor_id=actor.user_id,
+                as_of_date=as_of_date,
+            )
+
+            sale.status = SaleStatus.PAID.value
+            sale.paid_at = now
+            sale.payment_method = "cash"
+            sale.payment_reference = cash_tx_id
+
+            from app.modules.kitchen.consumption_service import RecipeConsumptionService
+
+            consumption, _ = RecipeConsumptionService(self._session).consume_for_final_sale_in_tx(
+                sale=sale,
+                actor_id=actor.user_id,
+                audit=self._audit,
+            )
+
+            if stock_result.outcome == "manual_stock_reconciliation_required":
+                payment.reconciliation_status = (
+                    ReconciliationStatus.MANUAL_STOCK_RECONCILIATION_REQUIRED.value
+                )
+            elif stock_result.outcome == "no_direct_items":
+                if consumption is not None and consumption.status == "completed":
+                    sale.stock_deduction_status = StockDeductionStatus.DEDUCTED.value
+                    sale.stock_deducted_at = sale.stock_deducted_at or now
+            else:
+                sale.stock_deduction_status = StockDeductionStatus.DEDUCTED.value
+                sale.stock_deducted_at = sale.stock_deducted_at or now
+
+            self._session.add(
+                PaymentStatusHistory(
+                    store_id=sale.store_id,
+                    payment_id=payment.id,
+                    payment_attempt_id=attempt.id,
+                    previous_status=None,
+                    new_status=PaymentAttemptStatus.PAID.value,
+                    gateway_transaction_status="settlement",
+                    source="cash_pos",
+                    reason=(
+                        f"Pembayaran tunai diterima Rp{cash_received:,.2f}, "
+                        f"kembalian Rp{change_amount:,.2f}."
+                    ),
+                    actor_id=actor.user_id,
+                )
+            )
+            self._audit.record_event(
+                store_id=sale.store_id,
+                actor_id=actor.user_id,
+                actor_role=actor.role.value,
+                action="payment.cash_settled",
+                entity_type="payment",
+                entity_id=payment.id,
+                metadata={
+                    "sale_id": str(sale.id),
+                    "transaction_number": sale.transaction_number,
+                    "shift_id": str(sale.shift_id) if sale.shift_id else None,
+                    "amount": str(sale_grand_total),
+                    "cash_received": str(cash_received),
+                    "change_amount": str(change_amount),
+                    "stock_deduction_outcome": stock_result.outcome,
+                    "notes": payload.notes,
+                },
+            )
+            self._session.commit()
+        except IntegrityError as exc:
+            self._session.rollback()
+            self._audit.discard_pending_events()
+            concurrent = self._repo.get_attempt_by_idempotency_key(store_id, idem_key)
+            if concurrent is not None and concurrent.sale_id == payload.sale_id:
+                existing_pay = self._repo.get_payment_by_id(
+                    concurrent.payment_id,
+                    include_attempts=True,
+                )
+                existing_sale = self._repo.get_sale_with_items(concurrent.sale_id)
+                assert existing_pay is not None and existing_sale is not None
+                return CashPaymentResponse(
+                    payment=to_payment_response(
+                        existing_pay,
+                        existing_sale,
+                        idempotent_replay=True,
+                    ),
+                    cash_received=cash_received,
+                    change_amount=change_amount,
+                )
+            raise ActivePaymentAttemptExistsError(
+                "A concurrent payment attempt already exists for this order."
+            ) from exc
+        except Exception:
+            self._session.rollback()
+            self._audit.discard_pending_events()
+            raise
+
+        self._audit.emit_committed_events()
+        refreshed_payment = self._repo.get_payment_by_id(payment.id, include_attempts=True)
+        refreshed_sale = self._repo.get_sale_with_items(sale.id)
+        assert refreshed_payment is not None and refreshed_sale is not None
+        return CashPaymentResponse(
+            payment=to_payment_response(refreshed_payment, refreshed_sale),
+            cash_received=cash_received,
+            change_amount=change_amount,
+        )

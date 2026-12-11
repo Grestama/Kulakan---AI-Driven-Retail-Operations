@@ -99,23 +99,37 @@ class StockValidationService:
             )
         )
 
+        from app.modules.kitchen.recipe_service import RecipeService
+
+        recipe_or_menu_ids = (
+            RecipeService(self._session).get_recipe_or_menu_product_ids(
+                store_id=sale.store_id,
+                product_ids=active_product_ids,
+                at_timestamp=sale.transaction_date,
+            )
+            if active_product_ids
+            else set()
+        )
+        direct_active_ids = [pid for pid in active_product_ids if pid not in recipe_or_menu_ids]
+
         effective_as_of_date = as_of_date
         candidates_by_product = {}
         reserved_by_product: dict[uuid.UUID, int] = {}
-        if active_product_ids:
-            if effective_as_of_date is None:
-                store = self._inv_repo.get_store_by_id(sale.store_id)
-                tz_name = store.timezone if store is not None else DEFAULT_BUSINESS_TIMEZONE
-                effective_as_of_date = get_business_today(tz_name)
+        if effective_as_of_date is None and active_product_ids:
+            store = self._inv_repo.get_store_by_id(sale.store_id)
+            tz_name = store.timezone if store is not None else DEFAULT_BUSINESS_TIMEZONE
+            effective_as_of_date = get_business_today(tz_name)
+        if direct_active_ids:
+            assert effective_as_of_date is not None
             candidates_by_product = self._inv_repo.list_fefo_candidates_bulk(
                 store_id=sale.store_id,
-                product_ids=active_product_ids,
+                product_ids=direct_active_ids,
                 reference_date=effective_as_of_date,
                 for_update=False,
             )
             reserved_by_product = self._get_reserved_quantities_map(
                 store_id=sale.store_id,
-                product_ids=active_product_ids,
+                product_ids=direct_active_ids,
             )
 
         results: list[StockValidationItemResult] = []
@@ -164,6 +178,28 @@ class StockValidationService:
                     )
                 )
                 errors.append(msg)
+                continue
+
+            if product.id in recipe_or_menu_ids:
+                results.append(
+                    StockValidationItemResult(
+                        sale_item_id=item.id,
+                        product_id=product.id,
+                        product_name=product.name,
+                        product_status=product.status,
+                        requested_quantity=item.quantity,
+                        total_available_quantity=item.quantity,
+                        can_fulfill=True,
+                        shortage_quantity=0,
+                        issue_code=None,
+                        message=(
+                            "Menu dapur/resep: pengurangan bahan baku dijalankan saat pembayaran "
+                            "terkonfirmasi."
+                        ),
+                        as_of_date=effective_as_of_date,
+                        planned_allocations=[],
+                    )
+                )
                 continue
 
             # Reuse Phase 6 deterministic FEFO slicing over bulk-fetched candidate batches

@@ -12,7 +12,7 @@ from app.core.security.dependencies import (
     assert_same_store,
     assert_store_parameter_matches_scope,
 )
-from app.core.security.permissions import Permission
+from app.core.security.permissions import Permission, UserRole
 from app.modules.audit.service import AuditService
 from app.modules.inventory.policy import DEFAULT_BUSINESS_TIMEZONE, to_business_date
 from app.modules.pos.enums import (
@@ -91,6 +91,10 @@ class CheckoutService:
             raise ForbiddenError("Insufficient permissions to execute POS checkout operations.")
 
     @staticmethod
+    def _is_cashier_own_scope(actor: AuthContext) -> bool:
+        return actor.role == UserRole.CASHIER and not actor.has_permission(Permission.REPORTS_READ)
+
+    @staticmethod
     def _require_sales_read(actor: AuthContext) -> bool:
         """Authorize sales reads; returns True when actor may also view draft POS carts."""
         can_read_pos = actor.has_permission(Permission.SALES_READ)
@@ -135,6 +139,17 @@ class CheckoutService:
         if sale is None:
             raise SaleNotFoundError("POS cart was not found.")
         assert_same_store(actor, sale.store_id)
+        if self._is_cashier_own_scope(actor) and sale.cashier_id != actor.user_id:
+            raise ForbiddenError("Kasir hanya dapat mengonfirmasi keranjang miliknya sendiri.")
+
+        if sale.shift_id is None:
+            from app.modules.shifts.repository import ShiftRepository
+
+            open_shift = ShiftRepository(self._session).get_open_shift_for_cashier(
+                sale.store_id, actor.user_id
+            )
+            if open_shift is not None:
+                sale.shift_id = open_shift.id
 
         current_status = SaleStatus(sale.status)
         if current_status not in EDITABLE_CART_STATUSES:
@@ -253,6 +268,17 @@ class CheckoutService:
         if sale is None:
             raise SaleNotFoundError("POS cart was not found.")
         assert_same_store(actor, sale.store_id)
+        if self._is_cashier_own_scope(actor) and sale.cashier_id != actor.user_id:
+            raise ForbiddenError("Kasir hanya dapat mengonfirmasi keranjang miliknya sendiri.")
+
+        if sale.shift_id is None:
+            from app.modules.shifts.repository import ShiftRepository
+
+            open_shift = ShiftRepository(self._session).get_open_shift_for_cashier(
+                sale.store_id, actor.user_id
+            )
+            if open_shift is not None:
+                sale.shift_id = open_shift.id
 
         current_status = SaleStatus(sale.status)
         if current_status not in EDITABLE_CART_STATUSES:
@@ -403,6 +429,8 @@ class CheckoutService:
         if sale is None:
             raise SaleNotFoundError("POS cart or transaction was not found.")
         assert_same_store(actor, sale.store_id)
+        if self._is_cashier_own_scope(actor) and sale.cashier_id != actor.user_id:
+            raise ForbiddenError("Kasir hanya dapat membatalkan transaksi miliknya sendiri.")
 
         current_status = SaleStatus(sale.status)
         if current_status not in CANCELLABLE_SALE_STATUSES or not is_valid_sale_transition(
@@ -471,6 +499,8 @@ class CheckoutService:
         if sale is None:
             raise SaleNotFoundError("POS transaction was not found.")
         assert_same_store(actor, sale.store_id)
+        if self._is_cashier_own_scope(actor) and sale.cashier_id != actor.user_id:
+            raise ForbiddenError("Kasir hanya dapat melihat transaksi miliknya sendiri.")
 
         if SaleStatus(sale.status) in EDITABLE_CART_STATUSES and not can_view_drafts:
             raise ForbiddenError("Your role can only read confirmed POS orders, not draft carts.")
@@ -493,6 +523,13 @@ class CheckoutService:
         """List store-scoped transaction history (drafts excluded by default unless requested)."""
         can_view_drafts = self._require_sales_read(actor)
         effective_store_id = assert_store_parameter_matches_scope(actor, store_id_filter)
+        effective_cashier_id = cashier_id
+        if self._is_cashier_own_scope(actor):
+            if cashier_id is not None and cashier_id != actor.user_id:
+                raise ForbiddenError(
+                    "Kasir hanya dapat melihat riwayat transaksi miliknya sendiri."
+                )
+            effective_cashier_id = actor.user_id
 
         statuses: list[SaleStatus] | None = None
         exclude_statuses: list[SaleStatus] | None = None
@@ -516,7 +553,7 @@ class CheckoutService:
             store_id=effective_store_id,
             statuses=statuses,
             exclude_statuses=exclude_statuses,
-            cashier_id=cashier_id,
+            cashier_id=effective_cashier_id,
             transaction_number=cleaned_tx_num,
             date_from=date_from,
             date_to=date_to,

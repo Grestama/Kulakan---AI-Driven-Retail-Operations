@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { DashboardFeature } from "@/features/dashboard/DashboardFeature";
+import { DashboardWorkspaceDispatcher } from "@/features/dashboard/DashboardWorkspaceDispatcher";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
 export default function DashboardPage() {
-  return <DashboardFeature />;
+  return <DashboardWorkspaceDispatcher />;
 }

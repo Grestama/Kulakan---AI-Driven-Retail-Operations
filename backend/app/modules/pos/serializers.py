@@ -5,8 +5,10 @@ from decimal import Decimal
 from app.db.models.sale import Sale
 from app.db.models.sale_item import SaleItem
 from app.modules.pos.enums import (
+    IngredientDeductionStatus,
     SaleInputSource,
     SaleItemSource,
+    SaleRefundStatus,
     SaleStatus,
     StockDeductionStatus,
 )
@@ -50,6 +52,7 @@ def to_sale_response(
         id=sale.id,
         store_id=sale.store_id,
         cashier_id=sale.cashier_id,
+        shift_id=getattr(sale, "shift_id", None),
         transaction_number=sale.transaction_number,
         status=SaleStatus(sale.status),
         input_source=SaleInputSource(sale.input_source),
@@ -65,6 +68,13 @@ def to_sale_response(
         cancellation_reason=sale.cancellation_reason,
         stock_deduction_status=StockDeductionStatus(sale.stock_deduction_status),
         stock_deducted_at=sale.stock_deducted_at,
+        ingredient_deduction_status=IngredientDeductionStatus(
+            getattr(sale, "ingredient_deduction_status", None)
+            or IngredientDeductionStatus.NOT_APPLICABLE.value
+        ),
+        refund_status=SaleRefundStatus(
+            getattr(sale, "refund_status", None) or SaleRefundStatus.NONE.value
+        ),
         paid_at=sale.paid_at,
         payment_reference=sale.payment_reference,
         payment_method=sale.payment_method,

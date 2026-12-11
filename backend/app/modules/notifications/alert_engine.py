@@ -150,19 +150,33 @@ class OperationalAlertEngine:
                 if expiry_state == "expiring_today"
                 else NotificationSeverity.WARNING
             )
+            exp_source = getattr(batch, "expiry_source", None) or "none"
+            exp_confirmed = bool(getattr(batch, "expiry_confirmed", False))
+            is_estimated = exp_source == "default_shelf_life_estimated" and not exp_confirmed
+            expiry_provenance = "estimated" if is_estimated else "confirmed"
+
             dedup_key = f"expiry:near:{batch.id}:{batch.expiry_date.isoformat()}"
+            prefix = "[Perkiraan] " if is_estimated else ""
             title = (
-                f"Batch Kedaluwarsa Hari Ini: {batch.product_name_snapshot}"
+                f"{prefix}Batch Kedaluwarsa Hari Ini: {batch.product_name_snapshot}"
                 if expiry_state == "expiring_today"
-                else f"Mendekati Kedaluwarsa: {batch.product_name_snapshot}"
+                else f"{prefix}Mendekati Kedaluwarsa: {batch.product_name_snapshot}"
+            )
+            provenance_note = (
+                " (perkiraan masa simpan — belum dikonfirmasi sebagai tanggal faktual kemasan)"
+                if is_estimated
+                else " (tanggal kedaluwarsa terverifikasi)"
             )
             message = (
                 f"Batch {batch.batch_code} ({batch.product_name_snapshot}) tersisa "
                 f"{batch.remaining_quantity} {batch.unit_snapshot} dengan tanggal kedaluwarsa "
-                f"{batch.expiry_date.isoformat()} ({days_left} hari tersisa)."
+                f"{batch.expiry_date.isoformat()} ({days_left} hari tersisa){provenance_note}."
             )
             meta = {
                 "alert_subtype": expiry_state,
+                "expiry_provenance": expiry_provenance,
+                "expiry_source": exp_source,
+                "expiry_confirmed": exp_confirmed,
                 "batch_id": str(batch.id),
                 "batch_code": batch.batch_code,
                 "product_id": str(batch.product_id),
@@ -171,6 +185,7 @@ class OperationalAlertEngine:
                 "expiry_date": batch.expiry_date.isoformat(),
                 "days_until_expiry": days_left,
                 "threshold_days": threshold_days,
+                "trace_endpoint": f"/api/v1/traceability/batches/{batch.id}",
             }
 
             target_users = list(recipients)
@@ -205,16 +220,30 @@ class OperationalAlertEngine:
         for batch in expired_batches:
             if batch.expiry_date is None:
                 continue
+            exp_source = getattr(batch, "expiry_source", None) or "none"
+            exp_confirmed = bool(getattr(batch, "expiry_confirmed", False))
+            is_estimated = exp_source == "default_shelf_life_estimated" and not exp_confirmed
+            expiry_provenance = "estimated" if is_estimated else "confirmed"
+
             dedup_key = f"expiry:expired:{batch.id}:{batch.expiry_date.isoformat()}"
-            title = f"Batch Sudah Kedaluwarsa: {batch.product_name_snapshot}"
+            prefix = "[Perkiraan] " if is_estimated else ""
+            title = f"{prefix}Batch Sudah Kedaluwarsa: {batch.product_name_snapshot}"
+            provenance_note = (
+                " Perkiraan masa simpan ini belum dikonfirmasi; periksa kondisi fisik kemasan."
+                if is_estimated
+                else ""
+            )
             message = (
                 f"Batch {batch.batch_code} ({batch.product_name_snapshot}) telah melewati "
                 f"tanggal kedaluwarsa ({batch.expiry_date.isoformat()}) dengan sisa "
                 f"{batch.remaining_quantity} {batch.unit_snapshot}. Stok ini tidak dialokasikan "
-                "untuk penjualan normal dan memerlukan penyesuaian stok."
+                f"untuk penjualan normal dan memerlukan penyesuaian stok.{provenance_note}"
             )
             meta = {
                 "alert_subtype": "expired",
+                "expiry_provenance": expiry_provenance,
+                "expiry_source": exp_source,
+                "expiry_confirmed": exp_confirmed,
                 "batch_id": str(batch.id),
                 "batch_code": batch.batch_code,
                 "product_id": str(batch.product_id),
@@ -222,6 +251,7 @@ class OperationalAlertEngine:
                 "remaining_quantity": batch.remaining_quantity,
                 "expiry_date": batch.expiry_date.isoformat(),
                 "threshold_days": threshold_days,
+                "trace_endpoint": f"/api/v1/traceability/batches/{batch.id}",
             }
 
             target_users = list(recipients)

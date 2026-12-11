@@ -24,6 +24,14 @@ class ProductStatus(StrEnum):
     INACTIVE = "inactive"
 
 
+class ProductCatalogType(StrEnum):
+    """Catalog classification separating standard sellables, recipe menus, and raw ingredients."""
+
+    STANDARD = "standard"
+    MENU = "menu"
+    INGREDIENT = "ingredient"
+
+
 class ProductSortField(StrEnum):
     """Allowed safe sort columns for product catalog listing."""
 

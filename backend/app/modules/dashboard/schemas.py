@@ -265,3 +265,114 @@ class DashboardPaymentSummaryResponse(BaseModel):
     generated_at: datetime
     transactions: DashboardTransactionSummary
     payments: DashboardPaymentMetrics
+
+
+class AdminActionTask(BaseModel):
+    """Actionable operational task item surfaced on the Administrator workspace."""
+
+    id: str
+    severity: str  # "critical" | "warning" | "info"
+    title: str
+    description: str
+    href: str
+    count: int
+
+
+class AdminRecentMovementItem(BaseModel):
+    """Recent operational stock movement item (no sensitive purchase cost/margin)."""
+
+    id: uuid.UUID
+    product_id: uuid.UUID
+    product_name: str
+    unit: str
+    movement_type: str
+    quantity_change: int
+    reason: str | None = None
+    created_at: datetime
+
+
+class AdminActiveShiftItem(BaseModel):
+    """Currently open cashier shift visible to Store Administrators."""
+
+    shift_id: uuid.UUID
+    shift_number: str
+    cashier_id: uuid.UUID
+    cashier_name: str
+    opened_at: datetime
+    total_transactions_count: int
+
+
+class AdminDashboardOverviewResponse(BaseModel):
+    """Operational-only Administrator workspace overview (zero profit/margin/COGS/capital)."""
+
+    store_id: uuid.UUID
+    store_name: str
+    timezone: str
+    as_of_date: date
+    generated_at: datetime
+    transactions: DashboardTransactionSummary
+    inventory: DashboardInventoryMetrics
+    expiry: DashboardExpiryMetrics
+    urgent_expiry_batches: list[InventoryBatchResponse]
+    recent_movements: list[AdminRecentMovementItem]
+    pending_ocr_count: int
+    open_stock_counts_count: int
+    active_shifts: list[AdminActiveShiftItem]
+    alerts: DashboardActionableAlertsSummary
+    action_tasks: list[AdminActionTask]
+
+
+class CashierActiveShiftSummary(BaseModel):
+    """Active open shift snapshot for the signed-in Cashier."""
+
+    shift_id: uuid.UUID
+    shift_number: str
+    opened_at: datetime
+    opening_cash: Decimal
+    cash_sales_total: Decimal
+    qris_sales_total: Decimal
+    expected_cash: Decimal
+    transactions_count: int
+    pending_transactions_count: int
+
+
+class CashierTodaySummary(BaseModel):
+    """Today's transaction summary scoped strictly to the signed-in Cashier."""
+
+    total_orders: int
+    paid_count: int
+    awaiting_payment_count: int
+    cancelled_count: int
+    cash_total: Decimal
+    qris_total: Decimal
+    total_collected: Decimal
+
+
+class CashierRecentSaleItem(BaseModel):
+    """Lightweight transaction item for Cashier quick-resume and receipt lookup."""
+
+    id: uuid.UUID
+    transaction_number: str | None
+    status: str
+    payment_method: str | None
+    grand_total: Decimal
+    currency: str
+    item_count: int
+    transaction_date: datetime
+
+
+class CashierDashboardOverviewResponse(BaseModel):
+    """Minimal, fast, shift-focused Cashier workspace overview."""
+
+    store_id: uuid.UUID
+    store_name: str
+    cashier_id: uuid.UUID
+    cashier_name: str
+    timezone: str
+    currency: str
+    as_of_date: date
+    generated_at: datetime
+    active_shift: CashierActiveShiftSummary | None
+    today_summary: CashierTodaySummary
+    unfinished_sales: list[CashierRecentSaleItem]
+    recent_sales: list[CashierRecentSaleItem]

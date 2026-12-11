@@ -15,7 +15,7 @@ from app.core.security.dependencies import (
     assert_same_store,
     assert_store_parameter_matches_scope,
 )
-from app.core.security.permissions import Permission
+from app.core.security.permissions import Permission, UserRole
 from app.db.models.sale import Sale
 from app.db.models.sale_item import SaleItem
 from app.modules.audit.service import AuditService
@@ -118,6 +118,12 @@ class CartService:
         if sale is None:
             raise SaleNotFoundError("POS cart was not found.")
         assert_same_store(actor, sale.store_id)
+        if (
+            actor.role == UserRole.CASHIER
+            and not actor.has_permission(Permission.REPORTS_READ)
+            and sale.cashier_id != actor.user_id
+        ):
+            raise ForbiddenError("Kasir hanya dapat mengakses keranjang miliknya sendiri.")
         if SaleStatus(sale.status) not in EDITABLE_CART_STATUSES:
             raise InvalidSaleStateError(
                 f"Transaction in status '{sale.status}' can no longer be edited as a cart."
@@ -194,10 +200,16 @@ class CartService:
         pairs = [(item.product_id, item.quantity, SaleItemSource.MANUAL) for item in payload.items]
         built_items = self._merge_validated_items(store_id=store_id, raw_pairs=pairs)
 
+        from app.modules.shifts.repository import ShiftRepository
+
+        open_shift = ShiftRepository(self._session).get_open_shift_for_cashier(
+            store_id, actor.user_id
+        )
         now = datetime.now(UTC)
         sale = Sale(
             store_id=store_id,
             cashier_id=actor.user_id,
+            shift_id=open_shift.id if open_shift is not None else None,
             transaction_number=None,
             status=SaleStatus.DRAFT.value,
             input_source=SaleInputSource.MANUAL.value,
@@ -337,11 +349,17 @@ class CartService:
             if payload.notes is not None
             else None
         )
+        from app.modules.shifts.repository import ShiftRepository
+
+        open_shift = ShiftRepository(self._session).get_open_shift_for_cashier(
+            store_id, actor.user_id
+        )
         now = datetime.now(UTC)
         input_source = _derive_sale_input_source(built_items, SaleInputSource.VOICE)
         sale = Sale(
             store_id=store_id,
             cashier_id=actor.user_id,
+            shift_id=open_shift.id if open_shift is not None else None,
             transaction_number=None,
             status=SaleStatus.DRAFT.value,
             input_source=input_source.value,

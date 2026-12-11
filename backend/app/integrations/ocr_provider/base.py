@@ -6,6 +6,14 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
+class OCRWordToken(BaseModel):
+    """Word-level OCR token retaining native provider probability without synthesis."""
+
+    text: str
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    bounding_box: list[int] | None = None
+
+
 class OCRTextRegion(BaseModel):
     """Single detected text region with optional bounding box and provider confidence.
 
@@ -18,6 +26,8 @@ class OCRTextRegion(BaseModel):
     bounding_box: list[int] | None = None  # [x, y, width, height]
     polygon: list[list[float]] | None = None
     line_index: int | None = None
+    words: list[OCRWordToken] = Field(default_factory=list)
+    confidence_granularity: Literal["character", "word", "line", "block", "none"] = "none"
 
 
 class OCRProviderResult(BaseModel):
@@ -28,6 +38,8 @@ class OCRProviderResult(BaseModel):
     raw_text: str
     regions: list[OCRTextRegion] = Field(default_factory=list)
     overall_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    confidence_granularity: Literal["character", "word", "line", "block", "none"] = "none"
+    confidence_available: bool = False
     language: str = "id"
     processing_duration_ms: int = 0
     provider_status: Literal["ok", "partial", "empty"] = "ok"

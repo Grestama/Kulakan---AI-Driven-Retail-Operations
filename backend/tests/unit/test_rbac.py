@@ -181,13 +181,13 @@ def test_rbac_all_five_roles_and_boundaries(
     assert client.get("/api/v1/users", headers=auth("cashier")).status_code == 403
     assert client.get("/_test/rbac/platform", headers=auth("cashier")).status_code == 403
 
-    # Store Admin: inventory/reports allowed; approvals, POS, self-elevation, platform denied
+    # Store Admin: inventory & POS ok; full reports, approvals, users, self-elevation, platform 403
     assert client.post("/_test/rbac/inventory", headers=auth("store_admin")).status_code == 200
-    assert client.get("/_test/rbac/reports-read", headers=auth("store_admin")).status_code == 200
+    assert client.get("/_test/rbac/reports-read", headers=auth("store_admin")).status_code == 403
     assert (
         client.post("/_test/rbac/reports-approve", headers=auth("store_admin")).status_code == 403
     )
-    assert client.post("/_test/rbac/pos", headers=auth("store_admin")).status_code == 403
+    assert client.post("/_test/rbac/pos", headers=auth("store_admin")).status_code == 200
     assert client.get("/api/v1/users", headers=auth("store_admin")).status_code == 403
     self_elevate = client.patch(
         f"/api/v1/users/{ids['store_admin']}/role",

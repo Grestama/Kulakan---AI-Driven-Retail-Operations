@@ -50,6 +50,15 @@ class Sale(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "stock_deduction_status IN ('not_deducted', 'deducted')",
             name="valid_stock_deduction_status",
         ),
+        CheckConstraint(
+            "ingredient_deduction_status IN ('not_applicable', 'pending', 'completed', "
+            "'requires_review', 'partially_reversed', 'reversed')",
+            name="valid_ingredient_deduction_status",
+        ),
+        CheckConstraint(
+            "refund_status IN ('none', 'partially_refunded', 'refunded', 'cancelled_post_sale')",
+            name="valid_refund_status",
+        ),
         CheckConstraint("subtotal >= 0", name="non_negative_subtotal"),
         CheckConstraint("grand_total >= 0", name="non_negative_grand_total"),
         CheckConstraint(
@@ -105,6 +114,13 @@ class Sale(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=False,
+        index=True,
+    )
+    shift_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("cashier_shifts.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
         index=True,
     )
     transaction_number: Mapped[str | None] = mapped_column(
@@ -196,6 +212,20 @@ class Sale(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         default="not_deducted",
         server_default="not_deducted",
+    )
+    ingredient_deduction_status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="not_applicable",
+        server_default="not_applicable",
+        index=True,
+    )
+    refund_status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="none",
+        server_default="none",
+        index=True,
     )
     stock_deducted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),

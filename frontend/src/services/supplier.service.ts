@@ -14,17 +14,35 @@ import type {
   CreateAgreementRequest,
   CreateConsignmentReceiptRequest,
   CreateSupplierRequest,
+  JoinUmkmPartnerResponse,
   LinkSupplierAccountRequest,
+  PublicSupplierQRIdentityResponse,
   ReceiptStatus,
   ScanSupplierQRResponse,
+  StorePartnerTokenResponse,
   SupplierAccountLinkResponse,
   SupplierItem,
   SupplierListResponse,
+  SupplierPartnerListResponse,
+  SupplierPortalOverviewResponse,
+  SupplierPortalPeriodPreset,
+  SupplierPortalProductDetailResponse,
   SupplierProductItem,
   SupplierProductListResponse,
   SupplierQRResponse,
+  SwitchUmkmPartnerResponse,
   UpdateSupplierRequest,
+  VerifyMySupplierQRResponse,
 } from "@/types/supplier";
+import type {
+  ActivationInvitationItem,
+  ActivationInvitationListResponse,
+  CreateActivationInvitationRequest,
+  PublicActivationResolveResponse,
+  ShipmentListResponse,
+  ShipmentRecord,
+  VerifySupplierWhatsAppResponse,
+} from "@/types/shipment";
 
 export const supplierService = {
   async listSuppliers(params?: {
@@ -38,6 +56,42 @@ export const supplierService = {
 
   async getMySupplierProfile(): Promise<SupplierItem> {
     return apiClient.get<SupplierItem>("/suppliers/me");
+  },
+
+  async getMyPortalOverview(params?: {
+    period?: SupplierPortalPeriodPreset;
+    start_date?: string;
+    end_date?: string;
+  }): Promise<SupplierPortalOverviewResponse> {
+    return apiClient.get<SupplierPortalOverviewResponse>("/suppliers/me/portal", { params });
+  },
+
+  async getMyProductDetail(
+    productId: string,
+    params?: {
+      period?: SupplierPortalPeriodPreset;
+      start_date?: string;
+      end_date?: string;
+    },
+  ): Promise<SupplierPortalProductDetailResponse> {
+    return apiClient.get<SupplierPortalProductDetailResponse>(
+      `/suppliers/me/products/${productId}`,
+      { params },
+    );
+  },
+
+  async resolvePublicSupplierQRIdentity(
+    payload: string,
+  ): Promise<PublicSupplierQRIdentityResponse> {
+    return apiClient.post<PublicSupplierQRIdentityResponse>(
+      "/suppliers/qr/resolve-identity",
+      { payload },
+      { auth: false, retryOnUnauthorized: false },
+    );
+  },
+
+  async verifyMySupplierQR(payload: string): Promise<VerifyMySupplierQRResponse> {
+    return apiClient.post<VerifyMySupplierQRResponse>("/suppliers/me/verify-qr", { payload });
   },
 
   async getSupplier(supplierId: string): Promise<SupplierItem> {
@@ -103,6 +157,112 @@ export const supplierService = {
     payload: LinkSupplierAccountRequest,
   ): Promise<SupplierAccountLinkResponse> {
     return apiClient.post<SupplierAccountLinkResponse>(`/suppliers/${supplierId}/account`, payload);
+  },
+
+  async createActivationInvitation(
+    supplierId: string,
+    payload: CreateActivationInvitationRequest,
+  ): Promise<ActivationInvitationItem> {
+    return apiClient.post<ActivationInvitationItem>(
+      `/suppliers/${supplierId}/activation-invitations`,
+      payload,
+    );
+  },
+
+  async listActivationInvitations(supplierId: string): Promise<ActivationInvitationListResponse> {
+    return apiClient.get<ActivationInvitationListResponse>(
+      `/suppliers/${supplierId}/activation-invitations`,
+    );
+  },
+
+  async revokeActivationInvitation(
+    supplierId: string,
+    invitationId: string,
+    reason?: string,
+  ): Promise<ActivationInvitationItem> {
+    return apiClient.post<ActivationInvitationItem>(
+      `/suppliers/${supplierId}/activation-invitations/${invitationId}/revoke`,
+      { reason: reason || "Dicabut oleh pemilik toko" },
+    );
+  },
+
+  async resolvePublicActivationInvitation(
+    payload: string,
+  ): Promise<PublicActivationResolveResponse> {
+    return apiClient.post<PublicActivationResolveResponse>(
+      "/suppliers/activation/resolve",
+      { payload },
+      { auth: false, retryOnUnauthorized: false },
+    );
+  },
+
+  async verifySupplierWhatsApp(
+    supplierId: string,
+    whatsappPhone: string,
+    markVerified = true,
+  ): Promise<VerifySupplierWhatsAppResponse> {
+    return apiClient.post<VerifySupplierWhatsAppResponse>(
+      `/suppliers/${supplierId}/whatsapp-verify`,
+      { whatsapp_phone: whatsappPhone, mark_verified: markVerified },
+    );
+  },
+
+  async listMyShipments(params?: {
+    include_demo?: boolean;
+    offset?: number;
+    limit?: number;
+  }): Promise<ShipmentListResponse> {
+    return apiClient.get<ShipmentListResponse>("/suppliers/me/shipments", { params });
+  },
+
+  async createMyShipment(payload: {
+    agreement_id?: string;
+    notes?: string;
+    items: Array<{
+      product_id?: string;
+      product_name: string;
+      quantity: number;
+      unit: string;
+    }>;
+  }): Promise<ShipmentRecord> {
+    return apiClient.post<ShipmentRecord>("/suppliers/me/shipments", payload);
+  },
+
+  async getMyShipmentByBatchCode(batchQrCode: string): Promise<ShipmentRecord> {
+    return apiClient.get<ShipmentRecord>(`/suppliers/me/shipments/${encodeURIComponent(batchQrCode)}`);
+  },
+
+  async disputeMySettlement(statementId: string, reason: string): Promise<unknown> {
+    return apiClient.post<unknown>(`/suppliers/me/settlements/${statementId}/dispute`, {
+      reason,
+    });
+  },
+
+  async getStorePartnerToken(): Promise<StorePartnerTokenResponse> {
+    return apiClient.get<StorePartnerTokenResponse>("/settings/partner-token");
+  },
+
+  async refreshStorePartnerToken(): Promise<StorePartnerTokenResponse> {
+    return apiClient.post<StorePartnerTokenResponse>("/settings/partner-token/refresh");
+  },
+
+  async listMyUmkmPartners(): Promise<SupplierPartnerListResponse> {
+    return apiClient.get<SupplierPartnerListResponse>("/suppliers/me/partners");
+  },
+
+  async joinUmkmPartnerByToken(payload: {
+    partner_token: string;
+    supplier_name?: string;
+    whatsapp_phone?: string;
+    switch_now?: boolean;
+  }): Promise<JoinUmkmPartnerResponse> {
+    return apiClient.post<JoinUmkmPartnerResponse>("/suppliers/me/partners/join", payload);
+  },
+
+  async switchActiveUmkmPartner(storeId: string): Promise<SwitchUmkmPartnerResponse> {
+    return apiClient.post<SwitchUmkmPartnerResponse>("/suppliers/me/partners/switch", {
+      store_id: storeId,
+    });
   },
 };
 

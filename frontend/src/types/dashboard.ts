@@ -250,3 +250,98 @@ export interface DashboardPeriodQuery {
   start_date?: string;
   end_date?: string;
 }
+
+export interface AdminActionTask {
+  id: string;
+  severity: "critical" | "warning" | "info";
+  title: string;
+  description: string;
+  href: string;
+  count: number;
+}
+
+export interface AdminRecentMovementItem {
+  id: string;
+  product_id: string;
+  product_name: string;
+  unit: string;
+  movement_type: string;
+  quantity_change: number;
+  reason: string | null;
+  created_at: string;
+}
+
+export interface AdminActiveShiftItem {
+  shift_id: string;
+  shift_number: string;
+  cashier_id: string;
+  cashier_name: string;
+  opened_at: string;
+  total_transactions_count: number;
+}
+
+export interface AdminDashboardOverviewResponse {
+  store_id: string;
+  store_name: string;
+  timezone: string;
+  as_of_date: string;
+  generated_at: string;
+  transactions: DashboardTransactionSummary;
+  inventory: DashboardInventoryMetrics;
+  expiry: DashboardExpiryMetrics;
+  urgent_expiry_batches: InventoryBatchItem[];
+  recent_movements: AdminRecentMovementItem[];
+  pending_ocr_count: number;
+  open_stock_counts_count: number;
+  active_shifts: AdminActiveShiftItem[];
+  alerts: DashboardActionableAlertsSummary;
+  action_tasks: AdminActionTask[];
+}
+
+export interface CashierActiveShiftSummary {
+  shift_id: string;
+  shift_number: string;
+  opened_at: string;
+  opening_cash: string;
+  cash_sales_total: string;
+  qris_sales_total: string;
+  expected_cash: string;
+  transactions_count: number;
+  pending_transactions_count: number;
+}
+
+export interface CashierTodaySummary {
+  total_orders: number;
+  paid_count: number;
+  awaiting_payment_count: number;
+  cancelled_count: number;
+  cash_total: string;
+  qris_total: string;
+  total_collected: string;
+}
+
+export interface CashierRecentSaleItem {
+  id: string;
+  transaction_number: string | null;
+  status: string;
+  payment_method: string | null;
+  grand_total: string;
+  currency: string;
+  item_count: number;
+  transaction_date: string;
+}
+
+export interface CashierDashboardOverviewResponse {
+  store_id: string;
+  store_name: string;
+  cashier_id: string;
+  cashier_name: string;
+  timezone: string;
+  currency: string;
+  as_of_date: string;
+  generated_at: string;
+  active_shift: CashierActiveShiftSummary | null;
+  today_summary: CashierTodaySummary;
+  unfinished_sales: CashierRecentSaleItem[];
+  recent_sales: CashierRecentSaleItem[];
+}

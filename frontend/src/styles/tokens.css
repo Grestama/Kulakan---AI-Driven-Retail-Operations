@@ -17,26 +17,26 @@
   color-scheme: light;
 
   /* Primary Palette — Nordic Slate & Steel Blue (Seed #39455b) */
-  --color-primary: #39455b;
-  --color-primary-mid: #485d72;
-  --color-primary-light: #5d6f87;
-  --color-primary-hover: #2d384b;
-  --color-primary-active: #253042;
-  --color-primary-soft: #ebf0f5;
-  --color-primary-border: #6f829b;
+  --color-primary: #2f3c52;
+  --color-primary-mid: #41556c;
+  --color-primary-light: #5a6f88;
+  --color-primary-hover: #232e41;
+  --color-primary-active: #1b2434;
+  --color-primary-soft: #eaf0f6;
+  --color-primary-border: #8fa3bc;
   --color-primary-foreground: #ffffff;
-  --color-on-primary-container: #253042;
-  --color-primary-outline: #1d2736;
-  --color-primary-outline-hover: #121923;
-  --hero-gradient: linear-gradient(135deg, #5d6f87 0%, #485d72 48%, #39455b 100%);
-  --hero-gradient-rich: linear-gradient(135deg, #637790 0%, #495e74 44%, #344156 100%);
+  --color-on-primary-container: #1d2738;
+  --color-primary-outline: #232e41;
+  --color-primary-outline-hover: #141c29;
+  --hero-gradient: linear-gradient(135deg, #4b5f79 0%, #37485f 48%, #253245 100%);
+  --hero-gradient-rich: linear-gradient(135deg, #4d637e 0%, #374961 45%, #233044 100%);
   --color-hero-foreground: #ffffff;
-  --color-hero-border: #202b3b;
-  --color-hero-border-strong: #1d2736;
-  --color-hero-tile-bg: rgba(255, 255, 255, 0.1);
-  --color-hero-tile-bg-hover: rgba(255, 255, 255, 0.15);
-  --color-hero-tile-border: rgba(255, 255, 255, 0.3);
-  --color-hero-tile-border-hover: rgba(255, 255, 255, 0.5);
+  --color-hero-border: #2c3b50;
+  --color-hero-border-strong: #1e2a3b;
+  --color-hero-tile-bg: rgba(255, 255, 255, 0.11);
+  --color-hero-tile-bg-hover: rgba(255, 255, 255, 0.17);
+  --color-hero-tile-border: rgba(255, 255, 255, 0.24);
+  --color-hero-tile-border-hover: rgba(255, 255, 255, 0.44);
 
   /* Secondary Palette — Warm Terracotta Coral Peach (Seed #f08f5c) */
   --color-secondary: #f08f5c;
@@ -55,26 +55,26 @@
   --color-tape: #fdebe0;
   --color-tape-border: #cf723e;
 
-  /* Gallery Cool Neutral Surfaces (M3 Tonal Step Hierarchy — Light Mode Baseline Preserved) */
-  --color-bg: #f3f4f7;
+  /* Gallery Cool Neutral Surfaces (High-Contrast Figure-Ground Hierarchy) */
+  --color-bg: #eef2f6;
   --color-surface: #ffffff;
   --color-surface-sidebar: #ffffff;
-  --color-surface-topbar: rgba(255, 255, 255, 0.92);
+  --color-surface-topbar: rgba(255, 255, 255, 0.9);
   --color-surface-overlay: #ffffff;
   --color-surface-input: #ffffff;
-  --color-surface-elevated: #fcfcfd;
-  --color-surface-subtle: #eaeff4;
-  --color-surface-hover: #dfe6ee;
+  --color-surface-elevated: #fcfdff;
+  --color-surface-subtle: #f1f5f9;
+  --color-surface-hover: #e4ebf2;
   --color-border: #8a9bb0;
-  --color-border-subtle: #b1bfd0;
-  --color-border-strong: #5d6f87;
+  --color-border-subtle: #a8b7c9;
+  --color-border-strong: #4e6179;
 
   /* Active Navigation Pill & Brand Badge */
-  --color-nav-active-bg: #39455b;
+  --color-nav-active-bg: #2f3c52;
   --color-nav-active-fg: #ffffff;
   --color-nav-active-icon: #f08f5c;
-  --color-nav-active-border: #1d2736;
-  --color-brand-badge: #39455b;
+  --color-nav-active-border: #232e41;
+  --color-brand-badge: #2f3c52;
   --color-brand-badge-border: transparent;
 
   /* Backdrop & Tooltip */
@@ -93,10 +93,10 @@
   --ambient-peach-2: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 70%);
   --ambient-empty-1: radial-gradient(circle, rgba(235, 240, 245, 0.95) 0%, rgba(253, 241, 234, 0.6) 55%, rgba(255, 255, 255, 0) 75%);
 
-  /* Ink / Typography Hierarchy (WCAG AA+/AAA verified) */
-  --color-text-primary: #253042;
-  --color-text-secondary: #4e5e72;
-  --color-text-muted: #667588;
+  /* Ink / Typography Hierarchy (WCAG AAA/AA+ crisp readability) */
+  --color-text-primary: #182230;
+  --color-text-secondary: #435368;
+  --color-text-muted: #5e6f84;
   --color-text-inverse: #ffffff;
 
   /* Semantic Status Colors (Harmonized Botanical Sage, Burnt Terracotta & Clay Crimson) */
@@ -150,7 +150,7 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* Border Width Hierarchy (Bold, crisp Material You outlines across all DPI scales) */
+  /* Border Width Hierarchy (Bold, crisp Material You outlines across normal & hover states) */
   --border-width-subtle: 2px;
   --border-width-divider: 2px;
   --border-width-default: 3px;
@@ -165,17 +165,17 @@
   --radius-2xl: 1.75rem;
   --radius-full: 9999px;
 
-  /* Soft Slate-Tinted Elevation Scale */
-  --shadow-xs: 0 1px 2px rgba(37, 48, 66, 0.05), 0 0 0 1px rgba(57, 69, 91, 0.02);
-  --shadow-sm: 0 2px 8px -1px rgba(57, 69, 91, 0.07), 0 1px 3px rgba(37, 48, 66, 0.04);
-  --shadow-md: 0 10px 26px -6px rgba(57, 69, 91, 0.14), 0 3px 8px -2px rgba(37, 48, 66, 0.06);
-  --shadow-lg: 0 20px 42px -10px rgba(37, 48, 66, 0.19), 0 8px 16px -6px rgba(37, 48, 66, 0.07);
-  --shadow-card-hover: 0 14px 30px -8px rgba(57, 69, 91, 0.15), 0 4px 10px -3px rgba(37, 48, 66, 0.06);
-  --shadow-card-pop: 0 24px 48px -12px rgba(37, 48, 66, 0.28), 0 10px 20px -6px rgba(57, 69, 91, 0.16), 0 0 0 1px rgba(57, 69, 91, 0.08);
-  --shadow-card-pop-coral: 0 24px 48px -12px rgba(211, 106, 54, 0.34), 0 10px 20px -6px rgba(240, 143, 92, 0.22), 0 0 0 1px rgba(240, 143, 92, 0.2);
-  --shadow-card-pop-hero: 0 28px 54px -12px rgba(29, 39, 54, 0.44), 0 12px 24px -8px rgba(240, 143, 92, 0.22);
-  --shadow-coral-glow: 0 8px 20px -6px rgba(240, 143, 92, 0.42);
-  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Crisp Layered Slate Elevation Scale */
+  --shadow-xs: 0 1px 2px rgba(24, 34, 48, 0.05), 0 0 0 1px rgba(47, 60, 82, 0.03);
+  --shadow-sm: 0 2px 10px -2px rgba(24, 34, 48, 0.07), 0 1px 3px rgba(24, 34, 48, 0.05);
+  --shadow-md: 0 10px 24px -6px rgba(24, 34, 48, 0.12), 0 3px 8px -2px rgba(24, 34, 48, 0.05);
+  --shadow-lg: 0 20px 40px -10px rgba(24, 34, 48, 0.16), 0 8px 16px -6px rgba(24, 34, 48, 0.06);
+  --shadow-card-hover: 0 12px 26px -8px rgba(24, 34, 48, 0.13), 0 4px 10px -3px rgba(24, 34, 48, 0.06);
+  --shadow-card-pop: 0 16px 34px -10px rgba(24, 34, 48, 0.16), 0 6px 14px -4px rgba(47, 60, 82, 0.08), 0 0 0 1px rgba(47, 60, 82, 0.08);
+  --shadow-card-pop-coral: 0 16px 34px -10px rgba(211, 106, 54, 0.22), 0 6px 14px -4px rgba(240, 143, 92, 0.14), 0 0 0 1px rgba(240, 143, 92, 0.24);
+  --shadow-card-pop-hero: 0 20px 42px -12px rgba(20, 28, 41, 0.34), 0 8px 18px -6px rgba(240, 143, 92, 0.16);
+  --shadow-coral-glow: 0 8px 20px -6px rgba(240, 143, 92, 0.38);
+  --ease-pop: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Motion Duration & Material 3 Emphasized Easing Tokens */
   --duration-instant: 110ms;
@@ -292,8 +292,8 @@ html[data-theme="dark"] {
   --color-surface-subtle: #243143;
   --color-surface-hover: #2d3c52;
   --color-border: #556a84;
-  --color-border-subtle: #38485e;
-  --color-border-strong: #748ba7;
+  --color-border-subtle: #3d4f68;
+  --color-border-strong: #7b93b1;
 
   /* Active Navigation Pill & Brand Badge (preserves navy + coral identity) */
   --color-nav-active-bg: #2c3d54;
@@ -369,6 +369,19 @@ html[data-theme="dark"] {
   /* Phase 19 — Dedicated Dark Skeleton Shimmer Palette */
   --color-skeleton-base: #222d3e;
   --color-skeleton-highlight: #2f3f57;
+}
+
+/* Dual-theme authentic Kulakan logo visibility (follows html[data-theme] cleanly) */
+.kulakan-logo-dark {
+  display: none;
+}
+
+html[data-theme="dark"] .kulakan-logo-light {
+  display: none;
+}
+
+html[data-theme="dark"] .kulakan-logo-dark {
+  display: block;
 }
 
 /* Smooth brief transition applied ONLY while switching themes (no initial-load flash) */
@@ -776,12 +789,101 @@ html.kulakan-theme-transition *::after {
   }
 }
 
+@keyframes kulakan-auth-swap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kulakan-hud-float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes kulakan-hud-float-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@keyframes kulakan-pulse-ring {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes kulakan-tab-swap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kulakan-badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes kulakan-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
 .animate-page-enter {
   animation: kulakan-page-enter var(--duration-normal) var(--ease-emphasized-decel) backwards;
 }
 
 .animate-card-enter {
   animation: kulakan-card-enter var(--duration-slow) var(--ease-spring-soft) backwards;
+}
+
+.animate-tab-swap {
+  animation: kulakan-tab-swap var(--duration-normal) var(--ease-spring-soft) both;
+}
+
+.animate-badge-pop {
+  animation: kulakan-badge-pop var(--duration-fast) var(--ease-spring-soft) both;
+}
+
+.animate-pulse-dot {
+  animation: kulakan-pulse-dot 2.2s ease-in-out infinite;
 }
 
 .stagger-1 {
@@ -795,6 +897,31 @@ html.kulakan-theme-transition *::after {
 }
 .stagger-4 {
   animation-delay: 175ms;
+}
+.stagger-5 {
+  animation-delay: 220ms;
+}
+.stagger-6 {
+  animation-delay: 265ms;
+}
+
+/* Smooth GPU-friendly CSS Grid accordion reveal */
+.kulakan-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms var(--ease-spring-soft),
+    opacity 200ms var(--ease-standard);
+}
+
+.kulakan-accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.kulakan-accordion-inner {
+  overflow: hidden;
 }
 
 .animate-backdrop-in {
@@ -890,6 +1017,22 @@ html.kulakan-theme-transition *::after {
   animation: kulakan-voice-bar 0.85s ease-in-out infinite;
 }
 
+.animate-auth-swap {
+  animation: kulakan-auth-swap 240ms var(--ease-emphasized-decel) both;
+}
+
+.animate-hud-float-a {
+  animation: kulakan-hud-float-a 5.6s ease-in-out infinite;
+}
+
+.animate-hud-float-b {
+  animation: kulakan-hud-float-b 6.8s ease-in-out 0.9s infinite;
+}
+
+.animate-pulse-ring {
+  animation: kulakan-pulse-ring 3.4s ease-in-out infinite;
+}
+
 /* Selective below-the-fold scroll reveal (transform & opacity only, zero CLS) */
 .kulakan-reveal {
   opacity: 0;
@@ -904,14 +1047,14 @@ html.kulakan-theme-transition *::after {
   transform: translate3d(0, 0, 0);
 }
 
-/* Expressive spring pop-up hover system for containers & cards (desktop pointer devices) */
+/* Refined smooth lift hover system for containers & cards (desktop pointer devices) */
 .kulakan-card-interactive,
 .kulakan-container-pop,
 .kulakan-subtile-pop {
   position: relative;
   transition:
-    transform 260ms var(--ease-pop),
-    box-shadow 240ms var(--ease-standard),
+    transform 240ms var(--ease-spring-soft),
+    box-shadow 220ms var(--ease-standard),
     border-color 180ms var(--ease-standard),
     background-color 180ms var(--ease-standard);
 }
@@ -924,34 +1067,33 @@ html.kulakan-theme-transition *::after {
   }
 
   .kulakan-card-interactive:not(.border-dashed):hover {
-    z-index: 10;
-    transform: translate3d(0, -10px, 0) scale(1.022);
+    z-index: 5;
+    transform: translate3d(0, -4px, 0);
     box-shadow: var(--shadow-card-pop);
     border-color: var(--color-primary);
   }
 
   .kulakan-card-interactive.kulakan-card-pop-coral:not(.border-dashed):hover {
     box-shadow: var(--shadow-card-pop-coral);
-    border-color: var(--color-secondary);
+    border-color: var(--color-secondary-outline);
   }
 
   .kulakan-card-interactive.kulakan-card-pop-hero:not(.border-dashed):hover {
-    transform: translate3d(0, -8px, 0) scale(1.012);
+    transform: translate3d(0, -4px, 0);
     box-shadow: var(--shadow-card-pop-hero);
     border-color: var(--color-secondary);
   }
 
   .kulakan-container-pop:not(.border-dashed):hover {
-    z-index: 8;
-    transform: translate3d(0, -6px, 0) scale(1.008);
-    box-shadow: var(--shadow-card-pop);
+    box-shadow: var(--shadow-md);
     border-color: var(--color-primary);
   }
 
   .kulakan-subtile-pop:not(.border-dashed):hover {
-    z-index: 5;
-    transform: translate3d(0, -6px, 0) scale(1.03);
-    box-shadow: 0 14px 28px -8px rgba(10, 16, 26, 0.42);
+    z-index: 4;
+    transform: translate3d(0, -3px, 0);
+    border-color: var(--color-hero-tile-border-hover);
+    box-shadow: 0 12px 24px -8px rgba(10, 16, 26, 0.36);
   }
 }
 
@@ -1006,8 +1148,19 @@ html.kulakan-theme-transition *::after {
   .animate-float-3d-delayed,
   .animate-shimmer,
   .animate-bar-grow,
-  .animate-voice-bar {
+  .animate-voice-bar,
+  .animate-auth-swap,
+  .animate-hud-float-a,
+  .animate-hud-float-b,
+  .animate-pulse-ring,
+  .animate-tab-swap,
+  .animate-badge-pop,
+  .animate-pulse-dot {
     animation: none !important;
+  }
+
+  .kulakan-accordion-panel {
+    transition: none !important;
   }
 
   .kulakan-reveal {

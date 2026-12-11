@@ -144,8 +144,8 @@ describe("Phase 15 Frontend QA: Defect Verification, Reliability & Safety Guards
 
   it("BUG-001: OcrFeature allows human review, editing, and approval for clean 'extracted' receipts", async () => {
     const user = userEvent.setup();
-    setAccessToken("tok-admin", 900);
-    vi.spyOn(authService, "getCurrentUser").mockResolvedValue(makeUser("store_admin"));
+    setAccessToken("tok-owner", 900);
+    vi.spyOn(authService, "getCurrentUser").mockResolvedValue(makeUser("store_owner"));
 
     const extractedDoc = makeOcrDoc({ processing_status: "extracted" });
     vi.spyOn(ocrService, "listDocuments").mockResolvedValue({
@@ -174,8 +174,8 @@ describe("Phase 15 Frontend QA: Defect Verification, Reliability & Safety Guards
 
   it("BUG-002: OcrFeature bridges approved expense_receipt to official Cashbook via createExpenseFromOcr", async () => {
     const user = userEvent.setup();
-    setAccessToken("tok-admin", 900);
-    vi.spyOn(authService, "getCurrentUser").mockResolvedValue(makeUser("store_admin"));
+    setAccessToken("tok-owner", 900);
+    vi.spyOn(authService, "getCurrentUser").mockResolvedValue(makeUser("store_owner"));
 
     const approvedExpenseDoc = makeOcrDoc({
       document_type: "expense_receipt",

@@ -118,8 +118,8 @@ def test_supplier_qr_lifecycle_scan_qris_rejection_and_regeneration(
     assert client.post(f"/api/v1/suppliers/{ids['sup_a']}/qr/generate").status_code == 401
     assert client.post("/api/v1/suppliers/qr/scan", json={"payload": "x"}).status_code == 401
 
-    # Forbidden roles cannot generate QR
-    for denied in ("cashier_a", "sup_a_user", "system_admin", "owner_b"):
+    # Forbidden roles cannot generate QR (including store_admin without delegation)
+    for denied in ("admin_a", "cashier_a", "sup_a_user", "system_admin", "owner_b"):
         assert (
             client.post(
                 f"/api/v1/suppliers/{ids['sup_a']}/qr/generate",
@@ -128,10 +128,10 @@ def test_supplier_qr_lifecycle_scan_qris_rejection_and_regeneration(
             == 403
         )
 
-    # Admin A generates QR for Supplier A
+    # Owner A generates QR for Supplier A
     gen_resp = client.post(
         f"/api/v1/suppliers/{ids['sup_a']}/qr/generate",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
     )
     assert gen_resp.status_code == 200
     qr1 = gen_resp.json()
@@ -173,7 +173,7 @@ def test_supplier_qr_lifecycle_scan_qris_rejection_and_regeneration(
     # Valid scan in Store A succeeds and omits private contact fields (address/phone)
     scan_ok = client.post(
         "/api/v1/suppliers/qr/scan",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={"payload": qr1["payload"]},
     )
     assert scan_ok.status_code == 200
@@ -215,7 +215,7 @@ def test_supplier_qr_lifecycle_scan_qris_rejection_and_regeneration(
     # Old QR scan fails (revoked), new QR scan succeeds
     old_scan = client.post(
         "/api/v1/suppliers/qr/scan",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={"payload": qr1["payload"]},
     )
     assert old_scan.status_code == 409
@@ -224,7 +224,7 @@ def test_supplier_qr_lifecycle_scan_qris_rejection_and_regeneration(
     assert (
         client.post(
             "/api/v1/suppliers/qr/scan",
-            headers=_auth(tokens, "admin_a"),
+            headers=_auth(tokens, "owner_a"),
             json={"payload": qr2["payload"]},
         ).status_code
         == 200
@@ -294,7 +294,7 @@ def test_inactive_supplier_qr_scan_fails_with_conflict(
 
     scan = client.post(
         "/api/v1/suppliers/qr/scan",
-        headers=_auth(tokens, "admin_a"),
+        headers=_auth(tokens, "owner_a"),
         json={"payload": gen["payload"]},
     )
     assert scan.status_code == 409

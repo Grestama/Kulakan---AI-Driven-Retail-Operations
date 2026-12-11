@@ -156,8 +156,21 @@ def test_agreement_lifecycle_versioning_and_owner_only_approval() -> None:
             ),
         )
 
+    # Default Store Admin does NOT hold agreements:manage or consignment:* permissions
+    with pytest.raises(ForbiddenError):
+        service.create_agreement(
+            admin_ctx,
+            CreateAgreementRequest(
+                supplier_id=ids["supplier"],
+                agreement_number="agr-denied",
+                terms_summary="Denied",
+                terms_data={"scheme": "fixed_payout"},
+                effective_from=date(2026, 12, 1),
+            ),
+        )
+
     draft = service.create_agreement(
-        admin_ctx,
+        owner_ctx,
         CreateAgreementRequest(
             supplier_id=ids["supplier"],
             agreement_number="agr-2026-001",
@@ -233,7 +246,7 @@ def test_receipt_expiration_semantics_confirmation_and_no_fabricated_metrics() -
     # Expired/out-of-window receipt date must fail
     with pytest.raises(AgreementExpiredOrInactiveError):
         rec_service.create_receipt(
-            admin_ctx,
+            owner_ctx,
             CreateReceiptRequest(
                 supplier_id=ids["supplier"],
                 agreement_id=agreement.id,
@@ -251,7 +264,7 @@ def test_receipt_expiration_semantics_confirmation_and_no_fabricated_metrics() -
     # Known status without date fails; unknown status with date fails
     with pytest.raises(InvalidConsignmentDataError):
         rec_service.create_receipt(
-            admin_ctx,
+            owner_ctx,
             CreateReceiptRequest(
                 supplier_id=ids["supplier"],
                 agreement_id=agreement.id,
@@ -267,7 +280,7 @@ def test_receipt_expiration_semantics_confirmation_and_no_fabricated_metrics() -
         )
     with pytest.raises(InvalidConsignmentDataError):
         rec_service.create_receipt(
-            admin_ctx,
+            owner_ctx,
             CreateReceiptRequest(
                 supplier_id=ids["supplier"],
                 agreement_id=agreement.id,
@@ -284,7 +297,7 @@ def test_receipt_expiration_semantics_confirmation_and_no_fabricated_metrics() -
 
     # Create valid multi-item draft (mixed known + unknown_needs_inspection)
     draft = rec_service.create_receipt(
-        admin_ctx,
+        owner_ctx,
         CreateReceiptRequest(
             supplier_id=ids["supplier"],
             agreement_id=agreement.id,
@@ -313,14 +326,14 @@ def test_receipt_expiration_semantics_confirmation_and_no_fabricated_metrics() -
 
     # Update draft before confirmation
     updated = rec_service.update_receipt(
-        admin_ctx,
+        owner_ctx,
         draft.id,
         UpdateReceiptRequest(notes="Revisi jumlah keripik belut"),
     )
     assert updated.notes == "Revisi jumlah keripik belut"
 
     # Confirm atomically -> posts InventoryBatches & inbound StockMovements, never fabricates sales
-    confirmed = rec_service.confirm_receipt(admin_ctx, draft.id)
+    confirmed = rec_service.confirm_receipt(owner_ctx, draft.id)
     assert confirmed.status == ReceiptStatus.CONFIRMED
     assert confirmed.inventory_posting_status == InventoryPostingStatus.POSTED
     assert confirmed.confirmed_at is not None
@@ -336,7 +349,7 @@ def test_receipt_expiration_semantics_confirmation_and_no_fabricated_metrics() -
 
     # Duplicate confirmation must fail
     with pytest.raises(DuplicateReceiptConfirmationError):
-        rec_service.confirm_receipt(admin_ctx, confirmed.id)
+        rec_service.confirm_receipt(owner_ctx, confirmed.id)
 
     # Editing confirmed receipt must fail (immutable)
     with pytest.raises(ReceiptImmutableError):
@@ -366,7 +379,7 @@ def test_receipt_cancellation_and_inactive_product_rejection() -> None:
     agr_service.approve_agreement(owner_ctx, agreement.id)
 
     draft = rec_service.create_receipt(
-        admin_ctx,
+        owner_ctx,
         CreateReceiptRequest(
             supplier_id=ids["supplier"],
             agreement_id=agreement.id,

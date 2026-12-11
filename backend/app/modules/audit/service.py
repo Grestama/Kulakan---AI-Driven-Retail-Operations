@@ -79,6 +79,7 @@ class AuditService:
         previous_value: dict[str, Any] | None = None,
         new_value: dict[str, Any] | None = None,
         correlation_id: str | None = None,
+        flush: bool = True,
     ) -> AuditLog:
         """Stage a sanitized AuditLog entry in the active transaction; emit logs after commit."""
         safe_metadata = _sanitize_payload(metadata)
@@ -100,7 +101,8 @@ class AuditService:
             correlation_id=resolved_corr,
         )
         self._session.add(entry)
-        self._session.flush()
+        if flush:
+            self._session.flush()
 
         self._pending_log_events.append(
             {

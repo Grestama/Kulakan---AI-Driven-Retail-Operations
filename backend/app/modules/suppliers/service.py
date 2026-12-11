@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -35,6 +36,7 @@ from app.integrations.supplier_qr.validator import (
 )
 from app.modules.audit.service import AuditService
 from app.modules.products.exceptions import ProductNotFoundError
+from app.modules.suppliers.activation_service import normalize_whatsapp_e164
 from app.modules.suppliers.exceptions import (
     DuplicateSupplierCodeError,
     DuplicateSupplierProductError,
@@ -109,7 +111,14 @@ class SupplierService:
         self._audit.emit_committed_events()
 
     @staticmethod
-    def _to_supplier_response(supplier: Supplier) -> SupplierResponse:
+    def _build_whatsapp_web_url(phone_e164: str | None) -> str | None:
+        if not phone_e164:
+            return None
+        digits = "".join(ch for ch in phone_e164 if ch.isdigit())
+        return f"https://wa.me/{digits}" if digits else None
+
+    @classmethod
+    def _to_supplier_response(cls, supplier: Supplier) -> SupplierResponse:
         return SupplierResponse(
             id=supplier.id,
             store_id=supplier.store_id,
@@ -124,6 +133,10 @@ class SupplierService:
             cooperation_status=CooperationStatus(supplier.cooperation_status),
             qr_code_id=supplier.qr_code_id,
             qr_is_active=supplier.qr_is_active,
+            whatsapp_phone_e164=supplier.whatsapp_phone_e164,
+            whatsapp_phone_verified=supplier.whatsapp_phone_verified,
+            whatsapp_verified_at=supplier.whatsapp_verified_at,
+            whatsapp_web_url=cls._build_whatsapp_web_url(supplier.whatsapp_phone_e164),
             created_at=supplier.created_at,
             updated_at=supplier.updated_at,
             created_by=supplier.created_by,
@@ -207,6 +220,9 @@ class SupplierService:
             max_length=MAX_CONTACT_PERSON_LENGTH,
         )
         phone = validate_phone(payload.phone)
+        whatsapp_phone_e164 = (
+            normalize_whatsapp_e164(payload.whatsapp_phone) if payload.whatsapp_phone else None
+        )
         normalized_email = normalize_email(str(payload.email)) if payload.email else None
         address = clean_optional_supplier_text(
             payload.address,
@@ -223,6 +239,23 @@ class SupplierService:
             raise DuplicateSupplierCodeError(
                 f"Supplier code '{code}' already exists in this store."
             )
+        if whatsapp_phone_e164 is not None:
+            dup_wa = self._session.scalars(
+                select(Supplier).where(
+                    Supplier.store_id == store_id,
+                    Supplier.whatsapp_phone_e164 == whatsapp_phone_e164,
+                )
+            ).first()
+            if dup_wa is not None:
+                raise ConflictError(
+                    f"Nomor WhatsApp {whatsapp_phone_e164} sudah digunakan oleh mitra "
+                    f"({dup_wa.name}).",
+                    error_code="DUPLICATE_SUPPLIER_WHATSAPP",
+                )
+
+        now = datetime.now(UTC)
+        wa_confirmed = bool(payload.confirm_whatsapp_phone and whatsapp_phone_e164 is not None)
+        effective_phone = phone or whatsapp_phone_e164
 
         supplier = Supplier(
             store_id=store_id,
@@ -230,7 +263,11 @@ class SupplierService:
             name=cleaned_name,
             normalized_name=normalized_name,
             contact_person=contact_person,
-            phone=phone,
+            phone=effective_phone,
+            whatsapp_phone_e164=whatsapp_phone_e164,
+            whatsapp_phone_verified=wa_confirmed,
+            whatsapp_verified_at=now if wa_confirmed else None,
+            whatsapp_verified_by=actor.user_id if wa_confirmed else None,
             email=normalized_email,
             address=address,
             business_location=business_location,
@@ -256,6 +293,7 @@ class SupplierService:
                 "supplier_code": supplier.supplier_code,
                 "name": supplier.name,
                 "cooperation_status": supplier.cooperation_status,
+                "whatsapp_phone_confirmed": wa_confirmed,
             },
         )
         self._commit_with_audit(
@@ -361,6 +399,63 @@ class SupplierService:
             if new_phone != supplier.phone:
                 supplier.phone = new_phone
                 changed_fields.append("phone")
+
+        if "whatsapp_phone" in fields_set:
+            new_wa = (
+                normalize_whatsapp_e164(payload.whatsapp_phone) if payload.whatsapp_phone else None
+            )
+            if new_wa is not None:
+                dup_wa = self._session.scalars(
+                    select(Supplier).where(
+                        Supplier.store_id == supplier.store_id,
+                        Supplier.whatsapp_phone_e164 == new_wa,
+                        Supplier.id != supplier.id,
+                    )
+                ).first()
+                if dup_wa is not None:
+                    raise ConflictError(
+                        f"Nomor WhatsApp {new_wa} sudah digunakan oleh mitra ({dup_wa.name}).",
+                        error_code="DUPLICATE_SUPPLIER_WHATSAPP",
+                    )
+            if new_wa != supplier.whatsapp_phone_e164:
+                supplier.whatsapp_phone_e164 = new_wa
+                now = datetime.now(UTC)
+                wa_confirmed = bool(payload.confirm_whatsapp_phone and new_wa is not None)
+                supplier.whatsapp_phone_verified = wa_confirmed
+                supplier.whatsapp_verified_at = now if wa_confirmed else None
+                supplier.whatsapp_verified_by = actor.user_id if wa_confirmed else None
+                changed_fields.append("whatsapp_phone_e164")
+                if wa_confirmed:
+                    changed_fields.append("whatsapp_phone_verified")
+            elif (
+                payload.confirm_whatsapp_phone is True
+                and supplier.whatsapp_phone_e164 is not None
+                and not supplier.whatsapp_phone_verified
+            ):
+                supplier.whatsapp_phone_verified = True
+                supplier.whatsapp_verified_at = datetime.now(UTC)
+                supplier.whatsapp_verified_by = actor.user_id
+                changed_fields.append("whatsapp_phone_verified")
+            elif payload.confirm_whatsapp_phone is False and supplier.whatsapp_phone_verified:
+                supplier.whatsapp_phone_verified = False
+                supplier.whatsapp_verified_at = None
+                supplier.whatsapp_verified_by = None
+                changed_fields.append("whatsapp_phone_verified")
+        elif (
+            "confirm_whatsapp_phone" in fields_set
+            and payload.confirm_whatsapp_phone is not None
+            and supplier.whatsapp_phone_e164 is not None
+        ):
+            if payload.confirm_whatsapp_phone and not supplier.whatsapp_phone_verified:
+                supplier.whatsapp_phone_verified = True
+                supplier.whatsapp_verified_at = datetime.now(UTC)
+                supplier.whatsapp_verified_by = actor.user_id
+                changed_fields.append("whatsapp_phone_verified")
+            elif not payload.confirm_whatsapp_phone and supplier.whatsapp_phone_verified:
+                supplier.whatsapp_phone_verified = False
+                supplier.whatsapp_verified_at = None
+                supplier.whatsapp_verified_by = None
+                changed_fields.append("whatsapp_phone_verified")
 
         if "email" in fields_set:
             new_email = normalize_email(str(payload.email)) if payload.email else None

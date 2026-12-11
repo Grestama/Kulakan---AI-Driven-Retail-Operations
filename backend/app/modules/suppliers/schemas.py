@@ -25,6 +25,8 @@ class CreateSupplierRequest(BaseModel):
     name: str = Field(min_length=1, max_length=MAX_SUPPLIER_NAME_LENGTH)
     contact_person: str | None = Field(default=None, max_length=MAX_CONTACT_PERSON_LENGTH)
     phone: str | None = Field(default=None, max_length=32)
+    whatsapp_phone: str | None = Field(default=None, max_length=32)
+    confirm_whatsapp_phone: bool = False
     email: EmailStr | None = None
     address: str | None = Field(default=None, max_length=MAX_ADDRESS_LENGTH)
     business_location: str | None = Field(default=None, max_length=MAX_LOCATION_LENGTH)
@@ -45,6 +47,8 @@ class UpdateSupplierRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=MAX_SUPPLIER_NAME_LENGTH)
     contact_person: str | None = Field(default=None, max_length=MAX_CONTACT_PERSON_LENGTH)
     phone: str | None = Field(default=None, max_length=32)
+    whatsapp_phone: str | None = Field(default=None, max_length=32)
+    confirm_whatsapp_phone: bool | None = None
     email: EmailStr | None = None
     address: str | None = Field(default=None, max_length=MAX_ADDRESS_LENGTH)
     business_location: str | None = Field(default=None, max_length=MAX_LOCATION_LENGTH)
@@ -69,6 +73,10 @@ class SupplierResponse(BaseModel):
     cooperation_status: CooperationStatus
     qr_code_id: str | None
     qr_is_active: bool
+    whatsapp_phone_e164: str | None = None
+    whatsapp_phone_verified: bool = False
+    whatsapp_verified_at: datetime | None = None
+    whatsapp_web_url: str | None = None
     created_at: datetime
     updated_at: datetime
     created_by: uuid.UUID | None

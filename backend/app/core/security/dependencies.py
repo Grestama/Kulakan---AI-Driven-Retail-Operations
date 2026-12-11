@@ -16,7 +16,7 @@ from app.core.security.permissions import (
     STORE_SCOPED_ROLES,
     Permission,
     UserRole,
-    get_permissions_for_role,
+    resolve_effective_permissions,
 )
 from app.core.security.tokens import decode_access_token, ensure_utc
 from app.db.models.store import Store
@@ -109,7 +109,9 @@ def get_current_auth_context(
         .outerjoin(Store, Store.id == User.store_id)
         .outerjoin(
             Supplier,
-            (Supplier.user_id == User.id) & (User.role == UserRole.SUPPLIER.value),
+            (Supplier.user_id == User.id)
+            & (User.role == UserRole.SUPPLIER.value)
+            & ((User.store_id.is_(None)) | (Supplier.store_id == User.store_id)),
         )
         .outerjoin(supplier_store_alias, supplier_store_alias.id == Supplier.store_id)
         .where(UserSession.id == payload.sid)
@@ -126,7 +128,7 @@ def get_current_auth_context(
     if ensure_utc(session_record.expires_at) <= now:
         raise UnauthorizedError("Authentication session has expired.")
 
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.effective_account_status != "active":
         raise UnauthorizedError("User account is inactive or unavailable.")
 
     if user.role != payload.role.value or user.store_id != payload.store_id:
@@ -164,7 +166,7 @@ def get_current_auth_context(
         role=role,
         store_id=resolved_store_id,
         is_active=user.is_active,
-        permissions=get_permissions_for_role(role),
+        permissions=resolve_effective_permissions(role, user.permission_overrides_json),
         supplier_id=resolved_supplier_id,
     )
 
