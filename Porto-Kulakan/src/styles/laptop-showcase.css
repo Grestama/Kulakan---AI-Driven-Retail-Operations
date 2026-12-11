@@ -1500,13 +1500,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
   border-radius: 9999px;
   border: 1.5px solid currentColor;
   flex-shrink: 0;
-  font-size: 0.58rem;
-  font-weight: 800;
+  line-height: 0;
+}
+
+.kapp-prio-icon svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .kapp-prio-icon--amber {
@@ -1576,18 +1582,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 21px;
-  height: 21px;
+  width: 22px;
+  height: 22px;
   border-radius: 9999px;
   border: 1.5px solid currentColor;
   flex-shrink: 0;
+  line-height: 0;
   color: var(--kapp-text-2);
   background: var(--kapp-subtle);
 }
 
 .kapp-kpi-icon svg {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .kapp-kpi-icon--coral {
@@ -1627,7 +1636,7 @@
   margin-left: 0.18rem;
 }
 
-.kapp-kpi span {
+.kapp-kpi > span {
   display: block;
   font-size: 0.54rem;
   color: var(--kapp-text-2);
@@ -1764,6 +1773,12 @@
 .kapp-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.kapp-btn svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
 }
 
 .kapp-btn--primary {
@@ -2178,6 +2193,10 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.kapp-donut-row svg {
+  flex-shrink: 0;
 }
 
 .kapp-legend {

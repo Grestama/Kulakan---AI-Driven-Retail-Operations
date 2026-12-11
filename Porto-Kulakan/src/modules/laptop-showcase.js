@@ -672,7 +672,7 @@ export function initLaptopShowcase() {
               ${
                 state.voiceRecording
                   ? '<span class="kapp-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span> Mendengarkan...'
-                  : '&#127908; Mulai Rekam'
+                  : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> Mulai Rekam'
               }
             </button>
           </div>
@@ -779,7 +779,7 @@ export function initLaptopShowcase() {
         <div class="kapp-grid-3">
           <div class="kapp-priority-tile" data-jump-route="/inventory">
             <div class="kapp-prio-head">
-              <span class="kapp-prio-icon kapp-prio-icon--amber" aria-hidden="true">&#9201;</span>
+              <span class="kapp-prio-icon kapp-prio-icon--amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
               <strong>Pakai Dulu</strong>
               <span class="kapp-prio-count">${critCount}</span>
             </div>
@@ -787,7 +787,7 @@ export function initLaptopShowcase() {
           </div>
           <div class="kapp-priority-tile" data-open-procurement>
             <div class="kapp-prio-head">
-              <span class="kapp-prio-icon kapp-prio-icon--slate" aria-hidden="true">&#128722;</span>
+              <span class="kapp-prio-icon kapp-prio-icon--slate" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.2"/><circle cx="19" cy="20" r="1.2"/><path d="M2 3h3l2.4 11.4a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.5L22 7H6"/></svg></span>
               <strong>Beli Dulu (Besok)</strong>
               <span class="kapp-prio-count">2</span>
             </div>
@@ -795,7 +795,7 @@ export function initLaptopShowcase() {
           </div>
           <div class="kapp-priority-tile" data-jump-route="/suppliers">
             <div class="kapp-prio-head">
-              <span class="kapp-prio-icon kapp-prio-icon--red" aria-hidden="true">&#8599;</span>
+              <span class="kapp-prio-icon kapp-prio-icon--red" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
               <strong>Harga Naik</strong>
               <span class="kapp-prio-count">1</span>
             </div>
@@ -809,7 +809,7 @@ export function initLaptopShowcase() {
           <div class="kapp-kpi">
             <div class="kapp-kpi-top">
               <small>Stok Layak Jual</small>
-              <span class="kapp-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+              <span class="kapp-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
             </div>
             <strong>${activeUnits}<em>unit</em></strong>
             <span>Toko 148 &bull; Titipan 28</span>
@@ -819,7 +819,7 @@ export function initLaptopShowcase() {
           <div class="kapp-kpi">
             <div class="kapp-kpi-top">
               <small>Pantauan Kedaluwarsa</small>
-              <span class="kapp-kpi-icon kapp-kpi-icon--coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+              <span class="kapp-kpi-icon kapp-kpi-icon--coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
             </div>
             <strong>${critCount}<em>dekat ED</em></strong>
             <span>Perlu cek: ${critCount} &bull; Lewat: 0</span>
@@ -829,7 +829,7 @@ export function initLaptopShowcase() {
           <div class="kapp-kpi">
             <div class="kapp-kpi-top">
               <small>Nota Perlu Diperiksa</small>
-              <span class="kapp-kpi-icon kapp-kpi-icon--coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+              <span class="kapp-kpi-icon kapp-kpi-icon--coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
             </div>
             <strong>${pendingOcr}<em>nota</em></strong>
             <span>Verifikasi HITL &bull; ${state.paidCount} trx</span>
@@ -839,7 +839,7 @@ export function initLaptopShowcase() {
           <div class="kapp-kpi">
             <div class="kapp-kpi-top">
               <small>Peringatan Aktif</small>
-              <span class="kapp-kpi-icon kapp-kpi-icon--green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></span>
+              <span class="kapp-kpi-icon kapp-kpi-icon--green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
             </div>
             <strong>${critCount + pendingOcr}</strong>
             <span>${critCount} kritis &bull; Omzet ${formatCompactRp(state.paidRevenue)}</span>
