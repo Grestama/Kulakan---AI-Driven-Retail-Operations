@@ -1,9 +1,21 @@
 """Subphase 10.3 Adaptive OpenCV Image Preprocessing Engine (non-destructive, no YOLO)."""
 
+from __future__ import annotations
+
+import io
 import time
 
-import cv2
-import numpy as np
+from PIL import Image, ImageOps
+
+try:
+    import cv2
+    import numpy as np
+
+    _HAS_OPENCV = True
+except ImportError:  # pragma: no cover - lightweight serverless runtime (e.g. Vercel)
+    cv2 = None  # type: ignore[assignment]
+    np = None  # type: ignore[assignment]
+    _HAS_OPENCV = False
 
 from app.ai.ocr.quality_assessor import decode_bytes_to_bgr, estimate_skew_degrees
 from app.ai.ocr.schemas import ImageQualityReport, PreprocessingResult
@@ -136,6 +148,12 @@ class ImagePreprocessingEngine:
     ) -> PreprocessingResult:
         """Run condition-driven preprocessing and encode clean PNG bytes for OCR consumption."""
         started = time.perf_counter()
+        if not _HAS_OPENCV:
+            return self._preprocess_pillow(
+                original_bytes,
+                started=started,
+                exif_orientation=exif_orientation,
+            )
         bgr = decode_bytes_to_bgr(original_bytes)
         applied: list[str] = []
         skipped: list[str] = []
@@ -240,4 +258,56 @@ class ImagePreprocessingEngine:
             duration_ms=duration_ms,
             memory_estimate_bytes=int(gray.nbytes + len(out_bytes)),
             detected_document_bounds=bounds,
+        )
+
+    def _preprocess_pillow(
+        self,
+        original_bytes: bytes,
+        *,
+        started: float,
+        exif_orientation: int | None = None,
+    ) -> PreprocessingResult:
+        """Lightweight Pillow fallback when OpenCV is omitted on serverless runtimes."""
+        applied: list[str] = []
+        skipped: list[str] = [
+            "perspective_correction",
+            "deskew_correction",
+            "clahe_contrast_enhancement",
+            "bilateral_noise_reduction",
+            "adaptive_thresholding",
+        ]
+        try:
+            with Image.open(io.BytesIO(original_bytes)) as img:
+                worked = ImageOps.exif_transpose(img)
+                if exif_orientation in {3, 6, 8}:
+                    applied.append("exif_orientation_correction")
+                else:
+                    skipped.append("exif_orientation_correction")
+                w, h = worked.size
+                if max(w, h) > self._max_dim:
+                    worked.thumbnail((self._max_dim, self._max_dim), Image.Resampling.LANCZOS)
+                    applied.append("bounded_downscale")
+                else:
+                    skipped.append("bounded_downscale")
+                gray = worked.convert("L")
+                applied.append("grayscale_conversion")
+                buf = io.BytesIO()
+                gray.save(buf, format="PNG")
+                out_bytes = buf.getvalue()
+                out_w, out_h = gray.size
+        except Exception as exc:
+            raise CorruptedImageError("Gagal memproses gambar nota dengan Pillow.") from exc
+
+        duration_ms = max(1, int((time.perf_counter() - started) * 1000))
+        return PreprocessingResult(
+            image_bytes=out_bytes,
+            mime_type="image/png",
+            width=out_w,
+            height=out_h,
+            applied_steps=applied,
+            skipped_steps=skipped,
+            used_original=False,
+            duration_ms=duration_ms,
+            memory_estimate_bytes=len(out_bytes),
+            detected_document_bounds=None,
         )

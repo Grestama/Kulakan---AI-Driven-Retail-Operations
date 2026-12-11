@@ -1,5 +1,6 @@
 """Database engine, connection pooling, session lifecycle, and health check utilities."""
 
+import os
 import time
 from collections.abc import Generator
 from dataclasses import dataclass
@@ -8,7 +9,7 @@ from typing import Any
 from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 
 from app.core.config.settings import Settings
 from app.core.logging.logger import get_logger
@@ -40,15 +41,24 @@ def create_db_engine(settings: Settings) -> Engine:
         if settings.database_disable_prepared_statements:
             connect_args["prepare_threshold"] = None
 
-        engine_kwargs.update(
-            {
-                "pool_pre_ping": True,
-                "pool_size": settings.database_pool_size,
-                "max_overflow": settings.database_max_overflow,
-                "pool_recycle": settings.database_pool_recycle,
-                "connect_args": connect_args,
-            }
-        )
+        is_serverless = os.environ.get("VERCEL") == "1"
+        if is_serverless:
+            engine_kwargs.update(
+                {
+                    "poolclass": NullPool,
+                    "connect_args": connect_args,
+                }
+            )
+        else:
+            engine_kwargs.update(
+                {
+                    "pool_pre_ping": True,
+                    "pool_size": settings.database_pool_size,
+                    "max_overflow": settings.database_max_overflow,
+                    "pool_recycle": settings.database_pool_recycle,
+                    "connect_args": connect_args,
+                }
+            )
     elif db_url.startswith("sqlite"):
         engine_kwargs["connect_args"] = {"check_same_thread": False}
         if ":memory:" in db_url:

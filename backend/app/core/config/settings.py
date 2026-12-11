@@ -178,6 +178,12 @@ class Settings(BaseSettings):
     midtrans_timeout_seconds: float = Field(default=15.0, ge=1.0, le=120.0)
     payment_api_rate_limit_per_minute: int = Field(default=60, ge=1, le=2000)
     payment_webhook_rate_limit_per_minute: int = Field(default=120, ge=1, le=5000)
+    payment_credentials_encryption_key: SecretStr | None = None
+    payment_credentials_encryption_key_previous: SecretStr | None = None
+    payment_credentials_encryption_key_version: str = "v1"
+    midtrans_default_qris_expiry_minutes: int = Field(default=15, ge=15, le=1440)
+    payment_circuit_breaker_failure_threshold: int = Field(default=5, ge=2, le=50)
+    payment_circuit_breaker_recovery_seconds: int = Field(default=30, ge=5, le=600)
     notification_rate_limit_per_minute: int = Field(default=30, ge=1, le=1000)
 
     # Phase 10 Private Object Storage & Vision OCR settings
@@ -399,6 +405,8 @@ class Settings(BaseSettings):
         "midtrans_signature_secret_key",
         "midtrans_signature_secret_key_previous",
         "midtrans_client_key",
+        "payment_credentials_encryption_key",
+        "payment_credentials_encryption_key_previous",
         "storage_access_key_id",
         "storage_secret_access_key",
         "ocr_api_key",

@@ -1,5 +1,6 @@
 """Kulakan FastAPI application factory and core infrastructure wiring."""
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -38,9 +39,10 @@ def create_app(
     configure_logging(app_settings.log_level)
     resolved_db_manager = db_manager or DatabaseManager(app_settings)
     rate_limiter = InMemoryRateLimiter()
+    is_vercel_serverless = os.environ.get("VERCEL") == "1"
     daily_expiry_scheduler = DailyExpiryMonitoringScheduler(
         resolved_db_manager,
-        enabled=app_settings.app_env != "test",
+        enabled=(app_settings.app_env != "test" and not is_vercel_serverless),
     )
 
     @asynccontextmanager

@@ -45,6 +45,7 @@ from app.db.models.payment import (
     PaymentNotificationEvent,
     PaymentStatusHistory,
 )
+from app.db.models.payment_config import StorePaymentConfig
 from app.db.models.procurement import (
     PriceChangeAlert,
     ShoppingList,
@@ -129,6 +130,7 @@ __all__ = [
     "StockMovement",
     "StockReservation",
     "Store",
+    "StorePaymentConfig",
     "Supplier",
     "SupplierActivationInvitation",
     "SupplierProduct",

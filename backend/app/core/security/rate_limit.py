@@ -183,6 +183,34 @@ def rate_limit_payment_api(
     )
 
 
+def enforce_merchant_payment_rate_limit(
+    request: Request,
+    settings: Settings,
+    *,
+    store_id: object,
+    user_id: object,
+    operation: str = "qris",
+) -> None:
+    """Enforce multi-layered per-store and per-user rate limits for Midtrans gateway calls."""
+    if not settings.rate_limit_enabled:
+        return
+    limiter = _get_rate_limiter(request)
+    store_limit = max(1, settings.payment_api_rate_limit_per_minute)
+    user_limit = max(1, min(store_limit, max(10, store_limit // 2)))
+    limiter.check_rate_limit(
+        f"payment:{operation}:store:{store_id}",
+        max_requests=store_limit,
+        window_seconds=60,
+        message="Batas permintaan pembayaran toko sementara tercapai. Tunggu beberapa saat.",
+    )
+    limiter.check_rate_limit(
+        f"payment:{operation}:user:{user_id}",
+        max_requests=user_limit,
+        window_seconds=60,
+        message="Terlalu banyak permintaan QRIS dari akun ini. Coba lagi sebentar.",
+    )
+
+
 def rate_limit_notifications(
     request: Request,
     settings: Settings = Depends(get_settings_dependency),

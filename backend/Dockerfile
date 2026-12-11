@@ -23,7 +23,7 @@ COPY app ./app
 
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install .
+    && /opt/venv/bin/pip install ".[cv]"
 
 FROM python:3.13-slim AS runtime
 

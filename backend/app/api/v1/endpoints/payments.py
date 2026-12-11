@@ -1,4 +1,4 @@
-"""Phase 9 Midtrans Dynamic QRIS Payment, Reconciliation, and Webhook REST API endpoints."""
+"""Phase 9 & BYO-Merchant Midtrans Dynamic QRIS Payment, Reconciliation & Webhook REST APIs."""
 
 import uuid
 
@@ -6,16 +6,29 @@ from fastapi import APIRouter, Depends, Header, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.config.settings import Settings
-from app.core.security.dependencies import AuthContext, get_current_auth_context
-from app.core.security.rate_limit import rate_limit_payment_api, rate_limit_payment_webhook
-from app.integrations.midtrans.base import PaymentProvider
-from app.integrations.midtrans.factory import (
-    create_payment_provider,
-    create_signature_verifier,
+from app.core.security.dependencies import (
+    AuthContext,
+    assert_store_parameter_matches_scope,
+    get_current_auth_context,
+    require_store_scope,
 )
+from app.core.security.rate_limit import (
+    enforce_merchant_payment_rate_limit,
+    rate_limit_payment_api,
+    rate_limit_payment_webhook,
+)
+from app.integrations.midtrans.base import PaymentProvider
+from app.integrations.midtrans.circuit_breaker import get_merchant_circuit_breaker
 from app.integrations.midtrans.signature import MidtransSignatureVerifier
+from app.modules.payments.config_service import (
+    MerchantCredentialResolver,
+    POSPaymentCapabilitiesResponse,
+    ResolvedMerchantPaymentContext,
+    StorePaymentConfigService,
+)
 from app.modules.payments.creation_service import PaymentCreationService
 from app.modules.payments.reconciliation_service import PaymentReconciliationService
+from app.modules.payments.repository import PaymentRepository
 from app.modules.payments.schemas import (
     CancelPaymentRequest,
     CashPaymentResponse,
@@ -33,33 +46,108 @@ from app.shared.dependencies.database import get_db_session, get_settings_depend
 router = APIRouter()
 
 
-def get_payment_provider(
+def _get_injected_provider(
     request: Request,
-    settings: Settings = Depends(get_settings_dependency),
-) -> PaymentProvider:
-    """Resolve the configured PaymentProvider (or test-injected override on app.state)."""
+    settings: Settings | None = None,
+) -> PaymentProvider | None:
     injected = getattr(request.app.state, "payment_provider", None)
     if isinstance(injected, PaymentProvider):
         return injected
-    if settings.midtrans_provider == "mock" and not settings.is_production:
+    if settings is not None and settings.midtrans_provider == "mock" and not settings.is_production:
         cached_mock = getattr(request.app.state, "_mock_payment_provider", None)
         if isinstance(cached_mock, PaymentProvider):
             return cached_mock
+        from app.integrations.midtrans.factory import create_payment_provider
+
         provider = create_payment_provider(settings)
         request.app.state._mock_payment_provider = provider
         return provider
-    return create_payment_provider(settings)
+    return None
 
 
-def get_signature_verifier(
-    request: Request,
-    settings: Settings = Depends(get_settings_dependency),
-) -> MidtransSignatureVerifier:
-    """Resolve the configured MidtransSignatureVerifier (or test-injected override)."""
+def _get_injected_verifier(request: Request) -> MidtransSignatureVerifier | None:
     injected = getattr(request.app.state, "payment_signature_verifier", None)
-    if isinstance(injected, MidtransSignatureVerifier):
-        return injected
-    return create_signature_verifier(settings)
+    return injected if isinstance(injected, MidtransSignatureVerifier) else None
+
+
+def _get_injected_transport(request: Request):
+    return getattr(request.app.state, "payment_transport", None)
+
+
+def _get_circuit_breaker(request: Request, settings: Settings):
+    breaker = getattr(request.app.state, "payment_circuit_breaker", None)
+    if breaker is not None:
+        return breaker
+    return get_merchant_circuit_breaker()
+
+
+def _resolve_store_context(
+    request: Request,
+    store_id: uuid.UUID,
+    db: Session,
+    settings: Settings,
+) -> ResolvedMerchantPaymentContext:
+    resolver = MerchantCredentialResolver(
+        db,
+        settings,
+        transport=_get_injected_transport(request),
+        circuit_breaker=_get_circuit_breaker(request, settings),
+    )
+    return resolver.resolve_for_store(
+        store_id,
+        injected_provider=_get_injected_provider(request, settings),
+    )
+
+
+def _resolve_attempt_context(
+    request: Request,
+    actor: AuthContext,
+    payment_id: uuid.UUID,
+    db: Session,
+    settings: Settings,
+) -> ResolvedMerchantPaymentContext:
+    resolver = MerchantCredentialResolver(
+        db,
+        settings,
+        transport=_get_injected_transport(request),
+        circuit_breaker=_get_circuit_breaker(request, settings),
+    )
+    repo = PaymentRepository(db)
+    payment = repo.get_payment_by_id(payment_id)
+    if payment is not None and (actor.store_id is None or payment.store_id == actor.store_id):
+        attempts = repo.list_attempts_for_payment(payment.id)
+        target_attempt = None
+        if payment.active_attempt_id is not None:
+            target_attempt = next(
+                (att for att in attempts if att.id == payment.active_attempt_id),
+                None,
+            )
+        if target_attempt is None and attempts:
+            target_attempt = attempts[-1]
+        if target_attempt is not None:
+            return resolver.resolve_for_attempt(
+                target_attempt,
+                injected_provider=_get_injected_provider(request, settings),
+            )
+    scoped_store_id = assert_store_parameter_matches_scope(actor, None)
+    return resolver.resolve_for_store(
+        scoped_store_id,
+        injected_provider=_get_injected_provider(request, settings),
+    )
+
+
+@router.get(
+    "/capabilities",
+    response_model=POSPaymentCapabilitiesResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def get_pos_payment_capabilities(
+    actor: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> POSPaymentCapabilitiesResponse:
+    """Return Cash & BYO-Merchant Midtrans QRIS readiness for POS without exposing secrets."""
+    return StorePaymentConfigService(db, settings).get_pos_capabilities(actor)
 
 
 @router.post(
@@ -69,21 +157,34 @@ def get_signature_verifier(
     dependencies=[Depends(rate_limit_payment_api)],
 )
 def create_qris_payment(
+    request: Request,
     payload: CreateQRISPaymentRequest,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     actor: AuthContext = Depends(get_current_auth_context),
     db: Session = Depends(get_db_session),
-    provider: PaymentProvider = Depends(get_payment_provider),
+    settings: Settings = Depends(get_settings_dependency),
 ) -> PaymentResponse:
-    """Create or safely retry a Dynamic QRIS payment for a confirmed Sale order.
-
-    Amount and currency are derived strictly from the persisted Sale order on the backend.
-    """
+    """Create or safely retry a Dynamic QRIS payment for a confirmed Sale order."""
+    scoped_store_id = assert_store_parameter_matches_scope(actor, None)
+    enforce_merchant_payment_rate_limit(
+        request,
+        settings,
+        store_id=scoped_store_id,
+        user_id=actor.user_id,
+        operation="qris_charge",
+    )
+    ctx = _resolve_store_context(request, scoped_store_id, db, settings)
     effective_key = payload.idempotency_key or (
         idempotency_key.strip() if idempotency_key else None
     )
     effective_payload = payload.model_copy(update={"idempotency_key": effective_key})
-    return PaymentCreationService(db, provider=provider).create_qris_payment(
+    return PaymentCreationService(
+        db,
+        provider=ctx.provider,
+        payment_config_id=ctx.payment_config_id,
+        gateway_environment=ctx.environment,
+        qris_expiry_minutes=ctx.qris_expiry_minutes,
+    ).create_qris_payment(
         actor,
         effective_payload,
     )
@@ -101,7 +202,7 @@ def record_cash_payment(
     actor: AuthContext = Depends(get_current_auth_context),
     db: Session = Depends(get_db_session),
 ) -> CashPaymentResponse:
-    """Record and validate a cash POS payment atomically with FEFO stock deduction."""
+    """Record and validate a cash POS payment atomically (fully independent of Midtrans)."""
     effective_key = payload.idempotency_key or (
         idempotency_key.strip() if idempotency_key else None
     )
@@ -155,17 +256,26 @@ def get_payment_attempts(
     dependencies=[Depends(rate_limit_payment_api)],
 )
 def check_payment_status(
+    request: Request,
     payment_id: uuid.UUID,
     actor: AuthContext = Depends(get_current_auth_context),
     db: Session = Depends(get_db_session),
     settings: Settings = Depends(get_settings_dependency),
-    provider: PaymentProvider = Depends(get_payment_provider),
 ) -> PaymentResponse:
     """Query Midtrans GET Status API and synchronize verified payment & FEFO stock state."""
+    scoped_store_id = assert_store_parameter_matches_scope(actor, None)
+    enforce_merchant_payment_rate_limit(
+        request,
+        settings,
+        store_id=scoped_store_id,
+        user_id=actor.user_id,
+        operation="qris_status",
+    )
+    ctx = _resolve_attempt_context(request, actor, payment_id, db, settings)
     return PaymentReconciliationService(
         db,
-        provider=provider,
-        configured_merchant_id=settings.midtrans_merchant_id,
+        provider=ctx.provider,
+        configured_merchant_id=ctx.merchant_id,
     ).reconcile_payment_status(
         actor,
         payment_id,
@@ -180,17 +290,26 @@ def check_payment_status(
     dependencies=[Depends(rate_limit_payment_api)],
 )
 def reconcile_payment(
+    request: Request,
     payment_id: uuid.UUID,
     actor: AuthContext = Depends(get_current_auth_context),
     db: Session = Depends(get_db_session),
     settings: Settings = Depends(get_settings_dependency),
-    provider: PaymentProvider = Depends(get_payment_provider),
 ) -> PaymentResponse:
     """Reconcile pending, timed-out, or delayed-webhook payments against Midtrans GET Status."""
+    scoped_store_id = assert_store_parameter_matches_scope(actor, None)
+    enforce_merchant_payment_rate_limit(
+        request,
+        settings,
+        store_id=scoped_store_id,
+        user_id=actor.user_id,
+        operation="qris_reconcile",
+    )
+    ctx = _resolve_attempt_context(request, actor, payment_id, db, settings)
     return PaymentReconciliationService(
         db,
-        provider=provider,
-        configured_merchant_id=settings.midtrans_merchant_id,
+        provider=ctx.provider,
+        configured_merchant_id=ctx.merchant_id,
     ).reconcile_payment_status(
         actor,
         payment_id,
@@ -205,18 +324,27 @@ def reconcile_payment(
     dependencies=[Depends(rate_limit_payment_api)],
 )
 def cancel_payment(
+    request: Request,
     payment_id: uuid.UUID,
     payload: CancelPaymentRequest,
     actor: AuthContext = Depends(get_current_auth_context),
     db: Session = Depends(get_db_session),
     settings: Settings = Depends(get_settings_dependency),
-    provider: PaymentProvider = Depends(get_payment_provider),
 ) -> PaymentResponse:
     """Cancel a pending QRIS payment safely via Midtrans first, then release FEFO reservations."""
+    scoped_store_id = assert_store_parameter_matches_scope(actor, None)
+    enforce_merchant_payment_rate_limit(
+        request,
+        settings,
+        store_id=scoped_store_id,
+        user_id=actor.user_id,
+        operation="qris_cancel",
+    )
+    ctx = _resolve_attempt_context(request, actor, payment_id, db, settings)
     return PaymentReconciliationService(
         db,
-        provider=provider,
-        configured_merchant_id=settings.midtrans_merchant_id,
+        provider=ctx.provider,
+        configured_merchant_id=ctx.merchant_id,
     ).cancel_payment(actor, payment_id, payload)
 
 
@@ -226,14 +354,23 @@ def cancel_payment(
     dependencies=[Depends(rate_limit_payment_webhook)],
 )
 def midtrans_webhook_notification(
+    request: Request,
     payload: MidtransWebhookPayload,
     db: Session = Depends(get_db_session),
     settings: Settings = Depends(get_settings_dependency),
-    verifier: MidtransSignatureVerifier = Depends(get_signature_verifier),
 ) -> WebhookAckResponse:
-    """Public Midtrans Core API HTTP Notification Webhook (no user session; SHA-512 verified)."""
+    """Central Midtrans Core API HTTP Notification Webhook (SHA-512 verified per merchant)."""
+    resolver = MerchantCredentialResolver(
+        db,
+        settings,
+        transport=_get_injected_transport(request),
+        circuit_breaker=_get_circuit_breaker(request, settings),
+    )
+    injected_verifier = _get_injected_verifier(request)
     return WebhookProcessingService(
         db,
-        signature_verifier=verifier,
-        configured_merchant_id=settings.midtrans_merchant_id,
+        verifier_resolver=lambda order_id: resolver.resolve_webhook_verifier_for_order(
+            order_id,
+            injected_verifier=injected_verifier,
+        ),
     ).process_midtrans_notification(payload)

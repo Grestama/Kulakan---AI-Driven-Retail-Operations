@@ -249,6 +249,18 @@ class PaymentAttempt(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
         default=None,
     )
+    payment_config_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("store_payment_configs.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+        index=True,
+    )
+    gateway_environment: Mapped[str | None] = mapped_column(
+        String(16),
+        nullable=True,
+        default=None,
+    )
 
     payment: Mapped["Payment"] = relationship(back_populates="attempts")
     sale: Mapped["Sale"] = relationship()

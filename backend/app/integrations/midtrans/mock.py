@@ -56,11 +56,8 @@ class MockPaymentProvider(PaymentProvider):
         now = datetime.now(UTC)
         tx_id = f"mock-tx-{uuid.uuid4().hex[:12]}"
         amount = quantize_money(request.amount)
-        expiry = (
-            now + timedelta(minutes=self._simulate_expiry_minutes)
-            if self._simulate_expiry_minutes is not None
-            else None
-        )
+        expiry_mins = request.expiry_minutes or self._simulate_expiry_minutes
+        expiry = now + timedelta(minutes=expiry_mins) if expiry_mins is not None else None
         qr_string = (
             f"00020101021226590016ID.CO.KULAKAN.MOCK0215{request.gateway_order_id}"
             f"5303360540{int(amount)}5802ID5907KULAKAN6304ABCD"
@@ -188,3 +185,7 @@ class MockPaymentProvider(PaymentProvider):
             status_code="407",
             status_message="Transaction is expired (mock)",
         )
+
+    def verify_credentials(self) -> tuple[bool, str]:
+        """Verify mock provider connection for non-production development & testing."""
+        return True, "Kredensial simulator pembayaran terverifikasi."

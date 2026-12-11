@@ -60,12 +60,13 @@ _RETRYABLE_SALE_STATUSES: frozenset[SaleStatus] = frozenset(
 
 
 def build_gateway_order_id(transaction_number: str, attempt_number: int) -> str:
-    """Derive a globally unique Midtrans order_id per attempt (<= 50 chars).
+    """Derive a globally unique UUID-based Midtrans order_id per attempt (<= 50 chars).
 
-    Keeps the customer-facing ``Sale.transaction_number`` immutable while guaranteeing each
-    QRIS retry receives a fresh gateway ``order_id`` accepted by Midtrans.
+    Never relies solely on local tenant transaction numbers, preventing cross-tenant
+    order_id collisions in multi-tenant BYO-Merchant SaaS deployments.
     """
-    return f"{transaction_number}-P{attempt_number:02d}"
+    _ = transaction_number
+    return f"KLK-{uuid.uuid4().hex[:20].upper()}-P{attempt_number:02d}"
 
 
 class PaymentCreationService:
@@ -76,9 +77,15 @@ class PaymentCreationService:
         session: Session,
         *,
         provider: PaymentProvider | None = None,
+        payment_config_id: uuid.UUID | None = None,
+        gateway_environment: str | None = None,
+        qris_expiry_minutes: int | None = None,
     ) -> None:
         self._session = session
         self._provider = provider
+        self._payment_config_id = payment_config_id
+        self._gateway_environment = gateway_environment
+        self._qris_expiry_minutes = qris_expiry_minutes
         self._repo = PaymentRepository(session)
         self._reservations = StockReservationService(session)
         self._audit = AuditService(session)
@@ -250,6 +257,8 @@ class PaymentCreationService:
                 idempotency_key=idem_key,
                 status=PaymentAttemptStatus.INITIATING.value,
                 created_by=actor.user_id,
+                payment_config_id=self._payment_config_id,
+                gateway_environment=self._gateway_environment,
             )
             self._session.add(attempt)
             self._session.flush()
@@ -303,6 +312,8 @@ class PaymentCreationService:
             amount=sale_grand_total,
             currency="IDR",
             acquirer=payload.acquirer,
+            idempotency_key=f"{store_id.hex[:12]}-{idem_key}",
+            expiry_minutes=self._qris_expiry_minutes,
             items=tuple(
                 GatewayQRISItemDetail(
                     item_id=str(it.product_id),

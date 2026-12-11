@@ -2,6 +2,7 @@
 
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -80,11 +81,15 @@ class WebhookProcessingService:
         self,
         session: Session,
         *,
-        signature_verifier: MidtransSignatureVerifier,
+        signature_verifier: MidtransSignatureVerifier | None = None,
+        verifier_resolver: (
+            Callable[[str], tuple[MidtransSignatureVerifier | None, str | None]] | None
+        ) = None,
         configured_merchant_id: str | None = None,
     ) -> None:
         self._session = session
         self._verifier = signature_verifier
+        self._verifier_resolver = verifier_resolver
         self._configured_merchant_id = configured_merchant_id
         self._repo = PaymentRepository(session)
         self._audit = AuditService(session)
@@ -152,12 +157,21 @@ class WebhookProcessingService:
         payload: MidtransWebhookPayload,
     ) -> WebhookAckResponse:
         """Verify, deduplicate, persist, and process a Midtrans Core API HTTP notification."""
-        # 1. Verify SHA-512 signature BEFORE trusting any payload fields
-        is_sig_valid = self._verifier.verify(
-            order_id=payload.order_id,
-            status_code=payload.status_code,
-            gross_amount=payload.gross_amount,
-            provided_signature=payload.signature_key,
+        # 1. Resolve merchant verifier dynamically (central webhook) & verify SHA-512 FIRST
+        verifier = self._verifier
+        resolved_merchant_id = self._configured_merchant_id
+        if self._verifier_resolver is not None:
+            verifier, resolved_merchant_id = self._verifier_resolver(payload.order_id.strip())
+
+        is_sig_valid = (
+            verifier.verify(
+                order_id=payload.order_id,
+                status_code=payload.status_code,
+                gross_amount=payload.gross_amount,
+                provided_signature=payload.signature_key,
+            )
+            if verifier is not None
+            else False
         )
         if not is_sig_valid:
             attempt_hint = self._repo.get_attempt_by_gateway_order_id(payload.order_id.strip())
@@ -175,6 +189,16 @@ class WebhookProcessingService:
                 audit_action="payment_webhook.invalid_signature",
             )
             raise PaymentSignatureInvalidError("Invalid Midtrans notification signature.")
+
+        transitions = (
+            PaymentTransitionService(
+                self._session,
+                audit=self._audit,
+                configured_merchant_id=resolved_merchant_id,
+            )
+            if self._verifier_resolver is not None
+            else self._transitions
+        )
 
         # 2. Parse gross_amount safely
         try:
@@ -248,7 +272,7 @@ class WebhookProcessingService:
 
         # 5. Validate local metadata match BEFORE persisting verified event
         try:
-            self._transitions.validate_observation_against_attempt(
+            transitions.validate_observation_against_attempt(
                 attempt=attempt,
                 sale=sale,
                 observation=observation,
@@ -288,7 +312,7 @@ class WebhookProcessingService:
             self._session.add(event)
             self._session.flush()
 
-            outcome = self._transitions.apply_verified_status(
+            outcome = transitions.apply_verified_status(
                 payment=payment,
                 attempt=attempt,
                 sale=sale,

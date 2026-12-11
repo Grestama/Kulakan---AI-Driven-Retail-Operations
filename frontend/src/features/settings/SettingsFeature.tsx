@@ -2,7 +2,17 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { Bell, MessageSquare, Palette, Plus, Power, RefreshCw, Shield, Users } from "lucide-react";
+import {
+  Bell,
+  CreditCard,
+  MessageSquare,
+  Palette,
+  Plus,
+  Power,
+  RefreshCw,
+  Shield,
+  Users,
+} from "lucide-react";
 import { notificationService, userService } from "@/services";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { hasPermission } from "@/lib/permissions/rbac";
@@ -45,6 +55,9 @@ import {
 const WhatsAppOpsPanel = dynamic(() => import("@/features/settings/WhatsAppOpsPanel"), {
   loading: () => <Skeleton className="h-56 w-full rounded-xl" />,
 });
+const PaymentGatewayPanel = dynamic(() => import("@/features/settings/PaymentGatewayPanel"), {
+  loading: () => <Skeleton className="h-56 w-full rounded-xl" />,
+});
 import { StoreProfileAndSchedulerCard } from "@/features/settings/StoreProfileAndSchedulerCard";
 
 export function SettingsFeature() {
@@ -53,6 +66,8 @@ export function SettingsFeature() {
   const canManageNotif = hasPermission(user, "notifications:manage");
   const canManageUsers = hasPermission(user, "users:manage");
   const canReadAudit = hasPermission(user, "audit:read");
+  const canManagePaymentGateway =
+    user?.role === "store_owner" && hasPermission(user, "settings:manage");
 
   const defaultTab = canManageNotif
     ? "notifications"
@@ -62,7 +77,7 @@ export function SettingsFeature() {
         ? "audit"
         : "appearance";
   const [tab, setTab] = React.useState<
-    "notifications" | "users" | "audit" | "whatsapp_ops" | "appearance"
+    "notifications" | "users" | "audit" | "whatsapp_ops" | "payment" | "appearance"
   >(defaultTab);
 
   // Notification Settings state
@@ -427,6 +442,22 @@ export function SettingsFeature() {
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
             Kanal WhatsApp Ops
           </button>
+          {canManagePaymentGateway ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "payment"}
+              onClick={() => setTab("payment")}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
+                tab === "payment"
+                  ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
+                  : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
+              }`}
+            >
+              <CreditCard className="h-4 w-4" aria-hidden="true" />
+              Pembayaran (QRIS)
+            </button>
+          ) : null}
           <button
             type="button"
             role="tab"
@@ -442,7 +473,7 @@ export function SettingsFeature() {
             Tampilan &amp; Tema
           </button>
         </div>
-        {tab !== "appearance" && tab !== "whatsapp_ops" ? (
+        {tab !== "appearance" && tab !== "whatsapp_ops" && tab !== "payment" ? (
           <Button
             variant="ghost"
             size="sm"
@@ -495,7 +526,9 @@ export function SettingsFeature() {
         />
       ) : null}
 
-      {error && tab !== "appearance" && tab !== "whatsapp_ops" ? (
+      {tab === "payment" && canManagePaymentGateway ? <PaymentGatewayPanel /> : null}
+
+      {error && tab !== "appearance" && tab !== "whatsapp_ops" && tab !== "payment" ? (
         <ErrorState
           title={error.userTitle}
           description={error.userMessage}

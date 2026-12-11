@@ -1,7 +1,9 @@
 """Midtrans Core API v2 QRIS HTTP client, request builder, and response mapper."""
 
 import base64
+import hashlib
 import logging
+import uuid
 from decimal import Decimal, InvalidOperation
 from typing import Any
 from urllib.parse import quote
@@ -16,6 +18,7 @@ from app.integrations.midtrans.base import (
     PaymentProvider,
     parse_midtrans_timestamp,
 )
+from app.integrations.midtrans.circuit_breaker import MerchantCircuitBreaker
 from app.modules.payments.exceptions import (
     InvalidPaymentDataError,
     PaymentProviderError,
@@ -27,6 +30,18 @@ from app.modules.payments.exceptions import (
 from app.modules.pos.pricing_service import quantize_money
 
 logger = logging.getLogger(__name__)
+
+_MIDTRANS_MAX_IDEMPOTENCY_LEN = 46
+_MIDTRANS_MIN_EXPIRY_MINUTES = 15
+
+
+def normalize_midtrans_idempotency_key(raw: str) -> str:
+    """Normalize any idempotency key to Midtrans Core API's max 46-char Idempotency-Key limit."""
+    cleaned = raw.strip()
+    if len(cleaned) <= _MIDTRANS_MAX_IDEMPOTENCY_LEN:
+        return cleaned
+    digest = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()[:40]
+    return f"klk-{digest}"
 
 
 def _parse_decimal(value: Any, *, field_name: str) -> Decimal:
@@ -118,6 +133,17 @@ class MidtransRequestBuilder:
             acquirer = request.acquirer.strip()
             if acquirer:
                 payload["qris"] = {"acquirer": acquirer}
+
+        if request.expiry_minutes is not None:
+            if request.expiry_minutes < _MIDTRANS_MIN_EXPIRY_MINUTES:
+                raise InvalidPaymentDataError(
+                    f"Midtrans QRIS custom_expiry must be at least {_MIDTRANS_MIN_EXPIRY_MINUTES} "
+                    "minutes."
+                )
+            payload["custom_expiry"] = {
+                "expiry_duration": int(request.expiry_minutes),
+                "unit": "minute",
+            }
 
         return payload
 
@@ -372,6 +398,8 @@ class MidtransCoreAPIClient(PaymentProvider):
         default_notification_url: str | None = None,
         default_acquirer: str | None = None,
         transport: httpx.BaseTransport | None = None,
+        circuit_breaker: MerchantCircuitBreaker | None = None,
+        circuit_key: str | None = None,
     ) -> None:
         cleaned_key = server_key.strip()
         if not cleaned_key:
@@ -381,10 +409,17 @@ class MidtransCoreAPIClient(PaymentProvider):
         self._default_notification_url = default_notification_url
         self._default_acquirer = default_acquirer
         self._transport = transport
+        self._circuit_breaker = circuit_breaker
+        self._circuit_key = circuit_key
         encoded = base64.b64encode(f"{cleaned_key}:".encode()).decode("ascii")
         self._auth_header = f"Basic {encoded}"
 
-    def _build_headers(self, *, notification_url: str | None = None) -> dict[str, str]:
+    def _build_headers(
+        self,
+        *,
+        notification_url: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> dict[str, str]:
         headers = {
             "Accept": "application/json",
             "Content-Type": "application/json",
@@ -393,6 +428,8 @@ class MidtransCoreAPIClient(PaymentProvider):
         effective_notif = notification_url or self._default_notification_url
         if effective_notif:
             headers["X-Override-Notification"] = effective_notif
+        if idempotency_key and idempotency_key.strip():
+            headers["Idempotency-Key"] = normalize_midtrans_idempotency_key(idempotency_key)
         return headers
 
     def _request_json(
@@ -402,9 +439,15 @@ class MidtransCoreAPIClient(PaymentProvider):
         *,
         json_body: dict[str, Any] | None = None,
         notification_url: str | None = None,
+        idempotency_key: str | None = None,
         operation: str,
     ) -> tuple[int, dict[str, Any]]:
-        headers = self._build_headers(notification_url=notification_url)
+        if self._circuit_breaker is not None and self._circuit_key:
+            self._circuit_breaker.allow_request(self._circuit_key)
+        headers = self._build_headers(
+            notification_url=notification_url,
+            idempotency_key=idempotency_key,
+        )
         try:
             with httpx.Client(
                 base_url=self._api_base_url,
@@ -413,6 +456,8 @@ class MidtransCoreAPIClient(PaymentProvider):
             ) as client:
                 response = client.request(method, path, headers=headers, json=json_body)
         except httpx.TimeoutException as exc:
+            if self._circuit_breaker is not None and self._circuit_key:
+                self._circuit_breaker.record_failure(self._circuit_key)
             logger.warning(
                 "Midtrans Core API timeout during %s (path=%s)",
                 operation,
@@ -422,6 +467,8 @@ class MidtransCoreAPIClient(PaymentProvider):
                 f"Midtrans timed out during {operation}. Status reconciliation is required."
             ) from exc
         except httpx.HTTPError as exc:
+            if self._circuit_breaker is not None and self._circuit_key:
+                self._circuit_breaker.record_failure(self._circuit_key)
             logger.error(
                 "Midtrans Core API transport error during %s (path=%s, error=%s)",
                 operation,
@@ -431,6 +478,12 @@ class MidtransCoreAPIClient(PaymentProvider):
             raise PaymentProviderError(
                 f"Failed to communicate with Midtrans during {operation}."
             ) from exc
+
+        if response.status_code >= 500:
+            if self._circuit_breaker is not None and self._circuit_key:
+                self._circuit_breaker.record_failure(self._circuit_key)
+        elif self._circuit_breaker is not None and self._circuit_key:
+            self._circuit_breaker.record_success(self._circuit_key)
 
         if response.status_code == 429:
             raise PaymentProviderRateLimitError(
@@ -472,6 +525,8 @@ class MidtransCoreAPIClient(PaymentProvider):
             currency=request.currency,
             acquirer=request.acquirer or self._default_acquirer,
             notification_url=request.notification_url or self._default_notification_url,
+            idempotency_key=request.idempotency_key,
+            expiry_minutes=request.expiry_minutes,
             items=request.items,
         )
         payload = MidtransRequestBuilder.build_qris_charge_payload(effective_request)
@@ -480,6 +535,7 @@ class MidtransCoreAPIClient(PaymentProvider):
             "/v2/charge",
             json_body=payload,
             notification_url=effective_request.notification_url,
+            idempotency_key=effective_request.idempotency_key,
             operation="charge",
         )
         return MidtransResponseMapper.parse_charge_response(
@@ -532,4 +588,28 @@ class MidtransCoreAPIClient(PaymentProvider):
             payload=data,
             requested_order_id=gateway_order_id.strip(),
             operation="expire",
+        )
+
+    def verify_credentials(self) -> tuple[bool, str]:
+        """Verify Server Key & environment via lightweight GET /v2/{probe}/status."""
+        probe_id = f"KLK-VERIFY-{uuid.uuid4().hex[:16].upper()}"
+        try:
+            _, data = self._request_json(
+                "GET",
+                f"/v2/{probe_id}/status",
+                operation="credential verification",
+            )
+        except PaymentProviderError as exc:
+            http_status = exc.details.get("http_status")
+            if http_status in {401, 403}:
+                return False, "Server Key atau environment Midtrans tidak valid (401/403)."
+            return False, "Gagal menghubungi server Midtrans saat verifikasi. Coba lagi sesaat."
+
+        status_code = str(data.get("status_code") or "").strip()
+        if status_code in {"401", "403"}:
+            return False, "Server Key atau environment Midtrans tidak valid."
+        if status_code == "404" or status_code.startswith("2"):
+            return True, "Kredensial Midtrans terverifikasi (Server Key & environment cocok)."
+        return False, (
+            f"Respons verifikasi Midtrans tidak terduga (status {status_code or 'unknown'})."
         )

@@ -461,7 +461,8 @@ def test_e2e_qris_creation_webhook_settlement_fefo_deduction_receipt_and_replays
     assert pay["status"] == "pending"
     assert Decimal(pay["amount"]) == Decimal("155000.00")
     assert pay["currency"] == "IDR"
-    assert pay["active_attempt"]["gateway_order_id"] == f"{order['transaction_number']}-P01"
+    gw_id = pay["active_attempt"]["gateway_order_id"]
+    assert gw_id.startswith("KLK-") and gw_id.endswith("-P01") and len(gw_id) <= 50
     assert pay["active_attempt"]["qr_string"].startswith("000201")
     assert pay["active_attempt"]["qr_code_url"].startswith("https://api.sandbox.midtrans.com/")
     assert pay["active_attempt"]["qris_expires_at"] is not None

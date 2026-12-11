@@ -53,6 +53,8 @@ class GatewayQRISChargeRequest:
     currency: str = "IDR"
     acquirer: str | None = None
     notification_url: str | None = None
+    idempotency_key: str | None = None
+    expiry_minutes: int | None = None
     items: tuple[GatewayQRISItemDetail, ...] = field(default_factory=tuple)
 
 
@@ -144,3 +146,7 @@ class PaymentProvider(ABC):
         gateway_order_id: str,
     ) -> GatewayCancelResult:
         """Request transaction expiration at Midtrans."""
+
+    def verify_credentials(self) -> tuple[bool, str]:
+        """Verify that configured provider credentials and environment are accepted."""
+        raise NotImplementedError("verify_credentials is not implemented for this provider.")

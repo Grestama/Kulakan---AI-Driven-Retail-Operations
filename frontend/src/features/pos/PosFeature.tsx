@@ -35,6 +35,7 @@ import type { CashierShiftRecord } from "@/types/shift";
 import { formatDateTimeID, formatNumber } from "@/lib/utils/format";
 import { ApiClientError } from "@/types/api";
 import type { DashboardPaymentSummaryResponse } from "@/types/dashboard";
+import type { POSPaymentCapabilitiesResponse } from "@/types/paymentConfig";
 import type { SystemCapabilitiesResponse } from "@/types/system";
 import type {
   CartValidationResponse,
@@ -93,6 +94,9 @@ export function PosFeature() {
   // Catalog & Payment Summary
   const [products, setProducts] = React.useState<ProductItem[]>([]);
   const [capabilities, setCapabilities] = React.useState<SystemCapabilitiesResponse | null>(null);
+  const [paymentCapabilities, setPaymentCapabilities] =
+    React.useState<POSPaymentCapabilitiesResponse | null>(null);
+  const [statusCheckCooldownUntil, setStatusCheckCooldownUntil] = React.useState<number>(0);
   const [isLoadingCatalog, setIsLoadingCatalog] = React.useState(true);
   const [catalogError, setCatalogError] = React.useState<ApiClientError | null>(null);
   const [productSearch, setProductSearch] = React.useState("");
@@ -187,6 +191,14 @@ export function PosFeature() {
       .catch(() => {
         // Non-blocking runtime capability hint
       });
+    paymentService
+      .getCapabilities()
+      .then((res) => {
+        if (active) setPaymentCapabilities(res);
+      })
+      .catch(() => {
+        // Default safely to Cash-only if capabilities lookup fails
+      });
     if (currentUser?.role === "cashier") {
       shiftService
         .getCurrentShift()
@@ -240,6 +252,37 @@ export function PosFeature() {
     }, 1000);
     return () => clearInterval(id);
   }, [payment?.active_attempt?.qris_expires_at, payment?.status]);
+
+  // Lightweight DB-only polling while QRIS is pending (webhook updates DB without hitting Midtrans GET Status)
+  React.useEffect(() => {
+    if (!activeSale || payment?.status !== "pending") return;
+    let active = true;
+    const pollId = setInterval(() => {
+      void paymentService
+        .getPaymentBySale(activeSale.id)
+        .then((latest) => {
+          if (!active) return;
+          if (latest.status !== payment.status) {
+            setPayment(latest);
+            if (latest.status === "paid") {
+              pushToast({
+                tone: "success",
+                title: "Pembayaran QRIS terkonfirmasi Lunas",
+                message: "Notifikasi webhook diterima. Stok FEFO telah dipotong.",
+              });
+              void loadPosContext();
+            }
+          }
+        })
+        .catch(() => {
+          // Silent retry next interval
+        });
+    }, 5000);
+    return () => {
+      active = false;
+      clearInterval(pollId);
+    };
+  }, [activeSale, payment?.status, loadPosContext, pushToast]);
 
   const stopRecordingTracks = () => {
     if (timerRef.current) {
@@ -631,6 +674,19 @@ export function PosFeature() {
 
   const handleCheckPaymentStatus = async (reconcile = false) => {
     if (!payment) return;
+    const now = Date.now();
+    if (!reconcile && now < statusCheckCooldownUntil) {
+      const waitSec = Math.ceil((statusCheckCooldownUntil - now) / 1000);
+      pushToast({
+        tone: "info",
+        title: "Tunggu sebentar",
+        message: `Cek status ke Midtrans dapat diulang dalam ${waitSec} detik (status otomatis diperbarui oleh webhook).`,
+      });
+      return;
+    }
+    if (!reconcile) {
+      setStatusCheckCooldownUntil(now + 4000);
+    }
     setIsPaymentBusy(true);
     try {
       const updated = reconcile
@@ -744,6 +800,23 @@ export function PosFeature() {
                 </Badge>
               </Link>
             ) : null}
+            {paymentCapabilities ? (
+              <Badge
+                tone={
+                  paymentCapabilities.qris_status === "production"
+                    ? "success"
+                    : paymentCapabilities.qris_status === "sandbox"
+                      ? "warning"
+                      : "neutral"
+                }
+              >
+                {paymentCapabilities.qris_status === "production"
+                  ? "QRIS: Production"
+                  : paymentCapabilities.qris_status === "sandbox"
+                    ? "QRIS: Mode Sandbox"
+                    : "POS Mode Tunai"}
+              </Badge>
+            ) : null}
             {capabilities ? (
               <FeatureStatusBadge
                 status={capabilities.voice_ai.status}
@@ -753,6 +826,18 @@ export function PosFeature() {
           </div>
         }
       />
+
+      {paymentCapabilities && !paymentCapabilities.qris_enabled ? (
+        <Alert
+          tone="info"
+          title="POS Berjalan dalam Mode Tunai"
+          message={
+            currentUser?.role === "store_owner"
+              ? `${paymentCapabilities.qris_message} Hubungkan akun Midtrans toko di menu Pengaturan -> Pembayaran (QRIS) bila ingin mengaktifkan QRIS Dinamis.`
+              : paymentCapabilities.qris_message
+          }
+        />
+      ) : null}
 
       {capabilities ? (
         <Alert
@@ -1434,15 +1519,21 @@ export function PosFeature() {
                       </Button>
                     </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    fullWidth
-                    isLoading={isPaymentBusy}
-                    onClick={() => void handleRetryGenerateQRIS()}
-                    leftIcon={<CreditCard className="h-4 w-4" />}
-                  >
-                    Atau Buat QRIS Dinamis
-                  </Button>
+                  {paymentCapabilities?.qris_enabled !== false ? (
+                    <Button
+                      variant="outline"
+                      fullWidth
+                      isLoading={isPaymentBusy}
+                      onClick={() => void handleRetryGenerateQRIS()}
+                      leftIcon={<CreditCard className="h-4 w-4" />}
+                    >
+                      Atau Buat QRIS Dinamis
+                    </Button>
+                  ) : (
+                    <p className="text-center text-xs text-text-muted">
+                      QRIS Dinamis nonaktif (Midtrans belum terhubung/terverifikasi). Pembayaran Tunai tetap aktif.
+                    </p>
+                  )}
                 </div>
               )}
             </Card>
@@ -1669,7 +1760,7 @@ export function PosFeature() {
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant={paymentCapabilities?.qris_enabled === false ? "primary" : "outline"}
               size="sm"
               isLoading={isCartBusy}
               onClick={() => void handleConfirmCheckoutForCash()}
@@ -1677,15 +1768,17 @@ export function PosFeature() {
             >
               Konfirmasi &amp; Bayar Tunai
             </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              isLoading={isCartBusy}
-              onClick={() => void handleConfirmCheckoutAndGenerateQRIS()}
-            >
-              Ya, Konfirmasi &amp; Buat QRIS
-            </Button>
+            {paymentCapabilities?.qris_enabled !== false ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                isLoading={isCartBusy}
+                onClick={() => void handleConfirmCheckoutAndGenerateQRIS()}
+              >
+                Ya, Konfirmasi &amp; Buat QRIS
+              </Button>
+            ) : null}
           </div>
         }
       >

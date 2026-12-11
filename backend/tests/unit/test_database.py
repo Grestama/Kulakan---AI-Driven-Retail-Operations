@@ -65,6 +65,7 @@ def test_app_metadata_contains_expected_phase12_tables() -> None:
         "payment_attempts",
         "payment_notification_events",
         "payment_status_histories",
+        "store_payment_configs",
         "stock_reservations",
         "ocr_documents",
         "ocr_extractions",

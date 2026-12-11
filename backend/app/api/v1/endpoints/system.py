@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import shutil
+import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.core.config.settings import Settings
 from app.core.security.dependencies import AuthContext, get_current_auth_context
-from app.shared.dependencies.database import get_settings_dependency
+from app.db.models.payment_config import StorePaymentConfig
+from app.shared.dependencies.database import get_db_session, get_settings_dependency
 
 router = APIRouter()
 
@@ -237,7 +242,55 @@ def _build_whatsapp_capability(settings: Settings) -> WhatsAppCapabilityInfo:
     )
 
 
-def _build_qris_capability(settings: Settings) -> QRISCapabilityInfo:
+def _build_qris_capability(
+    settings: Settings,
+    *,
+    db: Session | None = None,
+    store_id: uuid.UUID | None = None,
+) -> QRISCapabilityInfo:
+    if db is not None and store_id is not None:
+        enabled_cfg: StorePaymentConfig | None = None
+        try:
+            enabled_cfg = db.scalars(
+                select(StorePaymentConfig).where(
+                    StorePaymentConfig.store_id == store_id,
+                    StorePaymentConfig.provider == "midtrans",
+                    StorePaymentConfig.is_enabled.is_(True),
+                    StorePaymentConfig.is_active_version.is_(True),
+                    StorePaymentConfig.revoked_at.is_(None),
+                )
+            ).first()
+        except SQLAlchemyError:
+            enabled_cfg = None
+        if enabled_cfg is not None:
+            if enabled_cfg.verification_status == "verified":
+                is_prod = enabled_cfg.environment == "production"
+                return QRISCapabilityInfo(
+                    status="live" if is_prod else "simulated",
+                    label="Berjalan (Production)" if is_prod else "Mode Sandbox (Uji Coba)",
+                    detail=(
+                        "Akun Midtrans merchant toko ini aktif dengan verifikasi webhook SHA-512."
+                        if is_prod
+                        else "Slot Midtrans Sandbox toko ini aktif untuk uji coba QRIS Dinamis."
+                    ),
+                    is_optional=True,
+                    provider="midtrans",
+                    server_webhook_verification_configured=True,
+                    verification_method="server_webhook_sha512",
+                )
+            return QRISCapabilityInfo(
+                status="not_configured",
+                label="Perlu Uji Koneksi",
+                detail=(
+                    "Kredensial Midtrans toko belum terverifikasi; "
+                    "pembayaran tunai POS tetap aktif sepenuhnya."
+                ),
+                is_optional=True,
+                provider="midtrans",
+                server_webhook_verification_configured=False,
+                verification_method="server_webhook_sha512",
+            )
+
     webhook_ok = any(_is_usable_value(key) for key in settings.midtrans_signature_secret_keys)
     server_key_raw = (
         settings.midtrans_server_key.get_secret_value() if settings.midtrans_server_key else None
@@ -301,17 +354,17 @@ def _build_google_auth_capability(settings: Settings) -> GoogleAuthCapabilityInf
 )
 def get_system_capabilities(
     actor: AuthContext = Depends(get_current_auth_context),
+    db: Session = Depends(get_db_session),
     settings: Settings = Depends(get_settings_dependency),
 ) -> SystemCapabilitiesResponse:
-    """Expose honest module readiness metadata without secrets or database queries."""
-    _ = actor
+    """Expose honest module readiness metadata without secrets or credential exposure."""
     return SystemCapabilitiesResponse(
         product_focus="nota_pintar",
         environment=settings.app_env,
         ocr=_build_ocr_capability(settings),
         voice_ai=_build_voice_capability(settings),
         whatsapp=_build_whatsapp_capability(settings),
-        qris_payment=_build_qris_capability(settings),
+        qris_payment=_build_qris_capability(settings, db=db, store_id=actor.store_id),
         google_auth=_build_google_auth_capability(settings),
         storage=StorageCapabilityInfo(
             provider=settings.storage_provider,

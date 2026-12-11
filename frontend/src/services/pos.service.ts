@@ -16,6 +16,7 @@ import type {
   VoiceCapabilitiesResponse,
   VoiceProcessResponse,
 } from "@/types/pos";
+import type { POSPaymentCapabilitiesResponse } from "@/types/paymentConfig";
 
 export const voiceService = {
   async getCapabilities(): Promise<VoiceCapabilitiesResponse> {
@@ -129,6 +130,10 @@ export const posService = {
 };
 
 export const paymentService = {
+  async getCapabilities(): Promise<POSPaymentCapabilitiesResponse> {
+    return apiClient.get<POSPaymentCapabilitiesResponse>("/payments/capabilities");
+  },
+
   async createQRISPayment(saleId: string, idempotencyKey: string): Promise<PaymentRecord> {
     return apiClient.post<PaymentRecord>("/payments/qris", {
       sale_id: saleId,

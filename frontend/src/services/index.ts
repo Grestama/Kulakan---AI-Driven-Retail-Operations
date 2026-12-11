@@ -2,6 +2,7 @@ export { authService } from "@/services/auth.service";
 export { userService } from "@/services/user.service";
 export { dashboardService } from "@/services/dashboard.service";
 export { notificationService } from "@/services/notification.service";
+export { paymentConfigService } from "@/services/paymentConfig.service";
 export { productService } from "@/services/product.service";
 export { inventoryService } from "@/services/inventory.service";
 export { kitchenService } from "@/services/kitchen.service";

@@ -9,10 +9,15 @@ from app.integrations.midtrans.base import (
     PaymentProvider,
     parse_midtrans_timestamp,
 )
+from app.integrations.midtrans.circuit_breaker import (
+    MerchantCircuitBreaker,
+    get_merchant_circuit_breaker,
+)
 from app.integrations.midtrans.client import (
     MidtransCoreAPIClient,
     MidtransRequestBuilder,
     MidtransResponseMapper,
+    normalize_midtrans_idempotency_key,
 )
 from app.integrations.midtrans.factory import (
     create_payment_provider,
@@ -30,6 +35,7 @@ __all__ = [
     "GatewayQRISChargeResult",
     "GatewayQRISItemDetail",
     "GatewayTransactionStatusResult",
+    "MerchantCircuitBreaker",
     "MidtransCoreAPIClient",
     "MidtransRequestBuilder",
     "MidtransResponseMapper",
@@ -39,5 +45,7 @@ __all__ = [
     "compute_midtrans_signature",
     "create_payment_provider",
     "create_signature_verifier",
+    "get_merchant_circuit_breaker",
+    "normalize_midtrans_idempotency_key",
     "parse_midtrans_timestamp",
 ]

@@ -2,10 +2,11 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
+from app.core.config.settings import Settings
 from app.core.security.dependencies import (
     AuthContext,
     assert_store_parameter_matches_scope,
@@ -20,11 +21,19 @@ from app.modules.notifications.schemas import (
     UpdateNotificationSettingsRequest,
 )
 from app.modules.notifications.service import NotificationService
+from app.modules.payments.config_service import (
+    MidtransEnvironment,
+    SetActivePaymentEnvironmentRequest,
+    StorePaymentConfigService,
+    StorePaymentGatewaySettingsResponse,
+    TestMidtransConnectionResponse,
+    UpsertMidtransConfigRequest,
+)
 from app.modules.suppliers.partner_token import (
     StorePartnerTokenResponse,
     StorePartnerTokenService,
 )
-from app.shared.dependencies.database import get_db_session
+from app.shared.dependencies.database import get_db_session, get_settings_dependency
 from app.shared.exceptions.base import NotFoundError, ValidationAppError
 
 router = APIRouter()
@@ -199,3 +208,106 @@ def refresh_store_partner_token(
 ) -> StorePartnerTokenResponse:
     """Regenerate a new unique 6-char UMKM Partner Token, immediately invalidating the old one."""
     return StorePartnerTokenService(db).refresh_store_token(actor, store_id=store_id)
+
+
+@router.get(
+    "/payment-gateway",
+    response_model=StorePaymentGatewaySettingsResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def get_payment_gateway_settings(
+    request: Request,
+    store_id: uuid.UUID | None = Query(default=None),
+    actor: AuthContext = Depends(_require_settings_manage),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> StorePaymentGatewaySettingsResponse:
+    """Return Owner-only secret-free status & masked keys for Midtrans Sandbox/Production."""
+    return StorePaymentConfigService(
+        db,
+        settings,
+        transport=getattr(request.app.state, "payment_transport", None),
+    ).get_gateway_settings(actor, store_id=store_id)
+
+
+@router.put(
+    "/payment-gateway/{environment}",
+    response_model=StorePaymentGatewaySettingsResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def upsert_payment_gateway_config(
+    request: Request,
+    environment: MidtransEnvironment,
+    payload: UpsertMidtransConfigRequest,
+    actor: AuthContext = Depends(_require_settings_manage),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> StorePaymentGatewaySettingsResponse:
+    """Connect or rotate Owner-owned Midtrans Server Key for `sandbox` or `production`."""
+    return StorePaymentConfigService(
+        db,
+        settings,
+        transport=getattr(request.app.state, "payment_transport", None),
+    ).upsert_environment_config(actor, environment, payload)
+
+
+@router.post(
+    "/payment-gateway/{environment}/test",
+    response_model=TestMidtransConnectionResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def test_payment_gateway_connection(
+    request: Request,
+    environment: MidtransEnvironment,
+    store_id: uuid.UUID | None = Query(default=None),
+    actor: AuthContext = Depends(_require_settings_manage),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> TestMidtransConnectionResponse:
+    """Verify stored Midtrans Server Key & environment via lightweight Core API status check."""
+    return StorePaymentConfigService(
+        db,
+        settings,
+        transport=getattr(request.app.state, "payment_transport", None),
+    ).test_connection(actor, environment, store_id=store_id)
+
+
+@router.post(
+    "/payment-gateway/active-environment",
+    response_model=StorePaymentGatewaySettingsResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def set_active_payment_gateway_environment(
+    request: Request,
+    payload: SetActivePaymentEnvironmentRequest,
+    actor: AuthContext = Depends(_require_settings_manage),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> StorePaymentGatewaySettingsResponse:
+    """Switch active QRIS slot (`sandbox` | `production`) or set null for Cash-only POS."""
+    return StorePaymentConfigService(
+        db,
+        settings,
+        transport=getattr(request.app.state, "payment_transport", None),
+    ).set_active_environment(actor, payload)
+
+
+@router.delete(
+    "/payment-gateway/{environment}",
+    response_model=StorePaymentGatewaySettingsResponse,
+    dependencies=[Depends(require_store_scope)],
+)
+def revoke_payment_gateway_config(
+    request: Request,
+    environment: MidtransEnvironment,
+    store_id: uuid.UUID | None = Query(default=None),
+    actor: AuthContext = Depends(_require_settings_manage),
+    db: Session = Depends(get_db_session),
+    settings: Settings = Depends(get_settings_dependency),
+) -> StorePaymentGatewaySettingsResponse:
+    """Revoke stored Midtrans credential for `environment` (POS Cash remains active)."""
+    return StorePaymentConfigService(
+        db,
+        settings,
+        transport=getattr(request.app.state, "payment_transport", None),
+    ).revoke_environment_config(actor, environment, store_id=store_id)
