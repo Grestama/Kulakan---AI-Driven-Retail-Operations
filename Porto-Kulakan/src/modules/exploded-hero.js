@@ -111,12 +111,39 @@ export function initExplodedHero() {
     gsap.set(rays, { opacity: 0 });
     gsap.set(core, { scale: 1, rotateX: 0, force3D: true });
 
+    const stageEl = stageShell.querySelector('.exploded-stage');
+
+    // Pin stage centered inside the usable viewport BELOW the floating fixed navbar
+    const getPinStart = () => {
+      const nav = document.querySelector('.navbar-inner, .navbar, header');
+      const navBottom = nav ? Math.ceil(nav.getBoundingClientRect().bottom) : 80;
+      const safeTop = Math.max(84, navBottom + 12);
+      const usableHeight = Math.max(360, window.innerHeight - safeTop - 12);
+      const pinCenterY = Math.round(safeTop + usableHeight / 2);
+      return `center ${pinCenterY}px`;
+    };
+
+    const getVerticalFactor = () => {
+      const h = stageEl?.clientHeight || 540;
+      return Math.min(1, Math.max(0.74, h / 540));
+    };
+
+    const getFragScale = () => {
+      const h = stageEl?.clientHeight || 540;
+      return h < 455 ? 0.9 : h < 500 ? 0.95 : 1;
+    };
+
+    const getCoreScale = () => {
+      const h = stageEl?.clientHeight || 540;
+      return h < 455 ? 0.78 : h < 500 ? 0.83 : 0.87;
+    };
+
     const tl = gsap.timeline({
       defaults: { ease: 'power2.out' },
       scrollTrigger: {
         id: 'kulakan-exploded-hero',
         trigger: stageShell,
-        start: 'center center',
+        start: getPinStart,
         end: '+=960',
         pin: true,
         pinSpacing: true,
@@ -141,7 +168,7 @@ export function initExplodedHero() {
     tl.to(
       core,
       {
-        scale: 0.87,
+        scale: getCoreScale,
         rotateX: 4,
         duration: 0.85,
         ease: 'power2.inOut',
@@ -166,19 +193,21 @@ export function initExplodedHero() {
       const vec = (key && FRAGMENT_VECTORS[key]) || { x: 0, y: 0, rot: 0 };
       const startAt = 0.05 + idx * 0.045;
 
-      // Scale horizontal spread slightly for narrower desktop viewports (980px-1160px)
+      // Scale horizontal & vertical spread dynamically for narrower/shorter desktop viewports
       const getSpreadX = () => {
         const w = stageShell.clientWidth || 1100;
         const factor = Math.min(1, Math.max(0.76, (w - 80) / 1040));
         return Math.round(vec.x * factor);
       };
 
+      const getSpreadY = () => Math.round(vec.y * getVerticalFactor());
+
       tl.to(
         frag,
         {
           x: getSpreadX,
-          y: vec.y,
-          scale: 1,
+          y: getSpreadY,
+          scale: getFragScale,
           rotation: vec.rot,
           opacity: 1,
           duration: 0.65,
