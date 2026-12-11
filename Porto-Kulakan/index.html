@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kulakan — Platform AI Inventori Batch FEFO &amp; Operasional UMKM Indonesia</title>
+    <meta
+      name="description"
+      content="Kulakan adalah platform Web &amp; WhatsApp berbasis AI untuk efisiensi inventori batch FEFO, Vision OCR nota fisik, Voice POS Bahasa Indonesia &amp; Jawa, Dynamic QRIS, serta Portal Pemasok UMKM Indonesia."
+    />
+    <meta name="theme-color" content="#39455B" />
+    <script>
+      try {
+        var t = localStorage.getItem('kulakan-showcase-theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+          if (t === 'dark') {
+            var mc = document.querySelector('meta[name="theme-color"]');
+            if (mc) mc.setAttribute('content', '#111720');
+          }
+        }
+      } catch (e) {}
+    </script>
+    <link rel="icon" type="image/png" href="/assets/Logo_Kulakan_favicon.png" />
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:title" content="Kulakan — Platform AI Inventori FEFO &amp; Operasional UMKM" />
+    <meta
+      property="og:description"
+      content="Efisiensi stok batch FEFO, Vision OCR nota fisik, Voice POS, Dynamic QRIS, dan Portal Pemasok transparan via Web &amp; WhatsApp."
+    />
+    <meta property="og:image" content="/og-kulakan.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kulakan — Official Product Showcase" />
+    <meta
+      name="twitter:description"
+      content="Platform Web &amp; WhatsApp berbasis AI untuk efisiensi inventori batch FEFO dan keamanan operasional UMKM Indonesia."
+    />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Kulakan",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web, WhatsApp",
+        "inLanguage": "id",
+        "author": {
+          "@type": "Person",
+          "name": "Grestama Naufal Tsabit",
+          "jobTitle": "Founder, CEO & Developer",
+          "affiliation": "Telkom University"
+        },
+        "description": "Platform Web & WhatsApp berbasis AI untuk efisiensi inventori batch FEFO, Vision OCR, Voice POS, Dynamic QRIS, dan transparansi pemasok UMKM Indonesia."
+      }
+    </script>
+
+    <!-- Fonts (Synced with Kulakan Application: Plus Jakarta Sans + JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Critical Anti-FOUC Base & Render-Blocking Stylesheet -->
+    <style>
+      html { background: #f3f4f7; color: #253042; font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      html[data-theme="dark"] { background: #111720; color: #e8edf4; }
+    </style>
+    <link rel="stylesheet" href="/src/styles/bundle.css" />
+
+    <!-- Entry Point -->
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <canvas id="dynamic-bg" aria-hidden="true"></canvas>
+    <div id="navbar-placeholder"></div>
+
+    <main id="swup" class="transition-fade">
+      <div id="main-content">
+        <!-- ============================================================
+             1. MINIMALIST SCROLL-DRIVEN EXPLODED VIEW HERO
+             ============================================================ -->
+        <section class="exploded-hero" id="home" aria-labelledby="hero-title">
+          <div class="container">
+            <div class="exploded-intro">
+              <span class="exploded-eyebrow" data-hero-item>
+                <span class="exploded-eyebrow-dot" aria-hidden="true"></span>
+                Web &amp; WhatsApp AI &bull; UMKM &amp; Pemasok
+              </span>
+
+              <h1 id="hero-title" data-hero-item>
+                Satu Sistem. <span>Semua Operasional</span> UMKM.
+              </h1>
+
+              <p class="exploded-lead" data-hero-item>
+                Scroll ke bawah untuk membedah 6 modul inti dari web utama Kulakan.
+              </p>
+
+              <div class="exploded-cta-row" data-hero-item>
+                <a href="#try-kulakan" class="btn btn-primary magnetic">
+                  Coba Demo 3D
+                  <i data-feather="play" aria-hidden="true"></i>
+                </a>
+                <a
+                  href="http://localhost:3000/login"
+                  data-kulakan-launch="/login"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-no-swup
+                  class="btn btn-navy magnetic"
+                >
+                  Buka Web Utama
+                  <i data-feather="external-link" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+
+            <!-- Scroll-Scrubbed Exploded View Stage -->
+            <div class="exploded-stage-shell" id="exploded-stage-shell" data-hero-item>
+              <div class="exploded-stage">
+                <!-- Connector Rays (Radiate outward on scroll) -->
+                <svg
+                  class="exploded-rays"
+                  viewBox="0 0 1000 540"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <line class="exploded-ray" data-ray="prioritas" x1="500" y1="270" x2="205" y2="112" />
+                  <line class="exploded-ray" data-ray="ocr" x1="500" y1="270" x2="795" y2="112" />
+                  <line class="exploded-ray" data-ray="voice" x1="500" y1="270" x2="180" y2="272" />
+                  <line class="exploded-ray" data-ray="qris" x1="500" y1="270" x2="820" y2="272" />
+                  <line class="exploded-ray" data-ray="fefo" x1="500" y1="270" x2="215" y2="432" />
+                  <line class="exploded-ray" data-ray="supplier" x1="500" y1="270" x2="785" y2="432" />
+                </svg>
+
+                <!-- Center Assembled Core Frame -->
+                <div class="exploded-core" id="exploded-core" aria-label="Tampilan inti aplikasi Kulakan">
+                  <div class="exploded-core-bar">
+                    <div class="exploded-core-dots" aria-hidden="true">
+                      <span></span><span></span><span></span>
+                    </div>
+                    <img
+                      src="/assets/Logo_Kulakan_wordmark_darkbg.png"
+                      alt="Kulakan"
+                      class="exploded-core-logo"
+                    />
+                    <span class="exploded-core-pill">/dashboard</span>
+                  </div>
+
+                  <div class="exploded-core-body">
+                    <div class="exploded-core-kpis">
+                      <div class="exploded-core-kpi">
+                        <small>Pakai Dulu</small>
+                        <strong>3 Batch</strong>
+                      </div>
+                      <div class="exploded-core-kpi exploded-core-kpi--coral">
+                        <small>Beli Besok</small>
+                        <strong>2 Bahan</strong>
+                      </div>
+                      <div class="exploded-core-kpi exploded-core-kpi--green">
+                        <small>Pemasok</small>
+                        <strong>Sinkron</strong>
+                      </div>
+                    </div>
+
+                    <div class="exploded-core-list">
+                      <div class="exploded-core-row">
+                        <span>Ayam Fillet &bull; #091</span>
+                        <b>Sisa 1 hr</b>
+                      </div>
+                      <div class="exploded-core-row">
+                        <span>Bakpia Bu Sari &bull; #094</span>
+                        <b>FEFO #1</b>
+                      </div>
+                      <div class="exploded-core-row">
+                        <span>Minyak Goreng &bull; Pemasok A</span>
+                        <b>Harga +6,5%</b>
+                      </div>
+                    </div>
+
+                    <div class="exploded-core-foot">
+                      <span class="exploded-core-live">Web &amp; WhatsApp Aktif</span>
+                      <span>6 Modul Terhubung</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 6 Minimalist Exploded Feature Fragments -->
+                <div class="exploded-fragments" aria-label="Pecahan fitur utama Kulakan">
+                  <button
+                    type="button"
+                    class="exploded-frag exploded-frag--coral"
+                    data-frag="prioritas"
+                    data-demo-route="/dashboard"
+                  >
+                    <div class="exploded-frag-head">
+                      <span class="exploded-frag-id">
+                        <span class="exploded-frag-icon" aria-hidden="true">
+                          <i data-feather="layout"></i>
+                        </span>
+                        <span class="exploded-frag-title">Prioritas Hari Ini</span>
+                      </span>
+                      <span class="exploded-frag-tag">Dashboard</span>
+                    </div>
+                    <div class="exploded-frag-visual">
+                      <span>Pakai &bull; Beli &bull; Harga</span>
+                      <strong>Auto</strong>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="exploded-frag"
+                    data-frag="ocr"
+                    data-demo-route="/ocr"
+                  >
+                    <div class="exploded-frag-head">
+                      <span class="exploded-frag-id">
+                        <span class="exploded-frag-icon" aria-hidden="true">
+                          <i data-feather="camera"></i>
+                        </span>
+                        <span class="exploded-frag-title">Vision OCR Nota</span>
+                      </span>
+                      <span class="exploded-frag-tag">HITL</span>
+                    </div>
+                    <div class="exploded-frag-visual">
+                      <span>Foto Nota &rarr; Stok</span>
+                      <strong>3 Item &#10003;</strong>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="exploded-frag exploded-frag--dark"
+                    data-frag="voice"
+                    data-demo-route="/pos"
+                  >
+                    <div class="exploded-frag-head">
+                      <span class="exploded-frag-id">
+                        <span class="exploded-frag-icon" aria-hidden="true">
+                          <i data-feather="mic"></i>
+                        </span>
+                        <span class="exploded-frag-title">Voice POS</span>
+                      </span>
+                      <span class="exploded-frag-tag">ID &amp; Jawa</span>
+                    </div>
+                    <div class="exploded-frag-visual">
+                      <span class="exploded-wave" aria-hidden="true">
+                        <i></i><i></i><i></i><i></i><i></i>
+                      </span>
+                      <strong>&ldquo;Bakpia loro&rdquo;</strong>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="exploded-frag"
+                    data-frag="qris"
+                    data-demo-route="/pos"
+                  >
+                    <div class="exploded-frag-head">
+                      <span class="exploded-frag-id">
+                        <span class="exploded-frag-icon" aria-hidden="true">
+                          <i data-feather="shield"></i>
+                        </span>
+                        <span class="exploded-frag-title">Dynamic QRIS</span>
+                      </span>
+                      <span class="exploded-frag-tag">Aman</span>
+                    </div>
+                    <div class="exploded-frag-visual">
+                      <span>Anti Bukti Palsu</span>
+                      <strong>Lunas &#10003;</strong>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="exploded-frag"
+                    data-frag="fefo"
+                    data-demo-route="/inventory"
+                  >
+                    <div class="exploded-frag-head">
+                      <span class="exploded-frag-id">
+                        <span class="exploded-frag-icon" aria-hidden="true">
+                          <i data-feather="clock"></i>
+                        </span>
+                        <span class="exploded-frag-title">Batch FEFO</span>
+                      </span>
+                      <span class="exploded-frag-tag">SDG 12</span>
+                    </div>
+                    <div class="exploded-frag-visual">
+                      <span class="exploded-meter" aria-hidden="true"><span></span></span>
+                      <strong>Sisa 1 hr</strong>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="exploded-frag exploded-frag--coral"
+                    data-frag="supplier"
+                    data-demo-route="/supplier-portal"
+                  >
+                    <div class="exploded-frag-head">
+                      <span class="exploded-frag-id">
+                        <span class="exploded-frag-icon" aria-hidden="true">
+                          <i data-feather="truck"></i>
+                        </span>
+                        <span class="exploded-frag-title">Portal Pemasok</span>
+                      </span>
+                      <span class="exploded-frag-tag">6 Tab QR</span>
+                    </div>
+                    <div class="exploded-frag-visual">
+                      <span>Terjual 142 Unit</span>
+                      <strong>Bagi 80%</strong>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Minimal Scroll Progress HUD (Desktop) -->
+              <div class="exploded-hud" aria-hidden="true">
+                <span class="exploded-hud-pill">
+                  <span class="exploded-hud-track">
+                    <span class="exploded-hud-fill" id="exploded-hud-fill"></span>
+                  </span>
+                  <span id="exploded-hud-label">Scroll untuk memecah fitur</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             2. SEJARAH & VALIDASI LAPANGAN (RINGKAS & VISUAL)
+             ============================================================ -->
+        <section class="section" id="story" aria-labelledby="story-heading">
+          <div class="container">
+            <div class="section-head" data-reveal="fade-up">
+              <span class="kicker">Sejarah &amp; Validasi</span>
+              <h2 id="story-heading">
+                Lahir dari <span>Riset Lapangan</span> UMKM
+              </h2>
+              <p>
+                Berangkat dari wawancara langsung 1 Desember 2026 di Yogyakarta untuk
+                memutus tiga kebocoran harian UMKM kuliner.
+              </p>
+            </div>
+
+            <!-- 3 Core Problems (Balanced 3-col grid, 1 crisp line each) -->
+            <div class="problem-grid">
+              <article class="problem-card" data-reveal="fade-up">
+                <div class="problem-top">
+                  <div class="problem-icon" aria-hidden="true">
+                    <i data-feather="file-text"></i>
+                  </div>
+                  <span class="problem-num">01</span>
+                </div>
+                <h3>Nota &plusmn;70 Menit/Malam</h3>
+                <p>Belanja multi-pemasok menumpuk rekap manual tiap tutup toko.</p>
+              </article>
+
+              <article class="problem-card" data-reveal="fade-up">
+                <div class="problem-top">
+                  <div class="problem-icon" aria-hidden="true">
+                    <i data-feather="clock"></i>
+                  </div>
+                  <span class="problem-num">02</span>
+                </div>
+                <h3>Bahan Cepat Kedaluwarsa</h3>
+                <p>Ayam (2 hari), susu, roti &amp; kue rawan basi tanpa batch FEFO.</p>
+              </article>
+
+              <article class="problem-card" data-reveal="fade-up">
+                <div class="problem-top">
+                  <div class="problem-icon" aria-hidden="true">
+                    <i data-feather="shield-off"></i>
+                  </div>
+                  <span class="problem-num">03</span>
+                </div>
+                <h3>Kas Bocor &amp; QRIS Palsu</h3>
+                <p>Operator kewalahan di jam ramai &amp; QRIS statis rawan manipulasi.</p>
+              </article>
+            </div>
+
+            <!-- Field Validation Interviews (1 Des 2026) -->
+            <div class="validation-grid" id="problems">
+              <article class="validation-card" data-reveal="fade-up">
+                <div class="validation-head">
+                  <div>
+                    <h3>Kedai Smart</h3>
+                    <small>Abdal Farid Wijaya &bull; Kasir / Barista</small>
+                  </div>
+                  <span class="status-pill status-pill--info">Multi-Pemasok</span>
+                </div>
+                <p class="validation-quote">
+                  Nota kertas terpisah tiap 1&ndash;2 hari memicu kehabisan mendadak pada
+                  roti, susu, sosis, dan kemasan.
+                </p>
+                <div class="validation-tags">
+                  <span>Vision OCR Nota</span>
+                  <span>Pantauan Expired</span>
+                </div>
+              </article>
+
+              <article class="validation-card" data-reveal="fade-up">
+                <div class="validation-head">
+                  <div>
+                    <h3>Sate Taichan Juang</h3>
+                    <small>Muhammad Raffi &bull; Pemilik &amp; Solo Operator</small>
+                  </div>
+                  <span class="status-pill status-pill--warn">Solo Operator</span>
+                </div>
+                <p class="validation-quote">
+                  Rekap malam hingga 70 menit, ayam tahan maks. 2 hari, dan pernah menemui
+                  bukti QRIS statis palsu.
+                </p>
+                <div class="validation-tags">
+                  <span>Voice POS ID/Jawa</span>
+                  <span>FEFO &amp; Dynamic QRIS</span>
+                </div>
+              </article>
+            </div>
+
+            <!-- 3-Layer AI + SDG 8, 9, 12 -->
+            <div class="sdg-grid" id="about">
+              <article class="sdg-card" data-reveal="fade-up">
+                <span class="sdg-badge">LAPIS 01 &bull; SDG 9</span>
+                <h3>Input AI Tanpa Hambatan</h3>
+                <p>Foto nota (OCR) &amp; kasir suara (ID/Jawa) langsung via Web &amp; WA.</p>
+              </article>
+
+              <article class="sdg-card" data-reveal="fade-up">
+                <span class="sdg-badge">LAPIS 02 &bull; SDG 12</span>
+                <h3>Batch FEFO &amp; Deteksi Harga</h3>
+                <p>Prioritas pakai dulu, belanja besok, dan pantau harga naik.</p>
+              </article>
+
+              <article class="sdg-card" data-reveal="fade-up">
+                <span class="sdg-badge">LAPIS 03 &bull; SDG 8</span>
+                <h3>HITL &amp; Portal Pemasok</h3>
+                <p>Verifikasi manusia wajib plus akses transparan bagi pemasok.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             3. TRY ME — 3D INTERACTIVE LAPTOP (UMKM & SUPPLIER DEMO)
+             ============================================================ -->
+        <section class="section try-section" id="try-kulakan" aria-labelledby="try-heading">
+          <div class="container">
+            <div class="try-head" data-reveal="fade-up">
+              <span class="kicker">Pratinjau Aplikasi</span>
+              <h2 id="try-heading">
+                Coba Tampilan <span>Mitra UMKM</span> &amp; <span>Pemasok</span>
+              </h2>
+              <p>
+                Beralih antara ruang kerja Mitra UMKM dan Portal Pemasok dalam satu klik.
+              </p>
+
+              <!-- One-Click Workspace Role Switcher -->
+              <div style="display:flex;justify-content:center;margin-top:1.15rem;">
+                <div class="try-role-switch" role="group" aria-label="Pilih sudut pandang demo Kulakan">
+                  <button
+                    type="button"
+                    class="try-role-btn active"
+                    data-try-workspace="umkm"
+                    aria-pressed="true"
+                  >
+                    <i data-feather="store" style="width:15px;height:15px;" aria-hidden="true"></i>
+                    Mode Mitra UMKM
+                  </button>
+                  <button
+                    type="button"
+                    class="try-role-btn try-role-btn--supplier"
+                    data-try-workspace="supplier"
+                    aria-pressed="false"
+                  >
+                    <i data-feather="truck" style="width:15px;height:15px;" aria-hidden="true"></i>
+                    Mode Pemasok
+                  </button>
+                </div>
+              </div>
+
+              <div class="try-cta-bar">
+                <a
+                  href="http://localhost:3000/login"
+                  data-kulakan-launch="/login"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-no-swup
+                  class="btn btn-primary magnetic"
+                >
+                  Buka Web Utama UMKM
+                  <i data-feather="external-link" aria-hidden="true"></i>
+                </a>
+                <a
+                  href="http://localhost:3000/supplier-portal"
+                  data-kulakan-launch="/supplier-portal"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-no-swup
+                  class="btn btn-navy magnetic"
+                >
+                  Buka Portal Pemasok
+                  <i data-feather="external-link" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+
+            <!-- 3D View Controls -->
+            <div class="laptop-controls" data-reveal="fade-up">
+              <div class="laptop-mode-group" role="group" aria-label="Mode sudut tampilan laptop 3D">
+                <button type="button" class="laptop-mode-btn active" data-laptop-mode="interactive" aria-pressed="true">3D Interaktif</button>
+                <button type="button" class="laptop-mode-btn" data-laptop-mode="studio" aria-pressed="false">Sudut Studio</button>
+                <button type="button" class="laptop-mode-btn" data-laptop-mode="focus" aria-pressed="false">Layar Datar</button>
+              </div>
+
+              <label class="laptop-angle-control" for="laptop-angle-slider">
+                <span>Putar 3D</span>
+                <input
+                  type="range"
+                  id="laptop-angle-slider"
+                  class="laptop-angle-slider"
+                  min="-22"
+                  max="22"
+                  step="1"
+                  value="-5"
+                />
+                <span class="laptop-angle-readout" id="laptop-angle-readout">-5&deg;</span>
+              </label>
+
+              <button type="button" class="laptop-expand-btn" id="laptop-expand-btn" aria-expanded="false">
+                <i data-feather="maximize-2" style="width:13px;height:13px;" aria-hidden="true"></i>
+                Perbesar Layar
+              </button>
+            </div>
+
+            <!-- 3D Perspective Laptop Stage -->
+            <div class="laptop-stage-wrap" id="laptop-stage-wrap">
+              <button type="button" class="laptop-expanded-close" id="laptop-expanded-close">
+                Tutup Layar Penuh (Esc) &times;
+              </button>
+
+              <div class="laptop-scene" id="laptop-scene">
+                <div class="laptop-rig" id="laptop-rig">
+                  <!-- Floating 3D Badges -->
+                  <div class="laptop-float-badge laptop-float-badge--tl" aria-hidden="true">
+                    <span class="laptop-float-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                      </svg>
+                    </span>
+                    <div>
+                      Prioritas FEFO
+                      <small>Pakai &amp; Beli Dulu</small>
+                    </div>
+                  </div>
+
+                  <div class="laptop-float-badge laptop-float-badge--br" aria-hidden="true">
+                    <span class="laptop-float-icon">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      </svg>
+                    </span>
+                    <div>
+                      Portal Pemasok
+                      <small>Stok &amp; Bagi Hasil</small>
+                    </div>
+                  </div>
+
+                  <!-- Laptop Lid & Interactive Screen -->
+                  <div class="laptop-lid">
+                    <div class="laptop-notch" aria-hidden="true">
+                      <span class="laptop-camera"></span>
+                      <span class="laptop-cam-led"></span>
+                    </div>
+
+                    <div class="laptop-screen">
+                      <div class="laptop-glare" id="laptop-glare" aria-hidden="true"></div>
+
+                      <!-- Simulated Browser Bar -->
+                      <div class="laptop-browser-bar">
+                        <div class="laptop-traffic" aria-hidden="true">
+                          <span></span><span></span><span></span>
+                        </div>
+                        <div class="laptop-nav-btns">
+                          <button type="button" class="laptop-chrome-btn" id="laptop-back-btn" aria-label="Halaman sebelumnya" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6" /></svg>
+                          </button>
+                          <button type="button" class="laptop-chrome-btn" id="laptop-fwd-btn" aria-label="Halaman berikutnya" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6" /></svg>
+                          </button>
+                        </div>
+
+                        <div class="laptop-url-bar" aria-label="Alamat rute simulasi Kulakan">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                          </svg>
+                          <span class="laptop-url-text">
+                            <span id="laptop-url-host">localhost:3000</span><span class="laptop-url-route" id="laptop-url-route">/dashboard</span>
+                          </span>
+                        </div>
+
+                        <button type="button" class="laptop-chrome-btn" id="laptop-screen-theme-btn" aria-label="Ubah tema layar laptop" title="Ubah tema layar laptop">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+                        </button>
+
+                        <a
+                          href="http://localhost:3000/dashboard"
+                          id="laptop-live-link"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-no-swup
+                          class="laptop-live-link"
+                        >
+                          Buka Live &#8599;
+                        </a>
+                      </div>
+
+                      <!-- Authentic Kulakan Mini-App Shell -->
+                      <div class="laptop-app-shell" id="laptop-app-shell" data-screen-theme="light">
+                        <aside class="kapp-sidebar" aria-label="Menu simulasi aplikasi Kulakan">
+                          <div class="kapp-brand">
+                            <img
+                              src="/assets/Logo_Kulakan_wordmark.png"
+                              alt="Kulakan"
+                              class="kapp-brand-logo kapp-brand-logo--light"
+                            />
+                            <img
+                              src="/assets/Logo_Kulakan_wordmark_darkbg.png"
+                              alt="Kulakan"
+                              class="kapp-brand-logo kapp-brand-logo--dark"
+                            />
+                          </div>
+
+                          <div class="kapp-nav">
+                            <div class="kapp-nav-label">Alur Utama</div>
+                            <button type="button" class="kapp-nav-btn active" data-kapp-route="/dashboard" aria-current="page">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
+                              Dashboard
+                            </button>
+                            <button type="button" class="kapp-nav-btn" data-kapp-route="/ocr">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
+                              Scan Nota
+                            </button>
+                            <button type="button" class="kapp-nav-btn" data-kapp-route="/inventory">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
+                              Stok &amp; Batch
+                            </button>
+
+                            <div class="kapp-nav-label">Pendukung</div>
+                            <button type="button" class="kapp-nav-btn" data-kapp-route="/products">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" /></svg>
+                              Katalog Bahan
+                            </button>
+                            <button type="button" class="kapp-nav-btn" data-kapp-route="/suppliers">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /></svg>
+                              Mitra Pemasok
+                            </button>
+                            <button type="button" class="kapp-nav-btn" data-kapp-route="/reports">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
+                              Laporan Keuangan
+                            </button>
+                            <button type="button" class="kapp-nav-btn" data-kapp-route="/settings">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+                              Pengaturan
+                            </button>
+
+                            <div class="kapp-nav-label">Modul Opsional</div>
+                            <button type="button" class="kapp-nav-btn" data-kapp-route="/pos">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /></svg>
+                              Kasir POS
+                            </button>
+                            <button type="button" class="kapp-nav-btn" data-kapp-route="/consignment">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6" /><rect x="15" y="3" width="6" height="6" /><rect x="3" y="15" width="6" height="6" /></svg>
+                              Konsinyasi
+                            </button>
+                          </div>
+
+                          <div class="kapp-side-foot">
+                            <button type="button" class="kapp-guide-pill" data-kapp-route="/guide">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg>
+                              Panduan &amp; FAQ
+                            </button>
+                            <div class="kapp-user-card">
+                              <span class="kapp-user-avatar">GR</span>
+                              <div class="kapp-user-meta">
+                                <strong>Grestama</strong>
+                                <span class="kapp-user-role">Pemilik Toko</span>
+                              </div>
+                            </div>
+                            <button type="button" class="kapp-supplier-switch-pill" data-kapp-route="/supplier-portal">
+                              <span>Portal Pemasok</span>
+                              <span>&rarr;</span>
+                            </button>
+                          </div>
+                        </aside>
+
+                        <div class="kapp-main">
+                          <div class="kapp-topbar">
+                            <div class="kapp-topbar-title">
+                              <span class="kapp-top-dot" aria-hidden="true"></span>
+                              <strong id="kapp-top-title">Dashboard Operasional</strong>
+                            </div>
+                            <div class="kapp-topbar-right">
+                              <span class="kapp-bell-btn" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
+                              </span>
+                              <span class="kapp-user-top-pill">
+                                <span>GR</span>
+                                Grestama
+                              </span>
+                            </div>
+                          </div>
+
+                          <div class="kapp-viewport" id="kapp-viewport" aria-live="polite"></div>
+                        </div>
+
+                        <div id="kapp-modal-root"></div>
+                        <div class="kapp-toast" id="kapp-toast" role="status" aria-live="polite"></div>
+                      </div>
+                    </div>
+
+                    <div class="laptop-bezel-label" aria-hidden="true">K U L A K A N</div>
+                  </div>
+
+                  <!-- 3D Aluminum Base & Keyboard Deck -->
+                  <div class="laptop-base" aria-hidden="true">
+                    <div class="laptop-hinge"></div>
+                    <div class="laptop-deck">
+                      <div class="laptop-keyboard"></div>
+                      <div class="laptop-trackpad"></div>
+                    </div>
+                    <div class="laptop-front-lip">
+                      <div class="laptop-thumb-notch"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="laptop-shadow" id="laptop-shadow" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <!-- Quick Route Launch Dock -->
+            <div class="try-dock" data-reveal="fade-up">
+              <p class="try-dock-label">Pilih modul untuk pratinjau di layar laptop atau buka langsung (&#8599;):</p>
+              <div class="try-dock-grid">
+                <div class="try-dock-card active" data-dock-route="/dashboard">
+                  <button type="button" class="try-dock-select">
+                    <span class="try-dock-icon"><i data-feather="layout" aria-hidden="true"></i></span>
+                    <span class="try-dock-meta"><strong>Dashboard UMKM</strong><span>/dashboard</span></span>
+                  </button>
+                  <a href="http://localhost:3000/dashboard" data-kulakan-launch="/dashboard" target="_blank" rel="noopener noreferrer" data-no-swup class="try-dock-ext" aria-label="Buka Dashboard di web utama">
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+
+                <div class="try-dock-card" data-dock-route="/supplier-portal">
+                  <button type="button" class="try-dock-select">
+                    <span class="try-dock-icon"><i data-feather="truck" aria-hidden="true"></i></span>
+                    <span class="try-dock-meta"><strong>Portal Pemasok</strong><span>/supplier-portal</span></span>
+                  </button>
+                  <a href="http://localhost:3000/supplier-portal" data-kulakan-launch="/supplier-portal" target="_blank" rel="noopener noreferrer" data-no-swup class="try-dock-ext" aria-label="Buka Portal Pemasok di web utama">
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+
+                <div class="try-dock-card" data-dock-route="/pos">
+                  <button type="button" class="try-dock-select">
+                    <span class="try-dock-icon"><i data-feather="mic" aria-hidden="true"></i></span>
+                    <span class="try-dock-meta"><strong>Voice POS &amp; QRIS</strong><span>/pos</span></span>
+                  </button>
+                  <a href="http://localhost:3000/pos" data-kulakan-launch="/pos" target="_blank" rel="noopener noreferrer" data-no-swup class="try-dock-ext" aria-label="Buka POS di web utama">
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+
+                <div class="try-dock-card" data-dock-route="/ocr">
+                  <button type="button" class="try-dock-select">
+                    <span class="try-dock-icon"><i data-feather="file-text" aria-hidden="true"></i></span>
+                    <span class="try-dock-meta"><strong>Scan Nota OCR</strong><span>/ocr</span></span>
+                  </button>
+                  <a href="http://localhost:3000/ocr" data-kulakan-launch="/ocr" target="_blank" rel="noopener noreferrer" data-no-swup class="try-dock-ext" aria-label="Buka OCR di web utama">
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+
+                <div class="try-dock-card" data-dock-route="/inventory">
+                  <button type="button" class="try-dock-select">
+                    <span class="try-dock-icon"><i data-feather="package" aria-hidden="true"></i></span>
+                    <span class="try-dock-meta"><strong>FEFO &amp; Dapur</strong><span>/inventory</span></span>
+                  </button>
+                  <a href="http://localhost:3000/inventory" data-kulakan-launch="/inventory" target="_blank" rel="noopener noreferrer" data-no-swup class="try-dock-ext" aria-label="Buka Inventori di web utama">
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+
+                <div class="try-dock-card" data-dock-route="/consignment">
+                  <button type="button" class="try-dock-select">
+                    <span class="try-dock-icon"><i data-feather="layers" aria-hidden="true"></i></span>
+                    <span class="try-dock-meta"><strong>Konsinyasi QR</strong><span>/consignment</span></span>
+                  </button>
+                  <a href="http://localhost:3000/consignment" data-kulakan-launch="/consignment" target="_blank" rel="noopener noreferrer" data-no-swup class="try-dock-ext" aria-label="Buka Konsinyasi di web utama">
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+
+                <div class="try-dock-card" data-dock-route="/reports">
+                  <button type="button" class="try-dock-select">
+                    <span class="try-dock-icon"><i data-feather="bar-chart-2" aria-hidden="true"></i></span>
+                    <span class="try-dock-meta"><strong>Laporan BI</strong><span>/reports</span></span>
+                  </button>
+                  <a href="http://localhost:3000/reports" data-kulakan-launch="/reports" target="_blank" rel="noopener noreferrer" data-no-swup class="try-dock-ext" aria-label="Buka Laporan di web utama">
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+
+                <div class="try-dock-card" data-dock-route="/guide">
+                  <button type="button" class="try-dock-select">
+                    <span class="try-dock-icon"><i data-feather="book-open" aria-hidden="true"></i></span>
+                    <span class="try-dock-meta"><strong>Panduan &amp; FAQ</strong><span>/guide</span></span>
+                  </button>
+                  <a href="http://localhost:3000/guide" data-kulakan-launch="/guide" target="_blank" rel="noopener noreferrer" data-no-swup class="try-dock-ext" aria-label="Buka Panduan di web utama">
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             4. DUA RUANG KERJA & ALUR RINGKAS (MINIMALIS)
+             ============================================================ -->
+        <section class="section" id="ekosistem" aria-labelledby="dual-exp-heading">
+          <div class="container">
+            <div class="section-head" data-reveal="fade-up">
+              <span class="kicker">Ekosistem Terhubung</span>
+              <h2 id="dual-exp-heading">
+                Satu Data untuk <span>UMKM</span> &amp; <span>Pemasok</span>
+              </h2>
+            </div>
+
+            <div class="dual-exp-grid">
+              <!-- UMKM Card -->
+              <article class="dual-exp-card dual-exp-card--store" data-reveal="fade-up">
+                <div class="dual-exp-head">
+                  <span class="dual-exp-icon" aria-hidden="true">
+                    <i data-feather="store"></i>
+                  </span>
+                  <div>
+                    <span class="dual-exp-eyebrow">Mitra UMKM &bull; Web &amp; WA</span>
+                    <h3>Operasional, FEFO, Dapur &amp; Kasir</h3>
+                  </div>
+                </div>
+                <ul class="dual-exp-list">
+                  <li><i data-feather="check-circle" aria-hidden="true"></i><span><strong>Prioritas Hari Ini</strong> &mdash; Pakai dulu, beli besok &amp; harga naik.</span></li>
+                  <li><i data-feather="check-circle" aria-hidden="true"></i><span><strong>FEFO &amp; Dapur BOM</strong> &mdash; Batch kedaluwarsa, resep, waste &amp; opname.</span></li>
+                  <li><i data-feather="check-circle" aria-hidden="true"></i><span><strong>OCR, Voice POS &amp; QRIS</strong> &mdash; Nota fisik, suara ID/Jawa &amp; bayar aman.</span></li>
+                  <li><i data-feather="check-circle" aria-hidden="true"></i><span><strong>Laporan BI &amp; Panduan</strong> &mdash; Laba bersih terpisah plus pusat panduan.</span></li>
+                </ul>
+                <div class="dual-exp-actions">
+                  <a
+                    href="http://localhost:3000/login"
+                    data-kulakan-launch="/login"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-no-swup
+                    class="btn btn-primary btn-sm magnetic"
+                  >
+                    Buka Web UMKM
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </article>
+
+              <!-- Supplier Card -->
+              <article class="dual-exp-card dual-exp-card--supplier" data-reveal="fade-up">
+                <div class="dual-exp-head">
+                  <span class="dual-exp-icon dual-exp-icon--coral" aria-hidden="true">
+                    <i data-feather="truck"></i>
+                  </span>
+                  <div>
+                    <span class="dual-exp-eyebrow">Portal Pemasok &bull; Akses Mandiri</span>
+                    <h3>6 Menu Pemasok &amp; Gerbang QR</h3>
+                  </div>
+                </div>
+                <ul class="dual-exp-list">
+                  <li><i data-feather="check-circle" aria-hidden="true"></i><span><strong>Aktivasi &amp; QR Gate</strong> &mdash; Masuk aman via undangan &amp; verifikasi QR.</span></li>
+                  <li><i data-feather="check-circle" aria-hidden="true"></i><span><strong>6 Tab Fokus</strong> &mdash; Ringkasan, Produk, Titipan, Penjualan, Bagi Hasil, QR.</span></li>
+                  <li><i data-feather="check-circle" aria-hidden="true"></i><span><strong>Lacak Pengiriman</strong> &mdash; Pantau status tiap batch titipan secara langsung.</span></li>
+                  <li><i data-feather="check-circle" aria-hidden="true"></i><span><strong>Data Terisolasi</strong> &mdash; Hanya menampilkan produk &amp; hak milik sendiri.</span></li>
+                </ul>
+                <div class="dual-exp-actions">
+                  <a
+                    href="http://localhost:3000/supplier-portal"
+                    data-kulakan-launch="/supplier-portal"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-no-swup
+                    class="btn btn-navy btn-sm magnetic"
+                  >
+                    Buka Portal Pemasok
+                    <i data-feather="external-link" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </article>
+            </div>
+
+            <!-- Compact Framed 4-Step Flow (Replaces redundant Alur Kerja section!) -->
+            <div class="dual-exp-qr-strip" id="workflow" data-reveal="fade-up">
+              <div class="dual-exp-qr-head">
+                <h3>Alur Kerja 4 Langkah</h3>
+                <span class="status-pill status-pill--info">QR &bull; FEFO &bull; Bagi Hasil</span>
+              </div>
+              <ol class="qr-flow-steps">
+                <li>
+                  <span class="qr-step-num">01</span>
+                  <strong>QR / Nota Masuk</strong>
+                  <p>Scan QR pemasok atau foto nota OCR.</p>
+                </li>
+                <li>
+                  <span class="qr-step-num">02</span>
+                  <strong>Batch FEFO Aktif</strong>
+                  <p>Stok &amp; tanggal ED tercatat otomatis.</p>
+                </li>
+                <li>
+                  <span class="qr-step-num">03</span>
+                  <strong>Kasir &amp; QRIS</strong>
+                  <p>Lunas otomatis potong batch terdekat.</p>
+                </li>
+                <li>
+                  <span class="qr-step-num">04</span>
+                  <strong>Laba &amp; Bagi Hasil</strong>
+                  <p>Hak pemasok &amp; laba langsung sinkron.</p>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             5. TIM INTI (MINIMALIS — CEO & DEVELOPER + COO)
+             ============================================================ -->
+        <section class="section section-founder-spaced" id="founder" aria-labelledby="founder-heading">
+          <div class="container" id="team">
+            <div class="section-head" data-reveal="fade-up">
+              <span class="kicker">Tim Inti</span>
+              <h2 id="founder-heading">Di Balik <span>Kulakan</span></h2>
+            </div>
+
+            <div class="leaders-grid">
+              <!-- CEO & Developer -->
+              <article class="leader-card" data-reveal="fade-up">
+                <div class="leader-media">
+                  <img
+                    src="/assets/grestama-profile.webp"
+                    alt="Grestama Naufal Tsabit — CEO &amp; Developer Kulakan"
+                    width="603"
+                    height="900"
+                    loading="lazy"
+                    class="leader-photo"
+                  />
+                </div>
+                <div class="leader-info">
+                  <span class="leader-role">CEO &amp; Developer</span>
+                  <h3>Grestama Naufal Tsabit</h3>
+                  <p class="leader-affiliation">Data Science &bull; Telkom University</p>
+                </div>
+              </article>
+
+              <!-- COO -->
+              <article class="leader-card" data-reveal="fade-up">
+                <div class="leader-media">
+                  <img
+                    src="/assets/remintha-profile.webp"
+                    alt="Remintha Trianjani Putri — COO Kulakan"
+                    width="602"
+                    height="900"
+                    loading="lazy"
+                    class="leader-photo"
+                  />
+                </div>
+                <div class="leader-info">
+                  <span class="leader-role leader-role--coo">COO</span>
+                  <h3>Remintha Trianjani Putri</h3>
+                  <p class="leader-affiliation">Biomedical Engineering &bull; Telkom University</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- Real-Time WebGL 3D Liquid Distortion Transition into FAQ -->
+        <div class="liquid-faq-bridge" id="liquid-faq-bridge" aria-hidden="true">
+          <canvas id="liquid-faq-canvas" class="liquid-faq-canvas"></canvas>
+        </div>
+
+        <!-- ============================================================
+             6. FAQ RINGKAS
+             ============================================================ -->
+        <section class="section section-band-dark section-band-dark--after-liquid" id="faq" aria-labelledby="faq-heading">
+          <div class="container">
+            <div class="section-head" data-reveal="fade-up">
+              <span class="kicker kicker--dark">FAQ</span>
+              <h2 id="faq-heading">Tanya Jawab <span>Singkat</span></h2>
+            </div>
+
+            <div class="faq-list" data-reveal="fade-up">
+              <article class="faq-item active">
+                <button type="button" class="faq-question" aria-expanded="true">
+                  <span>Untuk siapa Kulakan dibuat?</span>
+                  <i data-feather="chevron-down" class="faq-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="faq-answer">
+                  <div class="faq-answer-inner">
+                    Untuk <strong>UMKM kuliner</strong>, <strong>toko oleh-oleh</strong>, dan
+                    <strong>mitra pemasok</strong> agar stok cepat kedaluwarsa, nota, dan bagi
+                    hasil tercatat rapi tanpa perangkat POS mahal.
+                  </div>
+                </div>
+              </article>
+
+              <article class="faq-item">
+                <button type="button" class="faq-question" aria-expanded="false">
+                  <span>Apakah AI bisa mengubah harga atau stok sendiri?</span>
+                  <i data-feather="chevron-down" class="faq-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="faq-answer">
+                  <div class="faq-answer-inner">
+                    <strong>Tidak.</strong> Harga selalu dari katalog resmi dan seluruh hasil
+                    OCR wajib dikonfirmasi operator terlebih dulu (<em>Human-in-the-Loop</em>).
+                  </div>
+                </div>
+              </article>
+
+              <article class="faq-item">
+                <button type="button" class="faq-question" aria-expanded="false">
+                  <span>Apa beda QR Pemasok dan Dynamic QRIS?</span>
+                  <i data-feather="chevron-down" class="faq-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="faq-answer">
+                  <div class="faq-answer-inner">
+                    <strong>QR Pemasok</strong> untuk serah terima barang titipan, sedangkan
+                    <strong>Dynamic QRIS</strong> untuk bayar di kasir dengan nominal terkunci
+                    anti bukti transfer palsu.
+                  </div>
+                </div>
+              </article>
+
+              <article class="faq-item">
+                <button type="button" class="faq-question" aria-expanded="false">
+                  <span>Bagaimana cara kerja Batch FEFO?</span>
+                  <i data-feather="chevron-down" class="faq-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="faq-answer">
+                  <div class="faq-answer-inner">
+                    Stok dengan tanggal kedaluwarsa terdekat selalu dipotong pertama
+                    (<em>First Expired, First Out</em>) dan muncul otomatis di panel
+                    <em>Pakai Dulu</em>.
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             7. KONTAK — DM INSTAGRAM
+             ============================================================ -->
+        <section class="section section-tight" id="contact" aria-labelledby="contact-heading">
+          <div class="container">
+            <div class="section-head" data-reveal="fade-up">
+              <span class="kicker">Kontak</span>
+              <h2 id="contact-heading">DM Kami di <span>Instagram</span></h2>
+            </div>
+
+            <div class="ig-dm-card" data-reveal="fade-up">
+              <div class="ig-dm-head">
+                <div class="ig-dm-profile">
+                  <span class="ig-dm-avatar" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                    </svg>
+                  </span>
+                  <div>
+                    <strong>@kulakan.id</strong>
+                    <small>Kulakan</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ig-dm-body">
+                <label class="sr-only" for="ig-dm-input">Pesan DM Instagram</label>
+                <textarea
+                  id="ig-dm-input"
+                  class="ig-dm-composer"
+                  rows="3"
+                  spellcheck="false"
+                  placeholder="Tulis pesan untuk Kulakan..."
+                >Halo Kulakan! Saya tertarik coba demo untuk usaha kuliner kami.</textarea>
+
+                <div class="ig-dm-actions">
+                  <a
+                    href="https://www.instagram.com/kulakan.id/"
+                    id="ig-dm-send-btn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-no-swup
+                    class="btn btn-primary btn-sm magnetic"
+                  >
+                    Kirim DM Instagram
+                    <i data-feather="send" aria-hidden="true"></i>
+                  </a>
+                  <button
+                    type="button"
+                    id="ig-dm-copy-btn"
+                    class="btn btn-outline btn-sm"
+                  >
+                    Salin Pesan
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="footer-placeholder"></div>
+  </body>
+</html>

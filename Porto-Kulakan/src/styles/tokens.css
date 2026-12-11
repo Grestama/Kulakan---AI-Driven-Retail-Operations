@@ -1,0 +1,190 @@
+/* ============================================================
+   Kulakan Official Showcase — Centralized Design Tokens
+   Synced directly with Kulakan Application Design System
+   (frontend/src/styles/tokens.ts):
+     - Nordic Slate Navy (#39455B) & Steel Blue (#485D72 / #5D6F87)
+     - Warm Terracotta Coral (#F08F5C)
+     - Typography: Plus Jakarta Sans + JetBrains Mono
+   ============================================================ */
+
+:root {
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Official Kulakan Brand Colors (Light Mode — Default) */
+  --brand-navy: #39455b;
+  --brand-navy-mid: #485d72;
+  --brand-navy-light: #5d6f87;
+  --brand-navy-hover: #2d384b;
+  --brand-navy-active: #253042;
+  --brand-navy-soft: #ebf0f5;
+  --brand-navy-border: #6f829b;
+
+  /* Warm Terracotta Coral Accent (maps to template's --primary highlight) */
+  --primary: #f08f5c;
+  --primary-hover: #e27a46;
+  --primary-active: #d36a36;
+  --primary-soft: #fdf1ea;
+  --primary-border: #df8654;
+  --primary-foreground: #2a160b;
+  --primary-glow: rgba(240, 143, 92, 0.28);
+
+  /* Kraft Tape Accent (matches stacked isometric boxes visual) */
+  --tape: #fdebe0;
+  --tape-border: #cf723e;
+
+  /* Backgrounds & Surfaces */
+  --bg: #f3f4f7;
+  --bg-secondary: #eaeff4;
+  --surface: #ffffff;
+  --surface-subtle: #eaeff4;
+  --surface-hover: #dfe6ee;
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --surface-elevated: #fcfcfd;
+
+  /* Text Hierarchy */
+  --over: #39455b;
+  --text-primary: #253042;
+  --text-secondary: #4e5e72;
+  --text-muted: #667588;
+  --text-on-primary: #2a160b;
+  --text-on-dark: #f4f6f9;
+  --text-on-dark-muted: #c6d1df;
+
+  /* Semantic Status Colors */
+  --success: #2e694c;
+  --success-soft: #ebf4ef;
+  --success-border: #8ebda5;
+  --warning: #964b1b;
+  --warning-soft: #fdf1e7;
+  --warning-border: #df9e6b;
+  --danger: #b2352c;
+  --danger-soft: #fdeeec;
+  --danger-border: #e1958f;
+  --info: #485d72;
+  --info-soft: #ebf0f5;
+  --info-border: #8fa3b8;
+
+  /* Borders (bold, crisp outline synced with main Kulakan web app) */
+  --border-subtle: #b4c2d3;
+  --border-card: #7f92aa;
+  --border-strong: #4e6179;
+  --border-w-subtle: 2px;
+  --border-w-bold: 3px;
+
+  /* Elevation Shadows */
+  --shadow-xs: 0 2px 8px rgba(37, 48, 66, 0.06);
+  --shadow-sm: 0 6px 18px rgba(37, 48, 66, 0.08);
+  --shadow-md: 0 14px 32px rgba(37, 48, 66, 0.1), 0 2px 8px rgba(37, 48, 66, 0.05);
+  --shadow-lg: 0 22px 54px rgba(37, 48, 66, 0.14), 0 6px 16px rgba(37, 48, 66, 0.06);
+  --shadow-coral: 0 14px 34px rgba(240, 143, 92, 0.26);
+
+  /* Radii (preserving generous rounded Material You + template cards) */
+  --radius-xs: 0.5rem;
+  --radius-sm: 0.875rem;
+  --radius-md: 1.25rem;
+  --radius-lg: 1.75rem;
+  --radius-xl: 2.25rem;
+  --radius-full: 9999px;
+
+  /* Motion & Easing (silky GPU-friendly deceleration curves) */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-spring: cubic-bezier(0.32, 1.25, 0.6, 1);
+  --transition-fast: 0.24s var(--ease-out-expo);
+  --transition-smooth: 0.44s var(--ease-out-expo);
+
+  /* Layout Rhythm (90% proportional compact scale) */
+  --container-max: 1116px;
+  --section-pad-y: clamp(3.5rem, 5.4vw, 5.75rem);
+  --section-pad-x: clamp(1rem, 3.6vw, 2.5rem);
+
+  /* Navbar (Dark Slate Capsule consistent with Kulakan identity & template) */
+  --navbar-bg: rgba(37, 48, 66, 0.9);
+  --navbar-bg-scrolled: rgba(29, 39, 54, 0.95);
+  --navbar-blur: 14px;
+  --navbar-border: rgba(154, 180, 207, 0.28);
+
+  /* Band / Contrast Sections */
+  --band-dark-bg: #2d384b;
+  --band-dark-surface: #39455b;
+  --band-dark-border: rgba(154, 180, 207, 0.28);
+  --footer-bg: #253042;
+  --footer-text: #f4f6f9;
+
+  color-scheme: light;
+}
+
+/* ===== DARK THEME (Synced with KULAKAN_DARK_COLORS) ===== */
+[data-theme="dark"] {
+  --brand-navy: #9ab4cf;
+  --brand-navy-mid: #7d9ab8;
+  --brand-navy-light: #b4c8de;
+  --brand-navy-hover: #aec5dd;
+  --brand-navy-active: #839fba;
+  --brand-navy-soft: #223044;
+  --brand-navy-border: #637c9a;
+
+  --primary: #e99668;
+  --primary-hover: #f0a77e;
+  --primary-active: #dc8353;
+  --primary-soft: #2e221d;
+  --primary-border: #c2744a;
+  --primary-foreground: #231209;
+  --primary-glow: rgba(233, 150, 104, 0.26);
+
+  --tape: #34261f;
+  --tape-border: #cf7d52;
+
+  --bg: #111720;
+  --bg-secondary: #151d28;
+  --surface: #1b2432;
+  --surface-subtle: #243143;
+  --surface-hover: #2d3c52;
+  --surface-glass: rgba(27, 36, 50, 0.86);
+  --surface-elevated: #232f41;
+
+  --over: #9ab4cf;
+  --text-primary: #e8edf4;
+  --text-secondary: #b4c0cf;
+  --text-muted: #8f9fb3;
+  --text-on-primary: #231209;
+  --text-on-dark: #e8edf4;
+  --text-on-dark-muted: #b4c0cf;
+
+  --success: #6ec999;
+  --success-soft: #172e24;
+  --success-border: #2e694c;
+  --warning: #f0ab6a;
+  --warning-soft: #312418;
+  --warning-border: #8b5628;
+  --danger: #f08a82;
+  --danger-soft: #331d1e;
+  --danger-border: #8c3731;
+  --info: #9ab4cf;
+  --info-soft: #1e2d40;
+  --info-border: #4e6885;
+
+  --border-subtle: #3d5068;
+  --border-card: #5a718e;
+  --border-strong: #7f98b8;
+
+  --shadow-xs: 0 3px 10px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 8px 22px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 18px 42px rgba(0, 0, 0, 0.52);
+  --shadow-lg: 0 26px 64px rgba(0, 0, 0, 0.65);
+  --shadow-coral: 0 14px 36px rgba(233, 150, 104, 0.22);
+
+  --navbar-bg: rgba(17, 23, 32, 0.88);
+  --navbar-bg-scrolled: rgba(13, 18, 26, 0.96);
+  --navbar-border: rgba(116, 139, 167, 0.32);
+
+  --band-dark-bg: #151d28;
+  --band-dark-surface: #1e2939;
+  --band-dark-border: #38485e;
+  --footer-bg: #0d121a;
+  --footer-text: #e8edf4;
+
+  color-scheme: dark;
+}

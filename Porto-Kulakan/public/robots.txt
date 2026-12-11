@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# TODO: Perbarui URL sitemap setelah domain resmi Kulakan ditetapkan.
+Sitemap: /sitemap.xml

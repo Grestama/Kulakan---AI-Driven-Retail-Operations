@@ -1,0 +1,64 @@
+/* ============================================================
+   Kulakan Showcase — Swiper.js Custom Overrides
+   ============================================================ */
+
+@import 'swiper/css';
+@import 'swiper/css/navigation';
+@import 'swiper/css/pagination';
+
+.swiper {
+  --swiper-theme-color: var(--primary);
+  --swiper-navigation-size: 16px;
+}
+
+.swiper-wrapper {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.swiper-pagination-bullet {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.38);
+  opacity: 1;
+  transition:
+    width 0.36s var(--ease-out-expo),
+    background-color 0.28s var(--ease-out-expo);
+}
+
+.swiper-pagination-bullet-active {
+  width: 27px;
+  background: var(--primary);
+}
+
+.carousel-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    background-color 0.25s var(--ease-out-expo),
+    border-color 0.25s var(--ease-out-expo),
+    transform 0.25s var(--ease-spring),
+    color 0.25s var(--ease-out-expo);
+}
+
+.carousel-nav-btn:hover:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  transform: translateY(-2px);
+}
+
+.carousel-nav-btn:disabled,
+.carousel-nav-btn.swiper-button-disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fitur Lengkap UMKM &amp; Pemasok — Kulakan</title>
+    <meta
+      name="description"
+      content="Modul lengkap web utama Kulakan untuk Mitra UMKM dan Portal Pemasok: Dashboard Prioritas Hari Ini, Vision OCR, Batch FEFO &amp; Dapur BOM, Voice POS &amp; QRIS, Laporan BI, dan Portal Pemasok 6 Tab."
+    />
+    <meta name="theme-color" content="#39455B" />
+    <script>
+      try {
+        var t = localStorage.getItem('kulakan-showcase-theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+          if (t === 'dark') {
+            var mc = document.querySelector('meta[name="theme-color"]');
+            if (mc) mc.setAttribute('content', '#111720');
+          }
+        }
+      } catch (e) {}
+    </script>
+    <link rel="icon" type="image/png" href="/assets/Logo_Kulakan_favicon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Fitur Lengkap UMKM &amp; Pemasok — Kulakan" />
+    <meta
+      property="og:description"
+      content="Semua modul operasional Mitra UMKM dan Portal Pemasok dalam satu ekosistem Kulakan."
+    />
+    <meta property="og:image" content="/og-kulakan.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html { background: #f3f4f7; color: #253042; font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      html[data-theme="dark"] { background: #111720; color: #e8edf4; }
+    </style>
+    <link rel="stylesheet" href="/src/styles/bundle.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <canvas id="dynamic-bg" aria-hidden="true"></canvas>
+    <div id="navbar-placeholder"></div>
+
+    <main id="swup" class="transition-fade">
+      <div id="main-content">
+        <!-- Page Hero (Ringkas) -->
+        <section class="page-hero" aria-labelledby="features-hero-title">
+          <div class="container page-hero-inner">
+            <a href="/index.html" class="breadcrumb-back" data-hero-item>
+              <i data-feather="arrow-left" style="width:15px;height:15px;" aria-hidden="true"></i>
+              Kembali ke Beranda
+            </a>
+            <h1 id="features-hero-title" data-hero-item>
+              Fitur Lengkap <span>UMKM</span> &amp; <span>Pemasok</span>
+            </h1>
+            <p data-hero-item>
+              Seluruh modul web utama Kulakan&mdash;pilih sudut pandang di bawah untuk
+              meninjau alur kerja Mitra UMKM maupun Portal Pemasok secara ringkas.
+            </p>
+          </div>
+        </section>
+
+        <!-- Floating Interactive Capsule Sub-Navigation -->
+        <nav class="feature-jump-bar" aria-label="Lompat cepat ke modul">
+          <div class="container">
+            <div class="feature-jump-dock" id="feature-jump-dock">
+              <button
+                type="button"
+                class="feature-jump-mobile-trigger"
+                id="feature-jump-mobile-trigger"
+                aria-expanded="false"
+                aria-controls="feature-jump-list"
+              >
+                <span class="feature-jump-mobile-left">
+                  <span class="feature-jump-mobile-badge" id="feature-jump-counter">1/8</span>
+                  <strong id="feature-jump-current">Prioritas</strong>
+                </span>
+                <i data-feather="chevron-down" class="feature-jump-chevron" aria-hidden="true"></i>
+              </button>
+
+              <div class="feature-jump-list" id="feature-jump-list">
+                <span class="feature-jump-indicator" id="feature-jump-indicator" aria-hidden="true"></span>
+                <a href="#dashboard-prioritas" class="active" data-jump-idx="1" data-jump-label="Prioritas" data-jump-scope="umkm">
+                  <i data-feather="layout" aria-hidden="true"></i>
+                  <span>Prioritas</span>
+                </a>
+                <a href="#vision-ocr" data-jump-idx="2" data-jump-label="Scan Nota" data-jump-scope="umkm">
+                  <i data-feather="camera" aria-hidden="true"></i>
+                  <span>Scan Nota</span>
+                </a>
+                <a href="#inventory-fefo" data-jump-idx="3" data-jump-label="FEFO & Dapur" data-jump-scope="umkm">
+                  <i data-feather="package" aria-hidden="true"></i>
+                  <span>FEFO &amp; Dapur</span>
+                </a>
+                <a href="#catalog-suppliers" data-jump-idx="4" data-jump-label="Katalog & Mitra" data-jump-scope="umkm">
+                  <i data-feather="layers" aria-hidden="true"></i>
+                  <span>Katalog &amp; Mitra</span>
+                </a>
+                <a href="#voice-pos" data-jump-idx="5" data-jump-label="Kasir & QRIS" data-jump-scope="umkm">
+                  <i data-feather="mic" aria-hidden="true"></i>
+                  <span>Kasir &amp; QRIS</span>
+                </a>
+                <a href="#financial-bi" data-jump-idx="6" data-jump-label="Laporan BI" data-jump-scope="umkm">
+                  <i data-feather="bar-chart-2" aria-hidden="true"></i>
+                  <span>Laporan BI</span>
+                </a>
+                <a href="#supplier-portal" data-jump-idx="7" data-jump-label="Portal Pemasok" data-jump-scope="supplier">
+                  <i data-feather="truck" aria-hidden="true"></i>
+                  <span>Portal Pemasok</span>
+                </a>
+                <a href="#guide-rbac" data-jump-idx="8" data-jump-label="Panduan & Akses" data-jump-scope="both">
+                  <i data-feather="book-open" aria-hidden="true"></i>
+                  <span>Panduan &amp; Akses</span>
+                </a>
+              </div>
+
+              <span class="feature-jump-progress" id="feature-jump-progress" aria-hidden="true"></span>
+            </div>
+          </div>
+        </nav>
+
+        <section class="section">
+          <div class="container">
+            <!-- Role View Filter: Semua / View Mitra UMKM / View Pemasok -->
+            <div class="feature-scope-bar" role="group" aria-label="Saring modul berdasarkan peran" data-reveal="fade-up">
+              <button type="button" class="feature-scope-btn active" data-feature-scope="all" aria-pressed="true">
+                Semua Modul (8)
+              </button>
+              <button type="button" class="feature-scope-btn" data-feature-scope="umkm" aria-pressed="false">
+                <i data-feather="store" style="width:14px;height:14px;" aria-hidden="true"></i>
+                View Mitra UMKM
+              </button>
+              <button type="button" class="feature-scope-btn feature-scope-btn--supplier" data-feature-scope="supplier" aria-pressed="false">
+                <i data-feather="truck" style="width:14px;height:14px;" aria-hidden="true"></i>
+                View Pemasok
+              </button>
+            </div>
+
+            <div class="explainer-stack">
+              <!-- ========================================================
+                   01 — DASHBOARD & PRIORITAS HARI INI (UMKM)
+                   ======================================================== -->
+              <article class="explainer-card" id="dashboard-prioritas" data-scope="umkm" data-reveal="fade-up">
+                <div class="explainer-grid">
+                  <div class="explainer-copy">
+                    <div class="explainer-meta-row">
+                      <span class="status-pill status-pill--info">Mitra UMKM</span>
+                    </div>
+                    <h2>Dashboard &amp; Prioritas Hari Ini</h2>
+                    <p class="explainer-lead">
+                      Ringkasan operasional harian yang langsung menyorot batch harus dipakai
+                      duluan, daftar belanja besok, dan kenaikan harga pemasok.
+                    </p>
+
+                    <ol class="step-ol">
+                      <li><b>01</b> <strong>Pakai Dulu:</strong> Daftar batch terdekat kedaluwarsa.</li>
+                      <li><b>02</b> <strong>Beli Dulu Besok:</strong> Saran restock sebelum stok habis.</li>
+                      <li><b>03</b> <strong>Harga Naik:</strong> Deteksi lonjakan harga pada pemasok sama.</li>
+                      <li><b>04</b> <strong>Akses Cepat:</strong> Satu ketukan ke OCR, FEFO, POS &amp; Pemasok.</li>
+                    </ol>
+                  </div>
+
+                  <div class="explainer-visual">
+                    <div class="visual-stage-box">
+                      <div class="visual-stage-top">
+                        <strong>Prioritas Hari Ini</strong>
+                      </div>
+                      <div class="pipeline-row">
+                        <div class="pipe-node pipe-node--highlight" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>Pakai Dulu</strong><br/><span style="font-size:0.74rem;color:var(--text-muted);">Ayam Fillet #091 &bull; Bakpia #094</span></span>
+                          <span class="status-pill status-pill--warn">Sisa 1&ndash;2 hr</span>
+                        </div>
+                        <div class="pipe-node" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>Beli Dulu Besok</strong><br/><span style="font-size:0.74rem;color:var(--text-muted);">Susu UHT &bull; Kemasan Box</span></span>
+                          <span class="status-pill status-pill--info">2 Bahan</span>
+                        </div>
+                        <div class="pipe-node pipe-node--verified" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>Harga Naik Pemasok</strong><br/><span style="font-size:0.74rem;color:var(--text-muted);">Minyak Goreng &bull; Pemasok A</span></span>
+                          <span class="status-pill status-pill--warn">+6,5%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ========================================================
+                   02 — VISION OCR & SCAN NOTA (UMKM)
+                   ======================================================== -->
+              <article class="explainer-card" id="vision-ocr" data-scope="umkm" data-reveal="fade-up">
+                <div class="explainer-grid explainer-grid--reverse">
+                  <div class="explainer-copy">
+                    <div class="explainer-meta-row">
+                      <span class="status-pill status-pill--info">Mitra UMKM &bull; Vision AI</span>
+                    </div>
+                    <h2>Scan Nota Fisik (Vision OCR)</h2>
+                    <p class="explainer-lead">
+                      Foto nota pembelian dari banyak pemasok langsung via HP&mdash;otomatis
+                      tersusun menjadi item, kuantitas, harga, dan tanggal masuk dengan konfirmasi wajib (HITL).
+                    </p>
+
+                    <ol class="step-ol">
+                      <li><b>01</b> Foto nota kertas atau unggah berkas.</li>
+                      <li><b>02</b> OCR membaca pemasok, item, jumlah &amp; total.</li>
+                      <li><b>03</b> Operator cek &amp; koreksi bila perlu (HITL).</li>
+                      <li><b>04</b> Disetujui &rarr; langsung masuk stok batch &amp; biaya.</li>
+                    </ol>
+                  </div>
+
+                  <div class="explainer-visual">
+                    <div class="visual-stage-box">
+                      <div class="visual-stage-top">
+                        <strong>Alur Scan Nota</strong>
+                      </div>
+                      <div class="demo-chip-row" role="group" aria-label="Pilih tahap pipeline OCR">
+                        <button type="button" class="demo-chip active" data-ocr-step="1">1. Foto</button>
+                        <button type="button" class="demo-chip" data-ocr-step="2">2. OCR</button>
+                        <button type="button" class="demo-chip" data-ocr-step="3">3. Ekstrak</button>
+                        <button type="button" class="demo-chip" data-ocr-step="4">4. Cek HITL</button>
+                        <button type="button" class="demo-chip" data-ocr-step="5">5. Simpan</button>
+                      </div>
+                      <div class="pipe-node pipe-node--highlight" style="padding:1rem;">
+                        <small id="ocr-step-badge">Tahap 1/5 &mdash; Unggah Dokumen</small>
+                        <strong id="ocr-step-title" style="font-size:0.98rem;display:block;margin-bottom:0.35rem;">Foto / Unggah Nota Fisik</strong>
+                        <p id="ocr-step-detail" style="font-size:0.83rem;color:var(--text-secondary);line-height:1.6;">
+                          Pengguna memotret nota pembelian pemasok atau struk pengeluaran operasional dalam format gambar.
+                        </p>
+                        <div id="ocr-step-preview" class="mono" style="margin-top:0.65rem;padding:0.5rem 0.65rem;border-radius:0.5rem;background:var(--surface);border:2px solid var(--border-subtle);font-size:0.71rem;color:var(--text-primary);">
+                          Berkas: nota-kemasan.jpg &bull; Siap diproses.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ========================================================
+                   03 — INVENTORI FEFO, DAPUR BOM & PENGADAAN (UMKM)
+                   ======================================================== -->
+              <article class="explainer-card" id="inventory-fefo" data-scope="umkm" data-reveal="fade-up">
+                <div class="explainer-grid">
+                  <div class="explainer-copy">
+                    <div class="explainer-meta-row">
+                      <span class="status-pill status-pill--info">Mitra UMKM &bull; SDG 12</span>
+                    </div>
+                    <h2>Inventori Batch FEFO, Dapur &amp; Pengadaan</h2>
+                    <p class="explainer-lead">
+                      Kendalikan stok perishable berdasarkan tanggal kedaluwarsa terdekat (FEFO),
+                      lengkap dengan resep (BOM), waste dapur, stock opname, dan rencana belanja besok.
+                    </p>
+
+                    <ol class="step-ol">
+                      <li><b>01</b> Tiap barang masuk jadi batch unik + tanggal ED.</li>
+                      <li><b>02</b> Penjualan &amp; resep otomatis memotong batch terdekat ED.</li>
+                      <li><b>03</b> Pantau Resep (BOM), Konsumsi Bahan, Waste &amp; Opname.</li>
+                      <li><b>04</b> Pengadaan &amp; pencatatan stok cepat via WhatsApp Ops.</li>
+                    </ol>
+                  </div>
+
+                  <div class="explainer-visual">
+                    <div class="visual-stage-box">
+                      <div class="visual-stage-top">
+                        <strong>Prioritas Batch &amp; Dapur</strong>
+                      </div>
+                      <div style="overflow-x:auto;background:var(--surface);border-radius:0.75rem;border:2px solid var(--border-card);padding:0.5rem;">
+                        <table class="mini-table">
+                          <thead>
+                            <tr>
+                              <th>Batch / Bahan</th>
+                              <th>Sumber</th>
+                              <th>Sisa</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><strong>Ayam Fillet</strong><br/><span class="mono" style="font-size:0.65rem;color:var(--text-muted);">BCH-091 (H+1)</span></td>
+                              <td>Stok Toko</td>
+                              <td class="mono">6 kg</td>
+                              <td><span class="status-pill status-pill--warn">Pakai Dulu</span></td>
+                            </tr>
+                            <tr>
+                              <td><strong>Bakpia Orig.</strong><br/><span class="mono" style="font-size:0.65rem;color:var(--text-muted);">BCH-094 (H+2)</span></td>
+                              <td>Konsinyasi</td>
+                              <td class="mono">8 kotak</td>
+                              <td><span class="status-pill status-pill--warn">FEFO #1</span></td>
+                            </tr>
+                            <tr>
+                              <td><strong>Susu UHT</strong><br/><span class="mono" style="font-size:0.65rem;color:var(--text-muted);">Resep BOM</span></td>
+                              <td>Kopi Susu</td>
+                              <td class="mono">2 L</td>
+                              <td><span class="status-pill status-pill--ok">Beli Besok</span></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ========================================================
+                   04 — KATALOG BAHAN & MITRA PEMASOK (UMKM)
+                   ======================================================== -->
+              <article class="explainer-card" id="catalog-suppliers" data-scope="umkm" data-reveal="fade-up">
+                <div class="explainer-grid explainer-grid--reverse">
+                  <div class="explainer-copy">
+                    <div class="explainer-meta-row">
+                      <span class="status-pill status-pill--info">Mitra UMKM &bull; Master Data</span>
+                    </div>
+                    <h2>Katalog Bahan, Produk &amp; Mitra Pemasok</h2>
+                    <p class="explainer-lead">
+                      Satu pusat master data di <code>/products</code> dan <code>/suppliers</code>
+                      untuk memetakan alias ucapan kasir/OCR, batas stok minimum, serta undangan
+                      aktivasi akun pemasok.
+                    </p>
+
+                    <ol class="step-ol">
+                      <li><b>01</b> <strong>Katalog Resmi:</strong> Satuan, harga baku &amp; batas stok minimum.</li>
+                      <li><b>02</b> <strong>Alias Suara/OCR:</strong> Cegah salah baca nama barang antar nota.</li>
+                      <li><b>03</b> <strong>Direktori Pemasok:</strong> Atur skema bagi hasil &amp; produk titipan.</li>
+                      <li><b>04</b> <strong>Undangan Portal:</strong> Kirim tautan aktivasi &amp; QR identitas mitra.</li>
+                    </ol>
+                  </div>
+
+                  <div class="explainer-visual">
+                    <div class="visual-stage-box">
+                      <div class="visual-stage-top">
+                        <strong>Master Katalog &amp; Pemasok</strong>
+                      </div>
+                      <div class="pipeline-row">
+                        <div class="pipe-node" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>Bakpia Kacang Hijau</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">Alias: bakpia ijo, loro &bull; Min 12 kotak</span></span>
+                          <span class="status-pill status-pill--info">Konsinyasi</span>
+                        </div>
+                        <div class="pipe-node pipe-node--highlight" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>UMKM Bu Sari (SUP-YGY-01)</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">Skema 80% / 20% &bull; Portal &amp; QR Aktif</span></span>
+                          <span class="status-pill status-pill--ok">Terhubung</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ========================================================
+                   05 — VOICE POS (ID & JAWA) & DYNAMIC QRIS (UMKM)
+                   ======================================================== -->
+              <article class="explainer-card" id="voice-pos" data-scope="umkm" data-reveal="fade-up">
+                <div class="explainer-grid explainer-grid--reverse">
+                  <div class="explainer-copy">
+                    <div class="explainer-meta-row">
+                      <span class="status-pill status-pill--info">Mitra UMKM &bull; Kasir AI</span>
+                    </div>
+                    <h2>Voice POS (ID &amp; Jawa) &amp; Dynamic QRIS</h2>
+                    <p class="explainer-lead">
+                      Sebutkan pesanan dalam Bahasa Indonesia atau Jawa saat jam ramai. Harga
+                      selalu diambil dari katalog resmi dan dibayar lewat Tunai atau Dynamic QRIS
+                      anti bukti transfer palsu.
+                    </p>
+
+                    <ol class="step-ol">
+                      <li><b>01</b> Rekam ucapan kasir / operator (ID atau Jawa).</li>
+                      <li><b>02</b> AI ekstrak produk &amp; jumlah ke keranjang otomatis.</li>
+                      <li><b>03</b> Sistem terbitkan Dynamic QRIS bernominal pasti.</li>
+                      <li><b>04</b> Lunas terverifikasi &rarr; potong stok FEFO otomatis.</li>
+                    </ol>
+                  </div>
+
+                  <div class="explainer-visual">
+                    <div class="visual-stage-box">
+                      <div class="visual-stage-top">
+                        <strong>Coba Simulasi Voice POS</strong>
+                      </div>
+                      <div class="demo-chip-row" role="group" aria-label="Pilih contoh perintah suara">
+                        <button type="button" class="demo-chip active" data-voice-preset="bakpia">1. Bakpia &amp; Taichan</button>
+                        <button type="button" class="demo-chip" data-voice-preset="camilan">2. Bahasa Jawa</button>
+                        <button type="button" class="demo-chip" data-voice-preset="minuman">3. Minuman</button>
+                      </div>
+                      <div class="pipeline-row">
+                        <div class="pipe-node pipe-node--highlight">
+                          <small>Transkrip Suara</small>
+                          <p id="voice-demo-transcript" style="font-style:italic;font-weight:600;color:var(--text-primary);">
+                            &ldquo;Masukkan dua bakpia original, satu bakpia cokelat, sama tiga geplak.&rdquo;
+                          </p>
+                        </div>
+                        <div class="pipe-node pipe-node--verified">
+                          <small>Keranjang Katalog Resmi (QRIS Dinamis)</small>
+                          <ul id="voice-demo-cart" class="mockup-line-list" style="margin-top:0.35rem;">
+                            <li><span>Bakpia Original &middot; <em>2 kotak &times; Rp 30.000</em></span><strong>Rp 60.000</strong></li>
+                            <li><span>Bakpia Cokelat &middot; <em>1 kotak &times; Rp 32.000</em></span><strong>Rp 32.000</strong></li>
+                            <li><span>Geplak Bantul &middot; <em>3 pak &times; Rp 18.000</em></span><strong>Rp 54.000</strong></li>
+                          </ul>
+                          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.55rem;padding-top:0.45rem;border-top:2px solid var(--success-border);font-size:0.8rem;">
+                            <span style="font-weight:700;color:var(--success);">Total Terkunci</span>
+                            <strong id="voice-demo-total" class="mono" style="color:var(--text-primary);">Rp 146.000</strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ========================================================
+                   05 — LAPORAN KEUANGAN & ANALITIK BI (UMKM)
+                   ======================================================== -->
+              <article class="explainer-card" id="financial-bi" data-scope="umkm" data-reveal="fade-up">
+                <div class="explainer-grid">
+                  <div class="explainer-copy">
+                    <div class="explainer-meta-row">
+                      <span class="status-pill status-pill--info">Mitra UMKM &bull; BI</span>
+                    </div>
+                    <h2>Laporan Keuangan &amp; Analitik BI</h2>
+                    <p class="explainer-lead">
+                      Memisahkan omzet toko, COGS, beban operasional, dan hak bagi hasil
+                      pemasok secara eksplisit&mdash;dilengkapi persetujuan pemilik dan ekspor CSV/PDF.
+                    </p>
+
+                    <ol class="step-ol">
+                      <li><b>01</b> Rekap harian, mingguan, bulanan &amp; tahunan.</li>
+                      <li><b>02</b> Pisah tegas laba toko vs hak bagi hasil pemasok.</li>
+                      <li><b>03</b> Pengeluaran terhubung langsung ke nota OCR.</li>
+                      <li><b>04</b> Persetujuan Owner &amp; ekspor berkas CSV/PDF.</li>
+                    </ol>
+                  </div>
+
+                  <div class="explainer-visual">
+                    <div class="visual-stage-box">
+                      <div class="visual-stage-top">
+                        <strong>Pratinjau Periode BI</strong>
+                      </div>
+                      <div class="demo-chip-row" role="group" aria-label="Pilih mode periode laporan">
+                        <button type="button" class="demo-chip" data-fin-period="daily">Harian</button>
+                        <button type="button" class="demo-chip" data-fin-period="weekly">Mingguan</button>
+                        <button type="button" class="demo-chip active" data-fin-period="monthly">Bulanan</button>
+                        <button type="button" class="demo-chip" data-fin-period="yearly">Tahunan</button>
+                      </div>
+                      <div class="pipe-node" style="padding:0.9rem;">
+                        <small id="fin-period-label">Bulanan (Per Tanggal / Per Minggu)</small>
+                        <div id="fin-period-bars" style="display:flex;gap:0.45rem;margin:0.65rem 0;"></div>
+                        <p id="fin-period-focus" style="font-size:0.76rem;color:var(--text-secondary);line-height:1.5;">
+                          Pemantauan tren Net Sales, COGS, beban operasional, laba bersih &amp; hak pemasok.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- ========================================================
+                   06 — PORTAL PEMASOK 6 TAB & KONSINYASI QR (SUPPLIER)
+                   ======================================================== -->
+              <article class="explainer-card" id="supplier-portal" data-scope="supplier" data-reveal="fade-up">
+                <div class="explainer-grid explainer-grid--reverse">
+                  <div class="explainer-copy">
+                    <div class="explainer-meta-row">
+                      <span class="status-pill status-pill--warn">View Pemasok / Supplier</span>
+                    </div>
+                    <h2>Portal Pemasok 6 Modul &amp; Gerbang QR</h2>
+                    <p class="explainer-lead">
+                      Ruang kerja mandiri khusus mitra pemasok UMKM&mdash;terpisah dari kasir
+                      toko&mdash;untuk memantau produk, batch titipan, pengiriman, hingga bagi hasil.
+                    </p>
+
+                    <ol class="step-ol">
+                      <li><b>01</b> <strong>Ringkasan &amp; Produk Saya:</strong> Stok aktif &amp; skema komisi.</li>
+                      <li><b>02</b> <strong>Riwayat Titipan &amp; Kirim:</strong> Lacak status tiap kode batch.</li>
+                      <li><b>03</b> <strong>Penjualan &amp; Bagi Hasil:</strong> Total terjual &amp; status settlement.</li>
+                      <li><b>04</b> <strong>Profil &amp; Gerbang QR:</strong> QR identitas serah terima (bukan QRIS).</li>
+                    </ol>
+                  </div>
+
+                  <div class="explainer-visual">
+                    <div class="visual-stage-box">
+                      <div class="visual-stage-top">
+                        <strong>6 Menu Portal Pemasok</strong>
+                      </div>
+                      <div class="pipeline-row">
+                        <div class="pipe-node" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>01 Ringkasan &bull; 02 Produk Saya</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">Katalog titipan &amp; KPI periode berjalan</span></span>
+                          <span class="status-pill status-pill--info">Aktif</span>
+                        </div>
+                        <div class="pipe-node pipe-node--highlight" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>03 Titipan &bull; 04 Penjualan &amp; Stok FEFO</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">Terlacak per batch &amp; status pengiriman</span></span>
+                          <span class="status-pill status-pill--warn">Batch QR</span>
+                        </div>
+                        <div class="pipe-node pipe-node--verified" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>05 Bagi Hasil &bull; 06 Profil &amp; QR</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">Settlement transparan &amp; terisolasi aman</span></span>
+                          <span class="status-pill status-pill--ok">80% / Lunas</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Compact QR Pemasok vs Dynamic QRIS Table -->
+              <div id="qr-distinction" data-scope="supplier" style="scroll-margin-top:8.5rem;" data-reveal="fade-up">
+                <div class="compare-table-wrap">
+                  <table class="compare-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Aspek</th>
+                        <th scope="col">QR Pemasok (Serah Terima)</th>
+                        <th scope="col">Dynamic QRIS (Kasir)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><strong>Fungsi</strong></td>
+                        <td>Identitas pemasok &amp; pencatatan batch barang titipan masuk.</td>
+                        <td>Pembayaran pelanggan di kasir dengan nominal terkunci.</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Pengguna</strong></td>
+                        <td>Petugas Toko &amp; Pemasok UMKM.</td>
+                        <td>Kasir Toko &amp; Pembeli.</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Dampak</strong></td>
+                        <td>Menerbitkan bukti terima digital &amp; stok FEFO (tanpa transfer uang).</td>
+                        <td>Memvalidasi pelunasan &amp; otomatis memotong stok FEFO.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- ========================================================
+                   07 — PANDUAN, RBAC & KUSTOMISASI TEMA (UMKM & SUPPLIER)
+                   ======================================================== -->
+              <article class="explainer-card" id="guide-rbac" data-scope="both" data-reveal="fade-up">
+                <div class="explainer-grid">
+                  <div class="explainer-copy">
+                    <div class="explainer-meta-row">
+                      <span class="status-pill status-pill--ok">UMKM &amp; Pemasok</span>
+                    </div>
+                    <h2>Pusat Panduan, Pengaturan &amp; Kontrol Peran</h2>
+                    <p class="explainer-lead">
+                      Sub-halaman <code>/guide</code> dan <code>/settings</code> menjaga dashboard tetap bersih,
+                      dilengkapi pengaturan batas ED, RBAC ketat per peran, serta tema Light &amp; Dark.
+                    </p>
+
+                    <ol class="step-ol">
+                      <li><b>01</b> <strong>Panduan &amp; FAQ (/guide):</strong> Tata cara pakai, FAQ &amp; syarat akses.</li>
+                      <li><b>02</b> <strong>Pengaturan (/settings):</strong> Batas hari ED, kelola staf &amp; audit log.</li>
+                      <li><b>03</b> <strong>RBAC 4 Peran:</strong> Owner, Admin Toko, Kasir POS, Pemasok.</li>
+                      <li><b>04</b> <strong>Tema Adaptif:</strong> Light Mode &amp; Dark Mode konsisten.</li>
+                    </ol>
+                  </div>
+
+                  <div class="explainer-visual">
+                    <div class="visual-stage-box">
+                      <div class="visual-stage-top">
+                        <strong>Peta Akses Peran</strong>
+                      </div>
+                      <div class="pipeline-row">
+                        <div class="pipe-node" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>Pemilik &amp; Admin UMKM</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">Dashboard, OCR, FEFO/Dapur, POS, Laporan, Panduan</span></span>
+                          <span class="status-pill status-pill--info">Penuh</span>
+                        </div>
+                        <div class="pipe-node pipe-node--highlight" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>Kasir POS</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">Kasir Voice/Manual, QRIS, Pantau Stok &amp; Panduan</span></span>
+                          <span class="status-pill status-pill--warn">Fokus Kasir</span>
+                        </div>
+                        <div class="pipe-node pipe-node--verified" style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><strong>Mitra Pemasok</strong><br/><span style="font-size:0.72rem;color:var(--text-muted);">Portal Pemasok 6 Tab &amp; Kartu QR terisolasi</span></span>
+                          <span class="status-pill status-pill--ok">Mandiri</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Closing CTA -->
+              <div class="cta-card" data-reveal="scale">
+                <h2>Coba Tampilan UMKM &amp; Pemasok Sekarang</h2>
+                <p>Jelajahi pratinjau layar langsung di laptop 3D atau lihat galeri antarmuka.</p>
+                <div class="cta-card-actions">
+                  <a href="/index.html#try-kulakan" class="btn btn-primary magnetic">
+                    Buka Demo 3D
+                    <i data-feather="play" aria-hidden="true"></i>
+                  </a>
+                  <a href="/gallery.html" class="btn btn-outline">Galeri Pratinjau</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="footer-placeholder"></div>
+  </body>
+</html>

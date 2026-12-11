@@ -1,0 +1,91 @@
+/* ============================================================
+   Kulakan Showcase — Theme Toggle Button Styles
+   ============================================================ */
+
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  flex-shrink: 0;
+  color: #ffffff;
+  transition:
+    background-color 0.28s var(--ease-out-expo),
+    transform 0.36s var(--ease-spring),
+    border-color 0.28s var(--ease-out-expo);
+}
+
+.theme-toggle:hover {
+  background: rgba(240, 143, 92, 0.18);
+  border-color: var(--primary);
+  transform: scale(1.05);
+}
+
+.theme-toggle:active {
+  transform: scale(0.95);
+}
+
+.theme-toggle .icon-sun,
+.theme-toggle .icon-moon {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  transition:
+    opacity 0.34s var(--ease-out-expo),
+    transform 0.44s var(--ease-spring);
+}
+
+.theme-toggle .icon-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+  color: var(--primary);
+}
+
+.theme-toggle .icon-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .theme-toggle {
+  background: rgba(233, 150, 104, 0.14);
+  border-color: rgba(233, 150, 104, 0.35);
+}
+
+[data-theme="dark"] .theme-toggle .icon-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+[data-theme="dark"] .theme-toggle .icon-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+
+/* Smooth theme transition */
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition:
+    background-color 0.4s var(--ease-out-expo),
+    color 0.3s var(--ease-out-expo),
+    border-color 0.3s var(--ease-out-expo),
+    box-shadow 0.35s var(--ease-out-expo) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle,
+  .theme-toggle .icon-sun,
+  .theme-toggle .icon-moon,
+  .theme-transitioning,
+  .theme-transitioning * {
+    transition: none !important;
+  }
+}

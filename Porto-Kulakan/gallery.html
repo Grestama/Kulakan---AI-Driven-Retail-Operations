@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Galeri Antarmuka UMKM &amp; Pemasok — Kulakan</title>
+    <meta
+      name="description"
+      content="Galeri antarmuka web utama Kulakan untuk Mitra UMKM dan Portal Pemasok: Dashboard Prioritas, Vision OCR, Batch FEFO &amp; Dapur BOM, Voice POS &amp; QRIS, Konsinyasi QR, Laporan BI, dan Portal Pemasok 6 Tab."
+    />
+    <meta name="theme-color" content="#39455B" />
+    <script>
+      try {
+        var t = localStorage.getItem('kulakan-showcase-theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+          if (t === 'dark') {
+            var mc = document.querySelector('meta[name="theme-color"]');
+            if (mc) mc.setAttribute('content', '#111720');
+          }
+        }
+      } catch (e) {}
+    </script>
+    <link rel="icon" type="image/png" href="/assets/Logo_Kulakan_favicon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Galeri Antarmuka Kulakan — UMKM &amp; Pemasok" />
+    <meta
+      property="og:description"
+      content="Pratinjau layar utama Mitra UMKM dan Portal Pemasok Kulakan."
+    />
+    <meta property="og:image" content="/og-kulakan.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html { background: #f3f4f7; color: #253042; font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      html[data-theme="dark"] { background: #111720; color: #e8edf4; }
+    </style>
+    <link rel="stylesheet" href="/src/styles/bundle.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <canvas id="dynamic-bg" aria-hidden="true"></canvas>
+    <div id="navbar-placeholder"></div>
+
+    <main id="swup" class="transition-fade">
+      <div id="main-content">
+        <!-- Page Hero -->
+        <section class="page-hero" aria-labelledby="gallery-hero-title">
+          <div class="container page-hero-inner">
+            <a href="/index.html" class="breadcrumb-back" data-hero-item>
+              <i data-feather="arrow-left" style="width:15px;height:15px;" aria-hidden="true"></i>
+              Kembali ke Beranda
+            </a>
+            <h1 id="gallery-hero-title" data-hero-item>
+              Galeri <span>Antarmuka Kulakan</span>
+            </h1>
+            <p data-hero-item>
+              Seluruh layar utama untuk Mitra UMKM dan Portal Pemasok. Pilih kategori
+              atau klik <strong>Perbesar</strong> untuk detail tiap modul.
+            </p>
+          </div>
+        </section>
+
+        <section class="section" aria-label="Galeri pratinjau modul Kulakan">
+          <div class="container">
+            <!-- Filter Bar -->
+            <div class="filter-bar" role="group" aria-label="Filter tampilan modul" data-reveal="fade-up">
+              <button type="button" class="filter-btn active magnetic" data-filter="all" aria-pressed="true">
+                Semua (10)
+              </button>
+              <button type="button" class="filter-btn magnetic" data-filter="umkm" aria-pressed="false">
+                Mitra UMKM
+              </button>
+              <button type="button" class="filter-btn magnetic" data-filter="supplier" aria-pressed="false">
+                Portal Pemasok
+              </button>
+              <button type="button" class="filter-btn magnetic" data-filter="ai" aria-pressed="false">
+                AI &amp; Kasir
+              </button>
+            </div>
+
+            <!-- Gallery Grid -->
+            <div class="gallery-grid">
+              <!-- Card 1: Dashboard & Prioritas Hari Ini (UMKM) -->
+              <article
+                class="gallery-card"
+                data-category="umkm"
+                data-title="Dashboard &amp; Prioritas Hari Ini"
+                data-desc="Layout terbaru Mitra UMKM: Floating card sidebar + pill topbar, periode &amp; akses cepat, 3 panel Prioritas Hari Ini, dan 4 kartu KPI operasional."
+                data-href="/features.html#dashboard-prioritas"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/dashboard</span>
+                    </div>
+                    <div class="mockup-body" style="padding:0.55rem;">
+                      <div style="display:grid;grid-template-columns:56px 1fr;gap:0.45rem;align-items:stretch;">
+                        <div style="background:var(--surface);border:1.5px solid var(--border-card);border-radius:8px;padding:0.3rem 0.25rem;display:flex;flex-direction:column;gap:0.2rem;">
+                          <span style="display:block;height:14px;border-radius:999px;background:#2f3c52;"></span>
+                          <span style="display:block;height:8px;border-radius:4px;background:var(--surface-subtle);"></span>
+                          <span style="display:block;height:8px;border-radius:4px;background:var(--surface-subtle);"></span>
+                          <span style="display:block;height:8px;border-radius:4px;background:var(--surface-subtle);"></span>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:0.35rem;min-width:0;">
+                          <div style="border-radius:999px;border:1.5px solid var(--border-card);background:var(--surface);padding:0.18rem 0.45rem;font-size:0.58rem;font-weight:700;display:flex;justify-content:space-between;">
+                            <span>&bull; Dashboard Operasional</span>
+                            <span>GR</span>
+                          </div>
+                          <div class="mockup-kpi-row">
+                            <div class="mockup-kpi"><small>Pakai Dulu</small><strong>3</strong></div>
+                            <div class="mockup-kpi mockup-kpi--coral"><small>Beli Besok</small><strong>2</strong></div>
+                            <div class="mockup-kpi mockup-kpi--green"><small>Harga Naik</small><strong>1</strong></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--info" style="width:fit-content;">Mitra UMKM</span>
+                  <h3>Dashboard Prioritas Hari Ini</h3>
+                  <p>Floating sidebar, topbar pill &amp; sorotan Prioritas Hari Ini.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#dashboard-prioritas" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 2: Portal Pemasok 6 Tab (Supplier Top-Nav) -->
+              <article
+                class="gallery-card"
+                data-category="supplier"
+                data-title="Portal Pemasok (Top-Nav 6 Modul)"
+                data-desc="Shell khusus pemasok tanpa menu toko: top header Kulakan &bull; Portal Pemasok + 6 tab horizontal (Ringkasan, Produk, Titipan, Stok, Bagi Hasil, Profil QR)."
+                data-href="/features.html#supplier-portal"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/supplier-portal</span>
+                    </div>
+                    <div class="mockup-body" style="padding:0.55rem;">
+                      <div style="display:flex;gap:0.2rem;flex-wrap:wrap;margin-bottom:0.42rem;">
+                        <span class="status-pill status-pill--warn" style="font-size:0.55rem;">01 Ringkasan</span>
+                        <span class="status-pill status-pill--info" style="font-size:0.55rem;">02 Produk</span>
+                        <span class="status-pill status-pill--info" style="font-size:0.55rem;">03 Titipan</span>
+                        <span class="status-pill status-pill--info" style="font-size:0.55rem;">04&ndash;06 QR</span>
+                      </div>
+                      <div class="mockup-kpi-row">
+                        <div class="mockup-kpi"><small>Terjual</small><strong>142 Kotak</strong></div>
+                        <div class="mockup-kpi mockup-kpi--coral"><small>Bagi Hasil</small><strong>Rp 4,3 jt</strong></div>
+                        <div class="mockup-kpi mockup-kpi--green"><small>Sisa Stok</small><strong>56 Kotak</strong></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--warn" style="width:fit-content;">Portal Pemasok</span>
+                  <h3>Portal Pemasok 6 Modul</h3>
+                  <p>Top-nav khusus pemasok tanpa sidebar toko: stok &amp; bagi hasil mandiri.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#supplier-portal" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 3: Scan Nota Vision OCR + HITL (AI) -->
+              <article
+                class="gallery-card"
+                data-category="ai"
+                data-title="Scan Nota Vision OCR + HITL"
+                data-desc="Foto nota kertas dari pemasok berdampingan dengan tabel ekstraksi item, kuantitas, harga satuan, dan verifikasi manusia sebelum disimpan."
+                data-href="/features.html#vision-ocr"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/ocr</span>
+                    </div>
+                    <div class="mockup-body">
+                      <div class="mockup-split">
+                        <div class="mockup-panel" style="border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:112px;">
+                          <strong style="font-size:0.74rem;">Foto Nota Fisik</strong>
+                          <span style="font-size:0.66rem;color:var(--text-muted);margin-top:0.2rem;">JPG / PNG &bull; WA</span>
+                        </div>
+                        <div class="mockup-panel">
+                          <div class="mockup-panel-title">
+                            <span>Ekstraksi Item</span>
+                            <span class="status-pill status-pill--warn">Cek HITL</span>
+                          </div>
+                          <ul class="mockup-line-list">
+                            <li><span>Ayam 5 kg</span><strong>Rp 185rb</strong></li>
+                            <li><span>Susu 10 L</span><strong>Rp 190rb</strong></li>
+                            <li><span>Status</span><strong>Setujui &#10003;</strong></li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--info" style="width:fit-content;">AI &amp; Kasir</span>
+                  <h3>Vision OCR &amp; Review Nota</h3>
+                  <p>Digitalisasi nota pemasok dengan verifikasi manusia sebelum masuk stok.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#vision-ocr" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 4: Voice POS (ID/Jawa) & Dynamic QRIS (AI) -->
+              <article
+                class="gallery-card"
+                data-category="ai"
+                data-title="Kasir Voice POS (ID/Jawa) &amp; Dynamic QRIS"
+                data-desc="Rekam ucapan pesanan Bahasa Indonesia atau Jawa langsung ke keranjang harga resmi katalog, lalu bayar via Tunai atau Dynamic QRIS tervalidasi."
+                data-href="/features.html#voice-pos"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/pos</span>
+                    </div>
+                    <div class="mockup-body">
+                      <div class="hero-mockup-banner" style="padding:0.68rem 0.85rem;">
+                        <div>
+                          <span style="font-size:0.62rem;font-weight:700;color:#F08F5C;">Voice POS (ID &amp; Jawa)</span>
+                          <strong style="font-size:0.82rem;">&ldquo;Bakpia loro karo taichan siji.&rdquo;</strong>
+                        </div>
+                        <span style="padding:0.28rem 0.65rem;border-radius:999px;background:#F08F5C;color:#2A160B;font-size:0.66rem;font-weight:800;">QRIS</span>
+                      </div>
+                      <ul class="mockup-line-list">
+                        <li><span>Bakpia Kacang Hijau &times; 2</span><strong>Rp 76.000</strong></li>
+                        <li><span>Paket Sate Taichan &times; 1</span><strong>Rp 25.000</strong></li>
+                        <li><span>Dynamic QRIS</span><strong>Terkunci &#10003;</strong></li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--info" style="width:fit-content;">AI &amp; Kasir</span>
+                  <h3>Voice POS &amp; Dynamic QRIS</h3>
+                  <p>Catat pesanan lewat suara ID/Jawa dengan QRIS bernominal pasti.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#voice-pos" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 5: Batch FEFO, Dapur BOM & Opname (UMKM) -->
+              <article
+                class="gallery-card"
+                data-category="umkm"
+                data-title="Inventori Batch FEFO, Resep BOM &amp; Opname"
+                data-desc="Pengelolaan bahan per batch &amp; tanggal kedaluwarsa disertai Resep (BOM), Konsumsi Bahan, Waste Dapur, Stock Opname, dan Belanja Besok."
+                data-href="/features.html#inventory-fefo"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/inventory</span>
+                    </div>
+                    <div class="mockup-body">
+                      <table class="mini-table">
+                        <thead>
+                          <tr>
+                            <th>Batch / Modul</th>
+                            <th>Sisa</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Ayam Fillet &middot; <span class="mono">#091</span></td>
+                            <td class="mono">1 hari</td>
+                            <td><span class="status-pill status-pill--warn">Pakai Dulu</span></td>
+                          </tr>
+                          <tr>
+                            <td>Bakpia &middot; <span class="mono">#094</span></td>
+                            <td class="mono">2 hari</td>
+                            <td><span class="status-pill status-pill--warn">FEFO #1</span></td>
+                          </tr>
+                          <tr>
+                            <td>Dapur BOM &amp; Opname</td>
+                            <td class="mono">14 menu</td>
+                            <td><span class="status-pill status-pill--ok">Sinkron</span></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--info" style="width:fit-content;">Mitra UMKM</span>
+                  <h3>Batch FEFO, Dapur &amp; Opname</h3>
+                  <p>Kontrol expired per batch, pemotongan bahan resep, waste &amp; opname.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#inventory-fefo" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 6: Konsinyasi QR Pemasok (UMKM) -->
+              <article
+                class="gallery-card"
+                data-category="umkm"
+                data-title="Konsinyasi &amp; Penerimaan QR Pemasok"
+                data-desc="Petugas toko memindai QR identitas pemasok saat menerima titipan untuk langsung mencatat jumlah, batch kedaluwarsa, dan skema bagi hasil."
+                data-href="/features.html#supplier-portal"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/consignment</span>
+                    </div>
+                    <div class="mockup-body">
+                      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.55rem 0.75rem;border-radius:0.65rem;background:var(--primary-soft);border:2px solid var(--primary-border);font-size:0.74rem;">
+                        <span><strong>QR Mitra:</strong> SUP-YGY-01</span>
+                        <span class="status-pill status-pill--ok">Terverifikasi</span>
+                      </div>
+                      <ul class="mockup-line-list">
+                        <li><span>Mitra Pemasok</span><strong>UMKM Bu Sari</strong></li>
+                        <li><span>Batch Masuk</span><strong>25 Kotak &bull; H+5</strong></li>
+                        <li><span>Bagi Hasil</span><strong>80% / 20%</strong></li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--info" style="width:fit-content;">Mitra UMKM</span>
+                  <h3>Konsinyasi QR Pemasok</h3>
+                  <p>Serah terima titipan cepat via scan QR langsung masuk stok FEFO.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#supplier-portal" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 7: Laporan Keuangan & Waterfall BI (UMKM) -->
+              <article
+                class="gallery-card"
+                data-category="umkm"
+                data-title="Laporan Keuangan &amp; Waterfall BI"
+                data-desc="Analitik harian hingga tahunan yang memisahkan Net Sales, COGS, hak bagi hasil pemasok, laba kotor, beban operasional, dan ekspor CSV/PDF."
+                data-href="/features.html#financial-bi"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/reports</span>
+                    </div>
+                    <div class="mockup-body">
+                      <div class="mockup-kpi-row">
+                        <div class="mockup-kpi"><small>Net Sales</small><strong>Terverifikasi</strong></div>
+                        <div class="mockup-kpi mockup-kpi--coral"><small>Hak Pemasok</small><strong>Terpisah</strong></div>
+                        <div class="mockup-kpi mockup-kpi--green"><small>Laba Bersih</small><strong>Real-time</strong></div>
+                      </div>
+                      <div style="display:flex;align-items:flex-end;gap:0.4rem;height:68px;padding:0.45rem;border-radius:0.6rem;background:var(--surface-subtle);">
+                        <span style="flex:1;height:86%;border-radius:0.25rem;background:#39455b;"></span>
+                        <span style="flex:1;height:42%;border-radius:0.25rem;background:#b2352c;"></span>
+                        <span style="flex:1;height:36%;border-radius:0.25rem;background:#f08f5c;"></span>
+                        <span style="flex:1;height:52%;border-radius:0.25rem;background:#5d6f87;"></span>
+                        <span style="flex:1;height:24%;border-radius:0.25rem;background:#964b1b;"></span>
+                        <span style="flex:1;height:34%;border-radius:0.25rem;background:#2e694c;"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--info" style="width:fit-content;">Mitra UMKM</span>
+                  <h3>Laporan Keuangan &amp; BI</h3>
+                  <p>Pisah omzet toko &amp; hak pemasok lengkap dengan ekspor CSV/PDF.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#financial-bi" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 8: Gerbang QR & Lacak Pengiriman Pemasok (Supplier) -->
+              <article
+                class="gallery-card"
+                data-category="supplier"
+                data-title="Gerbang QR &amp; Lacak Pengiriman Pemasok"
+                data-desc="Pemasok dapat mengaktifkan akses undangan, menampilkan Kartu QR identitas serah terima, dan melacak status tiap batch kiriman (/supplier-portal/shipments)."
+                data-href="/features.html#qr-distinction"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/supplier-portal/qr</span>
+                    </div>
+                    <div class="mockup-body">
+                      <div style="display:grid;grid-template-columns:86px 1fr;gap:0.75rem;align-items:center;">
+                        <div style="aspect-ratio:1/1;border-radius:0.65rem;border:2.5px solid var(--primary-border);background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.64rem;font-weight:800;color:var(--text-primary);text-align:center;">
+                          QR<br/>MITRA
+                        </div>
+                        <ul class="mockup-line-list">
+                          <li><span>Aktivasi Undangan</span><strong>Aktif</strong></li>
+                          <li><span>Batch #KNS-041</span><strong>Diterima</strong></li>
+                          <li><span>Sisa Batch FEFO</span><strong>Terpantau</strong></li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--warn" style="width:fit-content;">Portal Pemasok</span>
+                  <h3>Gerbang QR &amp; Lacak Kiriman</h3>
+                  <p>Kartu QR identitas pemasok serta pelacakan status batch kiriman.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#qr-distinction" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 9: Katalog Bahan & Mitra Pemasok (UMKM) -->
+              <article
+                class="gallery-card"
+                data-category="umkm"
+                data-title="Katalog Bahan, Produk &amp; Mitra Pemasok"
+                data-desc="Master katalog /products dengan alias Voice/OCR serta direktori /suppliers untuk undangan aktivasi portal dan skema bagi hasil."
+                data-href="/features.html#catalog-suppliers"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/products &amp; /suppliers</span>
+                    </div>
+                    <div class="mockup-body">
+                      <ul class="mockup-line-list">
+                        <li><span>Bakpia Kacang Hijau (Alias AI)</span><strong>Rp 38.000</strong></li>
+                        <li><span>UMKM Bu Sari &bull; SUP-YGY-01</span><strong>80% / 20%</strong></li>
+                        <li><span>Dapur Merapi &bull; Portal</span><strong>Undangan &#10003;</strong></li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--info" style="width:fit-content;">Mitra UMKM</span>
+                  <h3>Katalog &amp; Mitra Pemasok</h3>
+                  <p>Master produk, alias suara/OCR &amp; undangan portal pemasok.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#catalog-suppliers" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 10: Panduan, Pengaturan & RBAC (UMKM) -->
+              <article
+                class="gallery-card"
+                data-category="umkm"
+                data-title="Panduan (/guide) &amp; Pengaturan RBAC (/settings)"
+                data-desc="Sub-halaman terpisah untuk tata cara pakai, FAQ, persyaratan peran RBAC (Owner, Kasir, Admin, Pemasok), batas peringatan ED, dan tema."
+                data-href="/features.html#guide-rbac"
+                data-reveal="fade-up"
+              >
+                <div class="gallery-thumb">
+                  <div class="mockup-window" style="border-width:3px;box-shadow:var(--shadow-xs);">
+                    <div class="mockup-topbar">
+                      <div class="mockup-dots"><span></span><span></span><span></span></div>
+                      <span class="mockup-url">/guide &amp; /settings</span>
+                    </div>
+                    <div class="mockup-body">
+                      <ul class="mockup-line-list">
+                        <li><span>Panduan, FAQ &amp; Persyaratan</span><strong>/guide</strong></li>
+                        <li><span>Batas Peringatan ED</span><strong>3 Hari</strong></li>
+                        <li><span>Kontrol Peran &amp; Tema</span><strong>Light/Dark</strong></li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="gallery-card-body">
+                  <span class="status-pill status-pill--ok" style="width:fit-content;">UMKM &amp; Sistem</span>
+                  <h3>Panduan &amp; Pengaturan Toko</h3>
+                  <p>Pusat cara pakai, FAQ, batas ED, hak akses RBAC &amp; tema.</p>
+                  <div class="gallery-card-foot">
+                    <button type="button" class="btn btn-navy btn-sm magnetic" data-preview-open>Perbesar</button>
+                    <a href="/features.html#guide-rbac" class="slide-link">Detail &rarr;</a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Preview Lightbox Modal (Clean, zero unneeded badge) -->
+      <div id="previewModal" class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+        <div class="preview-modal-dialog">
+          <div class="preview-modal-head">
+            <div>
+              <h2 id="previewModalTitle" style="font-size:1.3rem;font-weight:800;">Judul Pratinjau</h2>
+            </div>
+            <button type="button" class="preview-modal-close" aria-label="Tutup modal pratinjau">&times;</button>
+          </div>
+          <div id="previewModalStage" style="margin-bottom:1rem;"></div>
+          <p id="previewModalDesc" style="font-size:0.9rem;color:var(--text-secondary);line-height:1.68;"></p>
+          <div class="preview-modal-nav">
+            <div style="display:flex;gap:0.5rem;">
+              <button type="button" id="previewModalPrev" class="btn btn-outline btn-sm">&larr; Sebelumnya</button>
+              <button type="button" id="previewModalNext" class="btn btn-outline btn-sm">Berikutnya &rarr;</button>
+            </div>
+            <span id="previewModalCounter" class="mono" style="font-size:0.78rem;color:var(--text-muted);">1 / 8</span>
+            <a id="previewModalLink" href="/features.html" class="btn btn-primary btn-sm">Lihat Detail</a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="footer-placeholder"></div>
+  </body>
+</html>
