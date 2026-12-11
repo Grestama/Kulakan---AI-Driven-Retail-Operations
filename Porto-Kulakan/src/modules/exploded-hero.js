@@ -111,32 +111,39 @@ export function initExplodedHero() {
     gsap.set(rays, { opacity: 0 });
     gsap.set(core, { scale: 1, rotateX: 0, force3D: true });
 
-    const stageEl = stageShell.querySelector('.exploded-stage');
+    const NATURAL_STAGE_H = 540;
+    const HUD_RESERVE_H = 54;
 
-    // Pin stage centered inside the usable viewport BELOW the floating fixed navbar
-    const getPinStart = () => {
-      const nav = document.querySelector('.navbar-inner, .navbar, header');
+    const getSafeTop = () => {
+      const nav = document.querySelector('#main-header .navbar, .navbar, #main-header');
       const navBottom = nav ? Math.ceil(nav.getBoundingClientRect().bottom) : 80;
-      const safeTop = Math.max(84, navBottom + 12);
-      const usableHeight = Math.max(360, window.innerHeight - safeTop - 12);
-      const pinCenterY = Math.round(safeTop + usableHeight / 2);
-      return `center ${pinCenterY}px`;
+      return Math.max(88, navBottom + 14);
     };
 
-    const getVerticalFactor = () => {
-      const h = stageEl?.clientHeight || 540;
-      return Math.min(1, Math.max(0.74, h / 540));
+    // Scale entire blueprint stage proportionally so all 6 cards + core + HUD fit below navbar
+    const applyViewportFit = () => {
+      const safeTop = getSafeTop();
+      const availH = Math.max(300, window.innerHeight - safeTop - 16);
+      const fitScale = Math.min(1, Math.max(0.58, (availH - HUD_RESERVE_H) / NATURAL_STAGE_H));
+      stageShell.style.setProperty('--exploded-fit-scale', fitScale.toFixed(4));
+      return { safeTop, availH, fitScale };
     };
 
-    const getFragScale = () => {
-      const h = stageEl?.clientHeight || 540;
-      return h < 455 ? 0.9 : h < 500 ? 0.95 : 1;
+    applyViewportFit();
+
+    // Always pin by TOP edge guaranteed >= safeTop below the floating navbar
+    const getPinStart = () => {
+      const { safeTop, availH, fitScale } = applyViewportFit();
+      const visualShellH = Math.round(NATURAL_STAGE_H * fitScale) + HUD_RESERVE_H;
+      const extraSpace = Math.max(0, availH - visualShellH);
+      const pinTop = Math.round(safeTop + extraSpace / 2);
+      return `top ${pinTop}px`;
     };
 
-    const getCoreScale = () => {
-      const h = stageEl?.clientHeight || 540;
-      return h < 455 ? 0.78 : h < 500 ? 0.83 : 0.87;
+    const onRefreshInit = () => {
+      applyViewportFit();
     };
+    ScrollTrigger.addEventListener('refreshInit', onRefreshInit);
 
     const tl = gsap.timeline({
       defaults: { ease: 'power2.out' },
@@ -168,7 +175,7 @@ export function initExplodedHero() {
     tl.to(
       core,
       {
-        scale: getCoreScale,
+        scale: 0.87,
         rotateX: 4,
         duration: 0.85,
         ease: 'power2.inOut',
@@ -193,21 +200,19 @@ export function initExplodedHero() {
       const vec = (key && FRAGMENT_VECTORS[key]) || { x: 0, y: 0, rot: 0 };
       const startAt = 0.05 + idx * 0.045;
 
-      // Scale horizontal & vertical spread dynamically for narrower/shorter desktop viewports
+      // Scale horizontal spread slightly for narrower desktop viewports (980px-1160px)
       const getSpreadX = () => {
         const w = stageShell.clientWidth || 1100;
         const factor = Math.min(1, Math.max(0.76, (w - 80) / 1040));
         return Math.round(vec.x * factor);
       };
 
-      const getSpreadY = () => Math.round(vec.y * getVerticalFactor());
-
       tl.to(
         frag,
         {
           x: getSpreadX,
-          y: getSpreadY,
-          scale: getFragScale,
+          y: vec.y,
+          scale: 1,
           rotation: vec.rot,
           opacity: 1,
           duration: 0.65,
@@ -222,6 +227,8 @@ export function initExplodedHero() {
     tl.to({}, { duration: 0.28 });
 
     return () => {
+      ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
+      stageShell.style.removeProperty('--exploded-fit-scale');
       tl.scrollTrigger?.kill();
       tl.kill();
     };
