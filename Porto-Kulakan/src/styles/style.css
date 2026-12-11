@@ -15,7 +15,7 @@
 }
 
 html {
-  font-size: 90%;
+  font-size: 81%;
   scroll-behavior: auto;
   -webkit-text-size-adjust: 100%;
 }
@@ -3830,7 +3830,7 @@ html.is-animating .preloader {
 
 /* Minimalist Executive Leadership Cards (2-Col Symmetric, Uncropped Studio Frame) */
 .leaders-grid {
-  max-width: 820px;
+  max-width: 738px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3856,7 +3856,7 @@ html.is-animating .preloader {
 
 .leader-media {
   position: relative;
-  height: 290px;
+  height: 260px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -4019,7 +4019,7 @@ html.is-animating .preloader {
 .liquid-faq-bridge {
   position: relative;
   width: 100%;
-  height: clamp(120px, 14vw, 190px);
+  height: clamp(104px, 12.6vw, 170px);
   margin-top: -1px;
   margin-bottom: -2px;
   overflow: hidden;
@@ -4060,7 +4060,7 @@ html.is-animating .preloader {
 }
 
 .ig-dm-card {
-  max-width: 600px;
+  max-width: 540px;
   margin: 0 auto;
   background: var(--surface);
   border: 3px solid var(--border-card);
@@ -4213,8 +4213,12 @@ html.is-animating .preloader {
    Ultra-scannable, less reading, swipeable cards & compact grids
    ============================================================ */
 @media (max-width: 640px) {
+  html {
+    font-size: 86%;
+  }
+
   :root {
-    --section-pad-y: 2.75rem;
+    --section-pad-y: 2.5rem;
   }
 
   .section-head {

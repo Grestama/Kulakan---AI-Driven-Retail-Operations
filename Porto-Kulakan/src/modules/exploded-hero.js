@@ -124,7 +124,7 @@ export function initExplodedHero() {
     const applyViewportFit = () => {
       const safeTop = getSafeTop();
       const availH = Math.max(300, window.innerHeight - safeTop - 16);
-      const fitScale = Math.min(1, Math.max(0.58, (availH - HUD_RESERVE_H) / NATURAL_STAGE_H));
+      const fitScale = Math.min(0.9, Math.max(0.58, (availH - HUD_RESERVE_H) / NATURAL_STAGE_H));
       stageShell.style.setProperty('--exploded-fit-scale', fitScale.toFixed(4));
       return { safeTop, availH, fitScale };
     };

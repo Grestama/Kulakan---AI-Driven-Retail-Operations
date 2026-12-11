@@ -439,9 +439,9 @@
    ============================================================ */
 .laptop-stage-wrap {
   position: relative;
-  max-width: 1008px;
+  max-width: 908px;
   margin: 0 auto;
-  padding: 1.25rem 0 2.6rem;
+  padding: 1.15rem 0 2.3rem;
 }
 
 .laptop-stage-wrap.is-expanded {
@@ -967,10 +967,10 @@
 
   position: relative;
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
+  grid-template-columns: 152px minmax(0, 1fr);
   gap: 8px;
   padding: 8px;
-  height: 492px;
+  height: 444px;
   background: var(--kapp-bg);
   color: var(--kapp-text);
   font-family: var(--font-sans);

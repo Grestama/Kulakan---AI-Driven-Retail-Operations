@@ -95,10 +95,10 @@
   --transition-fast: 0.24s var(--ease-out-expo);
   --transition-smooth: 0.44s var(--ease-out-expo);
 
-  /* Layout Rhythm (90% proportional compact scale) */
-  --container-max: 1116px;
-  --section-pad-y: clamp(3.5rem, 5.4vw, 5.75rem);
-  --section-pad-x: clamp(1rem, 3.6vw, 2.5rem);
+  /* Layout Rhythm (compact 90% proportional scale — feels like 90% zoom at 100%) */
+  --container-max: 1004px;
+  --section-pad-y: clamp(3.15rem, 4.85vw, 5.15rem);
+  --section-pad-x: clamp(0.9rem, 3.2vw, 2.25rem);
 
   /* Navbar (Dark Slate Capsule consistent with Kulakan identity & template) */
   --navbar-bg: rgba(37, 48, 66, 0.9);
