@@ -265,7 +265,7 @@ export function Drawer({
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          "relative z-10 flex h-full w-full max-w-[23rem] flex-col border-border bg-surface-overlay shadow-lg",
+          "relative z-10 flex h-full w-full max-w-[25rem] flex-col border-border bg-surface-overlay shadow-lg",
           side === "right"
             ? isExiting
               ? "animate-drawer-right-out ml-auto border-l rounded-l-3xl"

@@ -56,7 +56,7 @@ import {
   ReportsSkeleton,
   useToast,
 } from "@/components/feedback";
-import { CurrencyDisplay } from "@/components/shared";
+import { CurrencyDisplay, DataQualityWarningTrigger } from "@/components/shared";
 import {
   Badge,
   Button,
@@ -1020,14 +1020,11 @@ export function ReportsFeature() {
           </div>
         </div>
 
-        {selectedReport.data_quality_warnings.length > 0 ? (
-          <Alert
-            tone="warning"
-            title="Peringatan Kualitas Data"
-            message={selectedReport.data_quality_warnings.map((w) => w.message).join(" • ")}
-            className="mt-4"
-          />
-        ) : null}
+        <DataQualityWarningTrigger
+          warnings={selectedReport.data_quality_warnings}
+          label="Peringatan Kualitas Data"
+          className="mt-4"
+        />
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="kulakan-card-interactive rounded-2xl border border-primary-border bg-primary-soft p-3.5">
@@ -1305,10 +1302,9 @@ export function ReportsFeature() {
 
       {/* Synchronized Status Strip + Warnings */}
       {analytics && analytics.warnings.length > 0 ? (
-        <Alert
-          tone="warning"
-          title={`Catatan Kualitas Data (${analytics.warnings.length})`}
-          message={analytics.warnings.map((w) => w.message).join(" • ")}
+        <DataQualityWarningTrigger
+          warnings={analytics.warnings}
+          label="Peringatan Kualitas Data"
         />
       ) : null}
 

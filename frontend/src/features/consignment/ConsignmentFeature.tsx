@@ -720,7 +720,11 @@ export function ConsignmentFeature() {
         </Card>
       ) : null}
 
-      <div role="tablist" className="flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label="Sub-navigasi konsinyasi"
+        className="sticky top-[5.15rem] z-20 inline-flex w-fit max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-full border-2 border-border bg-surface/95 p-1.5 shadow-sm backdrop-blur-md"
+      >
         {(
           [
             ["receipts", `Berita Acara Penerimaan (${receipts.length})`],
@@ -735,7 +739,7 @@ export function ConsignmentFeature() {
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`min-h-10 rounded-full px-4 text-sm font-medium transition-all cursor-pointer ${
+            className={`min-h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-all cursor-pointer sm:text-sm ${
               tab === key
                 ? "bg-primary text-primary-foreground shadow-xs"
                 : "bg-surface text-text-secondary border border-border hover:bg-primary-soft hover:text-primary"

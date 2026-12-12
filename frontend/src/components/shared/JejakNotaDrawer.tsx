@@ -6,7 +6,7 @@ import { ocrService, traceabilityService } from "@/services";
 import type { EvidenceTraceResponse, EvidenceTraceSourceType } from "@/types/traceability";
 import { formatCurrencyIDR, formatDateTimeID } from "@/lib/utils/format";
 import { Alert, Modal } from "@/components/feedback";
-import { Badge, Button, Skeleton } from "@/components/ui";
+import { Badge, Skeleton } from "@/components/ui";
 
 export interface JejakNotaDrawerProps {
   open: boolean;
@@ -284,16 +284,15 @@ export function JejakNotaButton({
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      <Button
-        size="sm"
-        variant="outline"
+      <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Lihat Jejak Nota untuk ${sourceType}`}
+        className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-surface px-2.5 text-[11px] font-bold text-text-primary transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary active:scale-[0.97]"
       >
-        <FileSearch className="mr-1 h-3.5 w-3.5" />
-        {label}
-      </Button>
+        <FileSearch className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </button>
       {open && (
         <JejakNotaDrawer
           open={open}

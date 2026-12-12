@@ -23,6 +23,7 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
+  FilterBar,
   Input,
   PageHeader,
   SearchInput,
@@ -256,35 +257,42 @@ export function CashierTransactionsFeature() {
         }
       />
 
+      <FilterBar
+        collapsibleOnMobile
+        mobileLabel="Cari &amp; Saring Transaksi"
+        stickyLabel="Cari &amp; Filter Transaksi"
+        activeCount={(searchTerm ? 1 : 0) + (statusFilter ? 1 : 0)}
+      >
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Cari nomor transaksi atau nama menu..."
+          className="w-full sm:min-w-[16rem] sm:flex-1"
+        />
+        <Select
+          aria-label="Filter status transaksi"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setOffset(0);
+          }}
+          options={[
+            { value: "", label: "Semua Status" },
+            { value: "paid", label: "Lunas" },
+            { value: "awaiting_payment", label: "Menunggu Pembayaran" },
+            { value: "cancelled", label: "Dibatalkan" },
+            { value: "expired", label: "Kedaluwarsa" },
+            { value: "failed", label: "Gagal" },
+          ]}
+          containerClassName="w-full sm:w-52 shrink-0"
+        />
+      </FilterBar>
+
       <Card padding="lg">
         <CardHeader>
           <CardTitle>Daftar Transaksi</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <SearchInput
-              value={searchTerm}
-              onChange={setSearchTerm}
-              placeholder="Cari nomor transaksi atau nama menu..."
-              className="sm:flex-1"
-            />
-            <Select
-              aria-label="Filter status transaksi"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setOffset(0);
-              }}
-              options={[
-                { value: "", label: "Semua Status" },
-                { value: "paid", label: "Lunas" },
-                { value: "awaiting_payment", label: "Menunggu Pembayaran" },
-                { value: "cancelled", label: "Dibatalkan" },
-                { value: "expired", label: "Kedaluwarsa" },
-                { value: "failed", label: "Gagal" },
-              ]}
-            />
-          </div>
 
           {error ? (
             <ErrorState

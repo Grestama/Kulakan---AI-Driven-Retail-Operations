@@ -534,7 +534,12 @@ export function ProductsFeature() {
         }
       />
 
-      <FilterBar>
+      <FilterBar
+        collapsibleOnMobile
+        mobileLabel="Cari &amp; Urutkan Produk"
+        stickyLabel="Cari &amp; Filter Produk"
+        activeCount={(search ? 1 : 0) + (statusFilter ? 1 : 0)}
+      >
         <SearchInput
           value={search}
           onChange={(v) => {

@@ -24,7 +24,17 @@ export const notificationService = {
     offset?: number;
     limit?: number;
   }): Promise<NotificationListResponse> {
-    return apiClient.get<NotificationListResponse>("/notifications", { params });
+    const queryParams = params
+      ? {
+          type: params.notification_type,
+          severity: params.severity,
+          is_read: params.is_read,
+          is_resolved: params.is_resolved,
+          offset: params.offset,
+          limit: params.limit,
+        }
+      : undefined;
+    return apiClient.get<NotificationListResponse>("/notifications", { params: queryParams });
   },
 
   async getUnreadCount(): Promise<UnreadNotificationCountResponse> {

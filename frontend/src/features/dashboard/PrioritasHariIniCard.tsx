@@ -6,6 +6,8 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Copy,
   ShoppingCart,
@@ -13,12 +15,14 @@ import {
 } from "lucide-react";
 import { procurementService } from "@/services";
 import type { DailyPrioritiesResponse, DailySummaryTemplateResponse } from "@/types/procurement";
-import { formatCurrencyIDR } from "@/lib/utils/format";
+import { formatCurrencyIDR, formatNumber } from "@/lib/utils/format";
 import { JejakNotaButton } from "@/components/shared";
 import { Badge, Button, Card, CardContent, CardTitle, Skeleton } from "@/components/ui";
 import { useToast } from "@/components/feedback";
 
 type PriorityBucket = "pakai" | "beli" | "harga";
+
+const DEFAULT_ITEMS_PER_BUCKET = 3;
 
 export function PrioritasHariIniCard() {
   const { pushToast } = useToast();
@@ -28,6 +32,15 @@ export function PrioritasHariIniCard() {
   const [isLoadingSummary, setIsLoadingSummary] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [mobileBucket, setMobileBucket] = React.useState<PriorityBucket>("pakai");
+  const [expandedBuckets, setExpandedBuckets] = React.useState<Record<PriorityBucket, boolean>>({
+    pakai: false,
+    beli: false,
+    harga: false,
+  });
+
+  const toggleBucketExpand = (bucket: PriorityBucket) => {
+    setExpandedBuckets((prev) => ({ ...prev, [bucket]: !prev[bucket] }));
+  };
 
   React.useEffect(() => {
     let active = true;
@@ -224,7 +237,7 @@ export function PrioritasHariIniCard() {
           <div
             className={`${
               mobileBucket === "pakai" ? "flex" : "hidden lg:flex"
-            } animate-card-enter stagger-1 flex-col gap-2.5 rounded-2xl border-2 border-border bg-surface-subtle/70 p-4 transition-colors hover:border-warning-border`}
+            } animate-card-enter stagger-1 flex-col gap-2.5 rounded-2xl border-2 border-border bg-surface-subtle/60 p-3.5 transition-colors hover:border-warning-border`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -236,8 +249,8 @@ export function PrioritasHariIniCard() {
               <span
                 className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums ${
                   data.pakai_dulu.length > 0
-                    ? "bg-warning-soft text-warning border border-warning-border"
-                    : "bg-surface text-text-muted border border-border-subtle"
+                    ? "border border-warning-border bg-warning-soft text-warning"
+                    : "border border-border-subtle bg-surface text-text-muted"
                 }`}
               >
                 {data.pakai_dulu.length}
@@ -245,51 +258,79 @@ export function PrioritasHariIniCard() {
             </div>
 
             {data.pakai_dulu.length === 0 ? (
-              <p className="text-xs leading-relaxed text-text-secondary">
+              <p className="py-2 text-xs text-text-secondary">
                 Tidak ada batch mendekati batas simpan.
               </p>
             ) : (
-              <div className="space-y-2">
-                {data.pakai_dulu.slice(0, 4).map((item) => (
-                  <div
-                    key={item.batch_id}
-                    className="space-y-1.5 rounded-xl border border-border bg-surface p-3 text-xs shadow-[var(--shadow-xs)] transition-colors hover:border-warning-border"
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate font-semibold text-text-primary">
-                        {item.product_name}
-                      </span>
-                      <Badge
-                        tone={
-                          !item.is_usable_normally
-                            ? "danger"
-                            : item.expiry_status_label === "estimated_near"
-                              ? "warning"
-                              : "info"
-                        }
-                      >
-                        {!item.is_usable_normally
-                          ? item.expiry_status_label === "expired"
-                            ? "Kedaluwarsa"
-                            : "Perlu Cek ED"
+              <>
+                <div className="space-y-2">
+                  {(expandedBuckets.pakai
+                    ? data.pakai_dulu
+                    : data.pakai_dulu.slice(0, DEFAULT_ITEMS_PER_BUCKET)
+                  ).map((item) => {
+                    const statusLabel = !item.is_usable_normally
+                      ? item.expiry_status_label === "expired"
+                        ? "Lewat ED"
+                        : "Cek ED"
+                      : item.remaining_days === 0
+                        ? "Hari Ini"
+                        : item.remaining_days !== null && item.remaining_days > 0
+                          ? `${item.remaining_days} hr lagi`
                           : item.expiry_status_label === "estimated_near"
                             ? "Perkiraan ED"
-                            : "FEFO"}
-                      </Badge>
-                    </div>
-                    <p className="text-text-secondary">{item.reason}</p>
-                    <div className="flex items-center justify-between pt-0.5">
-                      <span className="font-mono text-[11px] text-text-muted tabular-nums">
-                        {item.batch_code}
-                        {item.estimated_value_at_risk
-                          ? ` • ${formatCurrencyIDR(Number(item.estimated_value_at_risk))}`
-                          : ""}
-                      </span>
-                      <JejakNotaButton sourceType="batch" sourceId={item.batch_id} />
-                    </div>
-                  </div>
-                ))}
-              </div>
+                            : "FEFO";
+                    const tone = !item.is_usable_normally
+                      ? "danger"
+                      : item.remaining_days === 0 || item.expiry_status_label === "estimated_near"
+                        ? "warning"
+                        : "info";
+
+                    return (
+                      <div
+                        key={item.batch_id}
+                        className="rounded-xl border border-border bg-surface p-3 text-xs shadow-[var(--shadow-xs)] transition-colors hover:border-warning-border"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate text-[13px] font-bold text-text-primary">
+                            {item.product_name}
+                          </span>
+                          <Badge tone={tone} className="shrink-0">
+                            {statusLabel}
+                          </Badge>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate text-xs text-text-secondary tabular-nums">
+                            Sisa {formatNumber(item.remaining_quantity)} {item.unit}
+                            {item.estimated_value_at_risk
+                              ? ` · ${formatCurrencyIDR(Number(item.estimated_value_at_risk))}`
+                              : ""}
+                          </span>
+                          <JejakNotaButton sourceType="batch" sourceId={item.batch_id} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {data.pakai_dulu.length > DEFAULT_ITEMS_PER_BUCKET ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleBucketExpand("pakai")}
+                    className="mt-0.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-border bg-surface py-1.5 text-[11px] font-bold text-text-secondary transition-colors hover:border-warning-border hover:text-warning"
+                  >
+                    {expandedBuckets.pakai ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Ringkas</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>+{data.pakai_dulu.length - DEFAULT_ITEMS_PER_BUCKET} lainnya</span>
+                      </>
+                    )}
+                  </button>
+                ) : null}
+              </>
             )}
           </div>
 
@@ -297,7 +338,7 @@ export function PrioritasHariIniCard() {
           <div
             className={`${
               mobileBucket === "beli" ? "flex" : "hidden lg:flex"
-            } animate-card-enter stagger-2 flex-col gap-2.5 rounded-2xl border-2 border-border bg-surface-subtle/70 p-4 transition-colors hover:border-primary-border`}
+            } animate-card-enter stagger-2 flex-col gap-2.5 rounded-2xl border-2 border-border bg-surface-subtle/60 p-3.5 transition-colors hover:border-primary-border`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -309,8 +350,8 @@ export function PrioritasHariIniCard() {
               <span
                 className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums ${
                   data.beli_dulu.length > 0
-                    ? "bg-primary-soft text-primary border border-primary-border"
-                    : "bg-surface text-text-muted border border-border-subtle"
+                    ? "border border-primary-border bg-primary-soft text-primary"
+                    : "border border-border-subtle bg-surface text-text-muted"
                 }`}
               >
                 {data.beli_dulu.length}
@@ -318,36 +359,69 @@ export function PrioritasHariIniCard() {
             </div>
 
             {data.beli_dulu.length === 0 ? (
-              <p className="text-xs leading-relaxed text-text-secondary">
+              <p className="py-2 text-xs text-text-secondary">
                 Stok layak pakai besok masih mencukupi.
               </p>
             ) : (
-              <div className="space-y-2">
-                {data.beli_dulu.slice(0, 4).map((item) => (
-                  <div
-                    key={item.product_id}
-                    className="space-y-1.5 rounded-xl border border-border bg-surface p-3 text-xs shadow-[var(--shadow-xs)] transition-colors hover:border-primary-border"
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate font-semibold text-text-primary">
-                        {item.product_name}
-                      </span>
-                      <Badge tone={item.requires_threshold_configuration ? "warning" : "info"}>
-                        {item.requires_threshold_configuration
-                          ? "Atur Batas Min"
-                          : `Beli ${item.recommended_purchase_quantity} ${item.purchase_unit}`}
-                      </Badge>
+              <>
+                <div className="space-y-2">
+                  {(expandedBuckets.beli
+                    ? data.beli_dulu
+                    : data.beli_dulu.slice(0, DEFAULT_ITEMS_PER_BUCKET)
+                  ).map((item) => (
+                    <div
+                      key={item.product_id}
+                      className="rounded-xl border border-border bg-surface p-3 text-xs shadow-[var(--shadow-xs)] transition-colors hover:border-primary-border"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-[13px] font-bold text-text-primary">
+                          {item.product_name}
+                        </span>
+                        <Badge
+                          tone={item.requires_threshold_configuration ? "warning" : "info"}
+                          className="shrink-0"
+                        >
+                          {item.requires_threshold_configuration
+                            ? "Atur Min"
+                            : `Beli ${item.recommended_purchase_quantity} ${item.purchase_unit}`}
+                        </Badge>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-xs text-text-secondary tabular-nums">
+                          {item.requires_threshold_configuration
+                            ? "Batas minimum belum diatur"
+                            : `Stok ${formatNumber(item.usable_stock_for_target_date)} / min ${formatNumber(item.min_stock_threshold ?? 0)} ${item.base_unit}`}
+                        </span>
+                        {item.has_unverified_expiry_uncertainty ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-warning-border bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning">
+                            <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>Cek ED</span>
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
-                    <p className="text-text-secondary">{item.reason}</p>
-                    {item.has_unverified_expiry_uncertainty ? (
-                      <p className="flex items-center gap-1 text-[11px] font-medium text-warning">
-                        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        Ada batch belum dicek tanggal ED.
-                      </p>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+                {data.beli_dulu.length > DEFAULT_ITEMS_PER_BUCKET ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleBucketExpand("beli")}
+                    className="mt-0.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-border bg-surface py-1.5 text-[11px] font-bold text-text-secondary transition-colors hover:border-primary hover:text-primary"
+                  >
+                    {expandedBuckets.beli ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Ringkas</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>+{data.beli_dulu.length - DEFAULT_ITEMS_PER_BUCKET} lainnya</span>
+                      </>
+                    )}
+                  </button>
+                ) : null}
+              </>
             )}
           </div>
 
@@ -355,7 +429,7 @@ export function PrioritasHariIniCard() {
           <div
             className={`${
               mobileBucket === "harga" ? "flex" : "hidden lg:flex"
-            } animate-card-enter stagger-3 flex-col gap-2.5 rounded-2xl border-2 border-border bg-surface-subtle/70 p-4 transition-colors hover:border-danger-border`}
+            } animate-card-enter stagger-3 flex-col gap-2.5 rounded-2xl border-2 border-border bg-surface-subtle/60 p-3.5 transition-colors hover:border-danger-border`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -367,8 +441,8 @@ export function PrioritasHariIniCard() {
               <span
                 className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-bold tabular-nums ${
                   data.harga_naik.length > 0
-                    ? "bg-danger-soft text-danger border border-danger-border"
-                    : "bg-surface text-text-muted border border-border-subtle"
+                    ? "border border-danger-border bg-danger-soft text-danger"
+                    : "border border-border-subtle bg-surface text-text-muted"
                 }`}
               >
                 {data.harga_naik.length}
@@ -376,33 +450,65 @@ export function PrioritasHariIniCard() {
             </div>
 
             {data.harga_naik.length === 0 ? (
-              <p className="text-xs leading-relaxed text-text-secondary">
+              <p className="py-2 text-xs text-text-secondary">
                 Belum ada kenaikan harga dari pemasok sama.
               </p>
             ) : (
-              <div className="space-y-2">
-                {data.harga_naik.slice(0, 4).map((a) => (
-                  <div
-                    key={a.id}
-                    className="space-y-1.5 rounded-xl border border-border bg-surface p-3 text-xs shadow-[var(--shadow-xs)] transition-colors hover:border-danger-border"
+              <>
+                <div className="space-y-2">
+                  {(expandedBuckets.harga
+                    ? data.harga_naik
+                    : data.harga_naik.slice(0, DEFAULT_ITEMS_PER_BUCKET)
+                  ).map((a) => (
+                    <div
+                      key={a.id}
+                      className="rounded-xl border border-border bg-surface p-3 text-xs shadow-[var(--shadow-xs)] transition-colors hover:border-danger-border"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-[13px] font-bold text-text-primary">
+                          {a.product_name}
+                        </span>
+                        <Badge tone="danger" className="shrink-0">
+                          +{a.change_percentage}%
+                        </Badge>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-text-secondary tabular-nums">
+                            {formatCurrencyIDR(Number(a.previous_unit_price))} &rarr;{" "}
+                            {formatCurrencyIDR(Number(a.current_unit_price))}/{a.normalized_unit}
+                          </p>
+                          {a.supplier_name ? (
+                            <p className="truncate text-[11px] text-text-muted">
+                              {a.supplier_name}
+                            </p>
+                          ) : null}
+                        </div>
+                        <JejakNotaButton sourceType="price_alert" sourceId={a.id} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {data.harga_naik.length > DEFAULT_ITEMS_PER_BUCKET ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleBucketExpand("harga")}
+                    className="mt-0.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-border bg-surface py-1.5 text-[11px] font-bold text-text-secondary transition-colors hover:border-danger-border hover:text-danger"
                   >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate font-semibold text-text-primary">
-                        {a.product_name}
-                      </span>
-                      <Badge tone="danger">+{a.change_percentage}%</Badge>
-                    </div>
-                    <p className="text-text-secondary tabular-nums">
-                      {formatCurrencyIDR(Number(a.previous_unit_price))} →{" "}
-                      {formatCurrencyIDR(Number(a.current_unit_price))}/{a.normalized_unit}
-                      {a.supplier_name ? ` (${a.supplier_name})` : ""}
-                    </p>
-                    <div className="flex justify-end pt-0.5">
-                      <JejakNotaButton sourceType="price_alert" sourceId={a.id} />
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    {expandedBuckets.harga ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Ringkas</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>+{data.harga_naik.length - DEFAULT_ITEMS_PER_BUCKET} lainnya</span>
+                      </>
+                    )}
+                  </button>
+                ) : null}
+              </>
             )}
           </div>
         </div>

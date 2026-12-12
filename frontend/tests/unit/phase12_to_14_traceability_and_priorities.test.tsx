@@ -120,8 +120,12 @@ describe("Phase 12-14 Prioritas Hari Ini & Jejak Nota UI", () => {
     );
 
     expect(await screen.findByText(/Prioritas Hari Ini/i)).toBeInTheDocument();
+    expect(screen.getByText("1 hr lagi")).toBeInTheDocument();
+    expect(screen.getByText(/Sisa 1\.000 gram/i)).toBeInTheDocument();
     expect(screen.getByText(/Beli 4 kg/i)).toBeInTheDocument();
+    expect(screen.getByText(/Stok 1\.000 \/ min 2\.000 gram/i)).toBeInTheDocument();
     expect(screen.getByText(/\+15\.00%/i)).toBeInTheDocument();
+    expect(screen.getByText("Agen Ayam")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Ringkasan Harian/i }));
     expect(await screen.findByText(/Template Ringkasan Deterministik/i)).toBeInTheDocument();

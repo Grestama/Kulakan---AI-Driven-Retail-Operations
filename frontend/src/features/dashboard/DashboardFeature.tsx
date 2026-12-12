@@ -49,7 +49,6 @@ import type { SystemCapabilitiesResponse } from "@/types/system";
 import type { KitchenOperationalSummaryResponse } from "@/types/kitchen";
 import type { ProcurementDashboardSummaryResponse } from "@/types/procurement";
 import {
-  Alert,
   DashboardSkeleton,
   EmptyState,
   ErrorState,
@@ -58,6 +57,7 @@ import {
 } from "@/components/feedback";
 import {
   CurrencyDisplay,
+  DataQualityWarningTrigger,
   DateTapeLabel,
   FeatureStatusBadge,
   StockStatusBadge,
@@ -866,13 +866,7 @@ export function DashboardFeature() {
         />
       ) : overview ? (
         <>
-          {overview.data_quality_warnings.length > 0 ? (
-            <Alert
-              tone="warning"
-              title="Catatan Kelengkapan Data"
-              message={overview.data_quality_warnings.map((w) => w.message).join(" • ")}
-            />
-          ) : null}
+          <DataQualityWarningTrigger warnings={overview.data_quality_warnings} />
 
           {/* Row 1: Actionable Daily Priorities */}
           <PrioritasHariIniCard />

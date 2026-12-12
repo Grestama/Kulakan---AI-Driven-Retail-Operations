@@ -765,7 +765,12 @@ export function SuppliersFeature() {
         </div>
       ) : null}
 
-      <FilterBar>
+      <FilterBar
+        collapsibleOnMobile
+        mobileLabel="Cari &amp; Saring Pemasok"
+        stickyLabel="Cari &amp; Filter Pemasok"
+        activeCount={(search ? 1 : 0) + (statusFilter ? 1 : 0)}
+      >
         <SearchInput
           value={search}
           onChange={(v) => {
