@@ -46,7 +46,7 @@ def _normalize_cors_origin(raw_origin: str) -> str:
     parsed = urlsplit(normalized)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
         raise ValueError(f"Invalid CORS origin '{origin}'. Expected '*' or an http(s):// origin.")
-    return normalized
+    return f"{parsed.scheme.lower()}://{parsed.netloc}"
 
 
 class Settings(BaseSettings):

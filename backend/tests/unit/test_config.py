@@ -173,6 +173,14 @@ def test_cors_origin_normalization_and_wildcard_credentials_rejection() -> None:
     assert settings.cors_origins == ["https://kulakan.id", "http://localhost:3000"]
     assert settings.cors_allow_credentials is True
 
+    path_stripped = Settings(
+        _env_file=None,
+        app_env="development",
+        cors_origins="https://kulakan-app.vercel.app/login",
+        database_url="postgresql+psycopg://postgres:pw@localhost:5432/kulakan",
+    )
+    assert path_stripped.cors_origins == ["https://kulakan-app.vercel.app"]
+
     with pytest.raises(ValidationError, match="CORS_ALLOW_CREDENTIALS"):
         Settings(
             _env_file=None,
