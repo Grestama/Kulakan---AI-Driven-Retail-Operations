@@ -62,7 +62,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   DataTable,
@@ -1189,14 +1188,15 @@ export function ReportsFeature() {
       {/* Header with Filtered Analytics Export + Operational Actions */}
       <PageHeader
         title="Laporan Keuangan & Analitik"
-        description="Ringkasan omzet, pengeluaran, estimasi laba, konsinyasi, dan ekspor periode."
+        icon={<FileBarChart2 className="h-5 w-5" />}
+        accentTone="success"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Laporan Keuangan" }]}
         actions={
           <>
             {/* Compact Phone Action Bar */}
             <div className="flex w-full items-center gap-2 md:hidden">
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 fullWidth
                 className="flex-1"
@@ -1239,7 +1239,7 @@ export function ReportsFeature() {
                   },
                 ]}
                 trigger={
-                  <span className="inline-flex h-10 items-center gap-1 rounded-full border-2 border-border bg-surface px-3.5 text-xs font-bold text-text-primary shadow-xs">
+                  <span className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border-strong bg-surface px-3.5 text-xs font-bold text-text-primary shadow-xs">
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                     <span>Ekspor</span>
                   </span>
@@ -1269,21 +1269,21 @@ export function ReportsFeature() {
               </Button>
               {canManageExpenses ? (
                 <Button
-                  variant="outline"
+                  variant="soft"
                   size="sm"
                   onClick={() => setExpenseModalOpen(true)}
                   leftIcon={<Plus className="h-4 w-4" />}
                 >
-                  Catat Pengeluaran
+                  Pengeluaran
                 </Button>
               ) : null}
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 onClick={openPrepareWithActivePeriod}
                 leftIcon={<FileBarChart2 className="h-4 w-4" />}
               >
-                Susun Laporan Periode
+                Susun Laporan
               </Button>
             </div>
           </>
@@ -1491,9 +1491,6 @@ export function ReportsFeature() {
             <Card interactive>
               <CardHeader>
                 <CardTitle>Perbandingan Omzet Laporan Tersimpan</CardTitle>
-                <CardDescription>
-                  Menampilkan hingga 6 laporan periode terakhir yang telah disusun backend.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <InteractiveBarChart
@@ -1518,12 +1515,7 @@ export function ReportsFeature() {
           <Card>
             <CardHeader>
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <CardTitle>Rekapitulasi &amp; Persetujuan Laporan</CardTitle>
-                  <CardDescription>
-                    Laporan periode tersimpan untuk verifikasi, persetujuan, dan ekspor.
-                  </CardDescription>
-                </div>
+                <CardTitle>Rekapitulasi &amp; Persetujuan Laporan</CardTitle>
                 <Badge tone="neutral">{formatNumber(reports.length)} laporan</Badge>
               </div>
             </CardHeader>

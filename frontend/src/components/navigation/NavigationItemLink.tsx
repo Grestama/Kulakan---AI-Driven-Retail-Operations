@@ -3,7 +3,25 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils/cn";
 import { NavIcon } from "@/components/navigation/NavIcon";
-import type { NavigationItem } from "@/lib/permissions/rbac";
+import type { NavIconKey, NavigationItem } from "@/lib/permissions/rbac";
+
+const INACTIVE_ICON_COLORS: Partial<Record<NavIconKey, string>> = {
+  dashboard: "text-secondary-hover-text",
+  ocr: "text-secondary-hover-text",
+  pos: "text-secondary-hover-text",
+  inventory: "text-success",
+  reports: "text-success",
+  suppliers: "text-warning",
+  shifts: "text-warning",
+  products: "text-info",
+  consignment: "text-info",
+  transactions: "text-info",
+  team: "text-primary",
+  settings: "text-primary",
+  supplier_portal: "text-secondary-hover-text",
+  platform: "text-primary",
+  account: "text-primary",
+};
 
 export function isNavItemActive(item: NavigationItem, pathname: string): boolean {
   const normalized = pathname.replace(/\/+$/, "") || "/";
@@ -82,7 +100,7 @@ export function NavigationItemLink({
           "h-5 w-5 shrink-0 transition-colors duration-150",
           active
             ? "text-nav-active-icon group-hover:text-secondary"
-            : "text-text-muted group-hover:text-primary",
+            : cn(INACTIVE_ICON_COLORS[item.icon] ?? "text-primary", "group-hover:text-primary"),
         )}
       />
       <span className="truncate">{item.label}</span>

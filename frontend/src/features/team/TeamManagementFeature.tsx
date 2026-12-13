@@ -12,6 +12,7 @@ import {
   Shield,
   SlidersHorizontal,
   UserCheck,
+  UserCog,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -464,12 +465,13 @@ export function TeamManagementFeature() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={isOwner ? "Manajemen Akun Akses" : "Kelola Akun Kasir"}
-        description="Akun Administrator dan Kasir hanya dapat di-generate dari akun utama Mitra UMKM dengan batas kuota aktif."
+        icon={<UserCog className="h-5 w-5" />}
+        accentTone="info"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Manajemen Akun" }]}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() => void loadUsers()}
               leftIcon={<RefreshCw className="h-4 w-4" />}
@@ -477,7 +479,8 @@ export function TeamManagementFeature() {
               Muat Ulang
             </Button>
             <Button
-              variant="primary"
+              variant="secondary"
+              size="sm"
               disabled={allQuotasFull}
               onClick={openCreateModal}
               leftIcon={<UserPlus className="h-4 w-4" />}

@@ -232,21 +232,18 @@ export function CashierTransactionsFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title={user?.role === "cashier" ? "Transaksi Saya" : "Riwayat Transaksi POS"}
-        description={
-          user?.role === "cashier"
-            ? "Daftar transaksi yang Anda proses, status pembayaran, dan cetak ulang struk."
-            : "Riwayat transaksi Point of Sale di toko Anda."
-        }
+        icon={<Receipt className="h-5 w-5" />}
+        accentTone="info"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Transaksi" }]}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/pos">
-              <Button variant="primary" size="sm" leftIcon={<ShoppingBag className="h-4 w-4" />}>
+              <Button variant="secondary" size="sm" leftIcon={<ShoppingBag className="h-4 w-4" />}>
                 Buka POS
               </Button>
             </Link>
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() => void loadSales()}
               leftIcon={<RefreshCw className="h-4 w-4" />}

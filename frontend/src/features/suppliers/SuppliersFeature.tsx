@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   Trash2,
   UserPlus,
+  Users,
 } from "lucide-react";
 import { productService, supplierService, whatsappOpsService } from "@/services";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -696,7 +697,8 @@ export function SuppliersFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Mitra Pemasok"
-        description="Data pemasok, daftar barang pasokan, QR identitas, dan undangan portal."
+        icon={<Users className="h-5 w-5" />}
+        accentTone="warning"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Mitra Pemasok" }]}
         actions={
           canManage ? (
@@ -707,10 +709,10 @@ export function SuppliersFeature() {
                 onClick={() => setWaTemplatesOpen(true)}
                 leftIcon={<SlidersHorizontal className="h-4 w-4" />}
               >
-                Format Chat WA
+                Template WA
               </Button>
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 onClick={openCreate}
                 leftIcon={<Plus className="h-4 w-4" />}

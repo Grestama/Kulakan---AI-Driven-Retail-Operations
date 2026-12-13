@@ -825,7 +825,8 @@ export function InventoryFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Inventori & FEFO"
-        description="Pantau stok per batch, tanggal kedaluwarsa, dan mutasi stok."
+        icon={<Layers className="h-5 w-5" />}
+        accentTone="success"
         breadcrumbs={[
           { label: "Kulakan" },
           { label: "Produk dan Inventori", href: "/products" },
@@ -837,7 +838,7 @@ export function InventoryFeature() {
             <div className="flex w-full items-center gap-2 md:hidden">
               {canManage ? (
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   fullWidth
                   className="flex-1"
@@ -876,7 +877,7 @@ export function InventoryFeature() {
                   },
                 ]}
                 trigger={
-                  <span className="inline-flex h-10 items-center gap-1 rounded-full border-2 border-border bg-surface px-3.5 text-xs font-bold text-text-primary shadow-xs">
+                  <span className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border-strong bg-surface px-3.5 text-xs font-bold text-text-primary shadow-xs">
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                     <span>Menu</span>
                   </span>
@@ -888,17 +889,17 @@ export function InventoryFeature() {
             <div className="hidden flex-wrap gap-2 md:flex">
               <Link href="/ocr">
                 <Button variant="outline" size="sm" leftIcon={<ScanLine className="h-4 w-4" />}>
-                  Catat via Nota
+                  Via Nota
                 </Button>
               </Link>
               <Link href="/products">
                 <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="h-4 w-4" />}>
-                  Katalog Bahan
+                  Katalog
                 </Button>
               </Link>
               {canManage ? (
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     setNewProductId(products[0]?.id ?? "");
@@ -1482,9 +1483,6 @@ export function InventoryFeature() {
                 <CardTitle>
                   Sudah Kedaluwarsa ({expiryOverview?.expired.length ?? 0})
                 </CardTitle>
-                <CardDescription>
-                  Dipisahkan dari penggunaan normal. Segera lakukan penyesuaian barang kedaluwarsa.
-                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col">
                 {!expiryOverview || expiryOverview.expired.length === 0 ? (
@@ -1522,9 +1520,6 @@ export function InventoryFeature() {
                 <CardTitle>
                   Kedaluwarsa Hari Ini ({expiryOverview?.expires_today.length ?? 0})
                 </CardTitle>
-                <CardDescription>
-                  Prioritas mendesak (FEFO rank #2) untuk ditangani sebelum akhir hari ini.
-                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col">
                 {!expiryOverview || expiryOverview.expires_today.length === 0 ? (
@@ -1562,9 +1557,6 @@ export function InventoryFeature() {
                 <CardTitle>
                   Mendekati Kedaluwarsa ({expiryOverview?.near_expiry.length ?? 0})
                 </CardTitle>
-                <CardDescription>
-                  Prioritas pemakaian FEFO dalam rentang {expiryOverview?.threshold_days ?? 3} hari ke depan.
-                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col">
                 {!expiryOverview || expiryOverview.near_expiry.length === 0 ? (
@@ -1602,9 +1594,6 @@ export function InventoryFeature() {
                 <CardTitle>
                   Belum Ada Data Kedaluwarsa ({expiryOverview?.unknown_expiry.length ?? 0})
                 </CardTitle>
-                <CardDescription>
-                  Tidak diberi tanggal perkiraan fiktif; periksa label kemasan untuk mengaktifkan prioritas FEFO.
-                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col">
                 {!expiryOverview || expiryOverview.unknown_expiry.length === 0 ? (
@@ -1652,12 +1641,7 @@ export function InventoryFeature() {
           <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <CardTitle>Konsistensi Saldo Stok</CardTitle>
-                  <CardDescription>
-                    Pemeriksaan kesesuaian saldo batch dengan riwayat mutasi stok.
-                  </CardDescription>
-                </div>
+                <CardTitle>Konsistensi Saldo Stok</CardTitle>
                 <Button
                   variant="outline"
                   size="sm"
@@ -1713,12 +1697,7 @@ export function InventoryFeature() {
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>Simulasi Urutan FEFO</CardTitle>
-                <CardDescription>
-                  Pratinjau urutan batch yang diprioritaskan tanpa mengubah saldo stok.
-                </CardDescription>
-              </div>
+              <CardTitle>Simulasi Urutan FEFO</CardTitle>
               <FeatureStatusBadge
                 status="partial"
                 label="Pratinjau"

@@ -73,11 +73,19 @@ export interface KpiCardProps {
 }
 
 const KPI_ICON_TONES = {
-  primary: "bg-primary-soft text-primary border-primary-border/70",
+  primary: "bg-primary-soft text-primary border-primary-border",
   secondary: "bg-secondary-soft text-on-secondary-container border-secondary-border",
   success: "bg-success-soft text-success border-success-border",
   warning: "bg-warning-soft text-warning border-warning-border",
   danger: "bg-danger-soft text-danger border-danger-border",
+};
+
+const KPI_ACCENT_BAR = {
+  primary: "bg-primary",
+  secondary: "bg-secondary",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-danger",
 };
 
 /**
@@ -94,7 +102,18 @@ export function KpiCard({
   className,
 }: KpiCardProps) {
   return (
-    <Card variant={variant} interactive className={cn("group flex flex-col justify-between", className)}>
+    <Card
+      variant={variant}
+      interactive
+      className={cn("group flex flex-col justify-between overflow-hidden", className)}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-x-5 top-0 h-[3px] rounded-b-full",
+          KPI_ACCENT_BAR[iconTone],
+        )}
+      />
       <div>
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">{label}</p>
@@ -102,7 +121,7 @@ export function KpiCard({
             <span
               aria-hidden="true"
               className={cn(
-                "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 ease-[var(--ease-spring-soft)] group-hover:scale-110",
+                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 transition-transform duration-200 ease-[var(--ease-spring-soft)] group-hover:scale-110",
                 KPI_ICON_TONES[iconTone],
               )}
             >
@@ -163,7 +182,7 @@ export function Tabs<T extends string>({
               "transition-[background-color,color,border-color,transform,box-shadow] duration-150 active:scale-[0.98]",
               active
                 ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
-                : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary",
+                : "border-border bg-surface text-text-secondary hover:border-secondary-border hover:bg-secondary-soft/70 hover:text-on-secondary-container",
             )}
           >
             {opt.icon ? <span aria-hidden="true" className="shrink-0">{opt.icon}</span> : null}
@@ -277,11 +296,24 @@ export function Breadcrumb({
   );
 }
 
+export type PageHeaderAccentTone = "primary" | "secondary" | "success" | "warning" | "info";
+
+const PAGE_HEADER_TONES: Record<PageHeaderAccentTone, string> = {
+  primary: "border-primary-border bg-primary-soft text-primary",
+  secondary: "border-secondary-border bg-secondary-soft text-on-secondary-container",
+  success: "border-success-border bg-success-soft text-success",
+  warning: "border-warning-border bg-warning-soft text-warning",
+  info: "border-info-border bg-info-soft text-info",
+};
+
 export interface PageHeaderProps {
   title: string;
   description?: string;
   breadcrumbs?: BreadcrumbItem[];
   badge?: React.ReactNode;
+  icon?: React.ReactNode;
+  accentTone?: PageHeaderAccentTone;
+  helpHref?: string;
   actions?: React.ReactNode;
   className?: string;
 }
@@ -291,23 +323,47 @@ export function PageHeader({
   description,
   breadcrumbs,
   badge,
+  icon,
+  accentTone = "primary",
+  helpHref,
   actions,
   className,
 }: PageHeaderProps) {
   return (
     <header
       className={cn(
-        "mb-5 flex flex-col gap-3.5 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between",
+        "mb-4 flex flex-col gap-3 border-b border-border pb-3.5 lg:flex-row lg:items-end lg:justify-between",
         className,
       )}
     >
       <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 ? <Breadcrumb items={breadcrumbs} /> : null}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {icon ? (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 shadow-[var(--shadow-xs)] sm:h-11 sm:w-11",
+                PAGE_HEADER_TONES[accentTone],
+              )}
+            >
+              {icon}
+            </span>
+          ) : null}
           <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
             {title}
           </h1>
           {badge}
+          {helpHref ? (
+            <Link
+              href={helpHref}
+              aria-label="Buka panduan & FAQ"
+              title="Panduan & FAQ"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-secondary-border bg-secondary-soft text-xs font-bold text-on-secondary-container transition-colors hover:bg-secondary hover:text-secondary-foreground"
+            >
+              ?
+            </Link>
+          ) : null}
         </div>
         {description ? (
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-text-secondary sm:text-sm">

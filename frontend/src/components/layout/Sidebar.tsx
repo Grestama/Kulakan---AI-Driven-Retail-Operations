@@ -139,15 +139,15 @@ export function Sidebar({ user, items, pathname, onRequestLogout }: SidebarProps
           <Link
             href="/guide"
             aria-current={isGuideActive ? "page" : undefined}
-            className={`mb-2.5 flex min-h-10 items-center gap-2.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.98] ${
+            className={`mb-2.5 flex min-h-10 items-center gap-2.5 rounded-full border-2 px-3.5 py-2 text-sm font-semibold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.98] ${
               isGuideActive
-                ? "border-nav-active-border bg-nav-active-bg text-nav-active-fg font-semibold shadow-xs"
-                : "border-border-subtle bg-surface-subtle/60 text-text-secondary hover:border-primary-border hover:bg-primary-soft hover:text-primary"
+                ? "border-nav-active-border bg-nav-active-bg text-nav-active-fg shadow-xs"
+                : "border-secondary-border/80 bg-secondary-soft/65 text-on-secondary-container hover:border-secondary-outline hover:bg-secondary hover:text-secondary-foreground"
             }`}
           >
             <BookOpen
               className={`h-4 w-4 shrink-0 ${
-                isGuideActive ? "text-nav-active-icon" : "text-primary"
+                isGuideActive ? "text-nav-active-icon" : "text-secondary-hover-text"
               }`}
               aria-hidden="true"
             />

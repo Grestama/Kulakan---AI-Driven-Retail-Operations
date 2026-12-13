@@ -10,6 +10,7 @@ import {
   Clock,
   FileText,
   Layers,
+  LayoutDashboard,
   Package,
   RefreshCw,
   ScanLine,
@@ -30,7 +31,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   KpiCard,
@@ -143,7 +143,9 @@ export function AdminDashboardFeature() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Dashboard Operasional"
-        description={`Fokus aktivitas harian ${data.store_name}: apa yang harus dikerjakan hari ini.`}
+        icon={<LayoutDashboard className="h-5 w-5" />}
+        accentTone="secondary"
+        badge={<Badge tone="info">{data.store_name}</Badge>}
         breadcrumbs={[{ label: "Kulakan" }, { label: "Operasional" }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -215,12 +217,7 @@ export function AdminDashboardFeature() {
         <Card padding="lg" className="lg:col-span-7">
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle>Apa yang Harus Dikerjakan Hari Ini?</CardTitle>
-                <CardDescription>
-                  Daftar prioritas operasional yang membutuhkan pemeriksaan atau tindak lanjut Anda.
-                </CardDescription>
-              </div>
+              <CardTitle>Apa yang Harus Dikerjakan Hari Ini?</CardTitle>
               <Badge tone={data.action_tasks.length > 0 ? "warning" : "success"}>
                 {data.action_tasks.length} Tugas
               </Badge>
@@ -281,12 +278,7 @@ export function AdminDashboardFeature() {
         <Card padding="lg" className="lg:col-span-5">
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle>Shift Kasir Aktif</CardTitle>
-                <CardDescription>
-                  Ringkasan kasir yang sedang bertugas saat ini.
-                </CardDescription>
-              </div>
+              <CardTitle>Shift Kasir Aktif</CardTitle>
               <Link href="/shifts">
                 <Button variant="ghost" size="sm">
                   Semua Shift
@@ -333,12 +325,7 @@ export function AdminDashboardFeature() {
         <Card padding="lg" className="lg:col-span-6">
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle>Prioritas Batch &amp; Kedaluwarsa (FEFO)</CardTitle>
-                <CardDescription>
-                  Batch yang sudah kedaluwarsa atau paling mendekati batas simpan.
-                </CardDescription>
-              </div>
+              <CardTitle>Prioritas Batch &amp; Kedaluwarsa (FEFO)</CardTitle>
               <Link href="/inventory">
                 <Button variant="ghost" size="sm">
                   Lihat Inventaris
@@ -391,9 +378,6 @@ export function AdminDashboardFeature() {
         <Card padding="lg" className="lg:col-span-6">
           <CardHeader>
             <CardTitle>Aktivitas Pergerakan Stok Terbaru</CardTitle>
-            <CardDescription>
-              Riwayat keluar-masuk stok operasional terkini di toko.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {data.recent_movements.length === 0 ? (

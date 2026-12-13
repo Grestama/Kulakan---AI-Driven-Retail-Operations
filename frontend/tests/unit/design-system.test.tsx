@@ -6,8 +6,10 @@ import {
   Button,
   DataTable,
   Input,
+  PageHeader,
   TablePagination,
 } from "@/components/ui";
+import { LayoutDashboard } from "lucide-react";
 import {
   ConfirmationDialog,
   EmptyState,
@@ -118,5 +120,32 @@ describe("Design System Reusable Components & Accessibility", () => {
 
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("enforces single-line zero-overtext Buttons (with soft variant) and colorful PageHeader without verbose description", () => {
+    render(
+      <>
+        <PageHeader
+          title="Dashboard Ringkas"
+          icon={<LayoutDashboard className="h-5 w-5" />}
+          accentTone="secondary"
+          helpHref="/guide"
+          actions={
+            <Button variant="soft" size="sm">
+              Panduan Cepat
+            </Button>
+          }
+        />
+      </>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Dashboard Ringkas" })).toBeInTheDocument();
+    const helpLink = screen.getByRole("link", { name: /Buka panduan & FAQ/i });
+    expect(helpLink).toHaveAttribute("href", "/guide");
+
+    const softBtn = screen.getByRole("button", { name: /Panduan Cepat/i });
+    expect(softBtn).toHaveClass("whitespace-nowrap");
+    expect(softBtn).toHaveClass("border-2");
+    expect(softBtn.querySelector("span.truncate")).toBeInTheDocument();
   });
 });

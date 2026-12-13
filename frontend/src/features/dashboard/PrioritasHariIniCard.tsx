@@ -141,13 +141,12 @@ export function PrioritasHariIniCard() {
           <Link href="/inventory?tab=procurement" className="w-full sm:w-auto">
             <Button
               size="sm"
-              variant="primary"
+              variant="secondary"
               fullWidth
               className="sm:w-auto"
               rightIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
             >
-              <span className="sm:hidden">Belanja Besok</span>
-              <span className="hidden sm:inline">Buka Belanja Besok</span>
+              Belanja Besok
             </Button>
           </Link>
         </div>

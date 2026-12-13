@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  Boxes,
   Camera,
   CheckCircle2,
   FileText,
@@ -609,7 +610,8 @@ export function ConsignmentFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Penerimaan Konsinyasi"
-        description="Kelola barang titip jual pemasok, perjanjian bagi hasil, dan konfirmasi penerimaan."
+        icon={<Boxes className="h-5 w-5" />}
+        accentTone="info"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Penerimaan Konsinyasi" }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -636,7 +638,7 @@ export function ConsignmentFeature() {
             ) : null}
             {canCreateReceipt ? (
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 onClick={() => {
                   setRecSupplierId(suppliers[0]?.id ?? "");

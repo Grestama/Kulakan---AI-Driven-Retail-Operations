@@ -38,6 +38,22 @@ import {
 
 type GuideTab = "howto" | "faq" | "requirements";
 type FaqCategory = "semua" | "nota" | "stok" | "belanja" | "pemasok" | "laporan";
+type StepTone = "primary" | "secondary" | "success" | "warning" | "info";
+
+const STEP_TONE_CLASSES: Record<StepTone, string> = {
+  primary: "border-primary-border bg-primary-soft text-primary",
+  secondary: "border-secondary-border bg-secondary-soft text-on-secondary-container",
+  success: "border-success-border bg-success-soft text-success",
+  warning: "border-warning-border bg-warning-soft text-warning",
+  info: "border-info-border bg-info-soft text-info",
+};
+
+const POLICY_TONE_CLASSES: Record<PolicyCard["tone"], string> = {
+  info: "border-info-border bg-info-soft text-info",
+  warning: "border-warning-border bg-warning-soft text-warning",
+  success: "border-success-border bg-success-soft text-success",
+  neutral: "border-primary-border bg-primary-soft text-primary",
+};
 
 interface WorkflowStep {
   id: string;
@@ -48,6 +64,7 @@ interface WorkflowStep {
   href: string;
   ctaLabel: string;
   icon: React.ReactNode;
+  tone: StepTone;
   tag?: string;
 }
 
@@ -81,6 +98,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     href: "/ocr",
     ctaLabel: "Buka Scan Nota",
     icon: <ScanLine className="h-5 w-5" />,
+    tone: "secondary",
     tag: "Alur Utama",
   },
   {
@@ -96,6 +114,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     href: "/inventory",
     ctaLabel: "Buka Stok & Batch",
     icon: <Layers className="h-5 w-5" />,
+    tone: "success",
     tag: "Alur Utama",
   },
   {
@@ -111,6 +130,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     href: "/dashboard",
     ctaLabel: "Lihat Dashboard",
     icon: <TrendingUp className="h-5 w-5" />,
+    tone: "warning",
     tag: "Harian",
   },
   {
@@ -126,6 +146,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     href: "/products",
     ctaLabel: "Buka Katalog",
     icon: <Package className="h-5 w-5" />,
+    tone: "primary",
     tag: "Pendukung",
   },
   {
@@ -141,6 +162,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     href: "/reports",
     ctaLabel: "Buka Laporan",
     icon: <FileBarChart2 className="h-5 w-5" />,
+    tone: "info",
     tag: "Pendukung",
   },
   {
@@ -156,6 +178,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     href: "/pos",
     ctaLabel: "Buka Kasir POS",
     icon: <ShoppingBag className="h-5 w-5" />,
+    tone: "secondary",
     tag: "Opsional",
   },
 ];
@@ -239,6 +262,27 @@ const FAQ_ITEMS: FaqItem[] = [
     question: "Kapan transaksi QRIS di Kasir POS dinyatakan 'Lunas'?",
     answer:
       "Transaksi QRIS hanya berubah menjadi 'Lunas' setelah server menerima konfirmasi pembayaran resmi (webhook terverifikasi). Aplikasi tidak menandai lunas hanya berdasarkan klaim atau tampilan layar sementara.",
+  },
+  {
+    id: "faq-katalog-alias",
+    category: "stok",
+    question: "Untuk apa fitur Alias Nama di Katalog Produk?",
+    answer:
+      "Alias membantu pembacaan nota OCR, pencarian katalog, dan Kasir Suara mengenali variasi penulisan atau sebutan bahan yang sama (misalnya 'gula pasir' dan 'gula putih') agar langsung terhubung ke stok yang tepat.",
+  },
+  {
+    id: "faq-konsinyasi-skema",
+    category: "pemasok",
+    question: "Bagaimana alur barang titip jual (konsinyasi) dan bagi hasil?",
+    answer:
+      "Buat perjanjian bagi hasil eksplisit per pemasok (persentase atau harga setor tetap), lalu catat barang masuk sebagai nota konsinyasi. Saat barang dikonfirmasi, stok masuk sebagai batch konsinyasi dan hak bagi hasil terhitung otomatis di Laporan Periode.",
+  },
+  {
+    id: "faq-shift-kasir",
+    category: "laporan",
+    question: "Bagaimana aturan buka dan tutup shift kasir?",
+    answer:
+      "Kasir membuka shift dengan mencatat modal kas awal di laci. Selama shift berjalan, penjualan Tunai dan QRIS tercatat terpisah; saat tutup shift, kasir memverifikasi uang fisik laci (tidak termasuk QRIS) agar selisih kas terdokumentasi permanen.",
   },
 ];
 
@@ -368,15 +412,16 @@ export function GuideFeature() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Panduan, FAQ & Persyaratan"
-        description="Pusat referensi singkat cara penggunaan, pertanyaan umum, dan ketentuan sistem Kulakan."
+        icon={<BookOpen className="h-5 w-5" />}
+        accentTone="secondary"
         breadcrumbs={[
           { label: "Kulakan", href: "/dashboard" },
           { label: "Panduan & FAQ" },
         ]}
         actions={
           <Link href="/dashboard">
-            <Button variant="outline" size="sm">
-              Kembali ke Dashboard
+            <Button variant="soft" size="sm">
+              Dashboard
             </Button>
           </Link>
         }
@@ -472,7 +517,9 @@ export function GuideFeature() {
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-primary-border bg-primary-soft text-primary">
+                          <span
+                            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 ${STEP_TONE_CLASSES[step.tone]}`}
+                          >
                             {step.icon}
                           </span>
                           <div>
@@ -619,7 +666,9 @@ export function GuideFeature() {
                   className={`animate-card-enter ${staggerClass} flex flex-col`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-primary-border/70 bg-primary-soft text-primary">
+                    <span
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl border-2 ${POLICY_TONE_CLASSES[pol.tone]}`}
+                    >
                       {pol.icon}
                     </span>
                     <Badge tone={pol.tone}>{pol.badge}</Badge>

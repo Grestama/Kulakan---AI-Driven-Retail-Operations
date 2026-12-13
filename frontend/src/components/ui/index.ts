@@ -56,6 +56,7 @@ export {
   type KpiCardProps,
   type TabOption,
   type BreadcrumbItem,
+  type PageHeaderAccentTone,
   type PageHeaderProps,
   type SectionHeaderProps,
 } from "@/components/ui/LayoutPrimitives";

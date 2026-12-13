@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils/cn";
 import { ButtonOrbitSpinner } from "@/components/feedback/KulakanLoader";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "soft";
 export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -19,21 +19,23 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-primary-foreground border border-primary-outline shadow-xs hover:bg-primary-hover hover:border-primary-outline-hover active:bg-primary-active",
+    "bg-primary text-primary-foreground border-2 border-primary-outline shadow-xs hover:bg-primary-hover hover:border-primary-outline-hover hover:-translate-y-[1px] hover:shadow-sm active:bg-primary-active",
   secondary:
-    "bg-secondary text-secondary-foreground border border-secondary-outline shadow-xs hover:bg-secondary-hover hover:border-secondary-outline-hover active:bg-secondary-active",
+    "bg-secondary text-secondary-foreground border-2 border-secondary-outline shadow-xs hover:bg-secondary-hover hover:border-secondary-outline-hover hover:-translate-y-[1px] hover:shadow-[var(--shadow-coral-glow)] active:bg-secondary-active",
   outline:
-    "bg-surface text-text-primary border border-border-strong shadow-[var(--shadow-xs)] hover:bg-primary hover:text-primary-foreground hover:border-primary-outline active:bg-primary-active",
+    "bg-surface text-text-primary border-2 border-border-strong shadow-[var(--shadow-xs)] hover:bg-primary-soft hover:text-primary hover:border-primary active:bg-primary-soft/80",
   ghost:
-    "bg-transparent text-text-secondary border border-transparent hover:bg-surface hover:text-primary hover:border-primary active:bg-surface-hover",
+    "bg-transparent text-text-secondary border-2 border-transparent hover:bg-primary-soft/75 hover:text-primary hover:border-primary-border/70 active:bg-primary-soft",
   danger:
-    "bg-danger-fill text-text-inverse border border-danger-outline shadow-xs hover:bg-danger-fill-hover hover:border-danger-outline-hover active:bg-danger-hover",
+    "bg-danger-fill text-text-inverse border-2 border-danger-outline shadow-xs hover:bg-danger-fill-hover hover:border-danger-outline-hover hover:-translate-y-[1px] active:bg-danger-hover",
+  soft:
+    "bg-secondary-soft text-on-secondary-container border-2 border-secondary-border shadow-[var(--shadow-xs)] hover:bg-secondary hover:text-secondary-foreground hover:border-secondary-outline active:bg-secondary-active",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "min-h-9 px-3.5 text-sm gap-1.5 rounded-full",
-  md: "min-h-11 px-5 text-sm gap-2 rounded-full",
-  lg: "min-h-12 px-6 text-base gap-2 rounded-full",
+  sm: "h-9 px-3.5 text-xs gap-1.5 rounded-full",
+  md: "h-10 px-4 text-sm gap-2 rounded-full",
+  lg: "h-11 px-5 text-sm gap-2 rounded-full",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -62,12 +64,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={isLoading || undefined}
         className={cn(
-          "group inline-flex items-center justify-center font-semibold select-none cursor-pointer",
+          "group inline-flex shrink-0 items-center justify-center whitespace-nowrap leading-none font-semibold select-none cursor-pointer",
           "transition-[background-color,color,border-color,transform,box-shadow] duration-150 ease-out active:scale-[0.98]",
-          "disabled:opacity-55 disabled:cursor-not-allowed disabled:active:scale-100",
+          "disabled:opacity-55 disabled:cursor-not-allowed disabled:active:scale-100 disabled:hover:translate-y-0",
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
-          fullWidth && "w-full",
+          fullWidth && "w-full max-w-full",
           className,
         )}
         {...props}
@@ -75,7 +77,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {isLoading ? (
           <>
             <ButtonOrbitSpinner />
-            <span>{loadingText ?? children}</span>
+            <span className="min-w-0 truncate">{loadingText ?? children}</span>
           </>
         ) : (
           <>
@@ -84,7 +86,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                 {leftIcon}
               </span>
             ) : null}
-            <span>{children}</span>
+            {children !== undefined && children !== null && children !== false ? (
+              <span className="min-w-0 truncate">{children}</span>
+            ) : null}
             {rightIcon ? (
               <span className="shrink-0" aria-hidden="true">
                 {rightIcon}
@@ -100,7 +104,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 export interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   label: string;
   icon: React.ReactNode;
-  variant?: "outline" | "ghost" | "primary" | "secondary" | "danger";
+  variant?: ButtonVariant;
   size?: "sm" | "md" | "lg";
 }
 

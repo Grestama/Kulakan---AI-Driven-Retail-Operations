@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Edit3,
+  Package,
   Plus,
   Power,
   Tag,
@@ -509,7 +510,8 @@ export function ProductsFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Katalog Bahan & Produk"
-        description="Daftar produk, harga jual, batas minimum stok, dan alias nama."
+        icon={<Package className="h-5 w-5" />}
+        accentTone="info"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Katalog Produk" }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -522,7 +524,7 @@ export function ProductsFeature() {
             ) : null}
             {canManage ? (
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 onClick={openCreateModal}
                 leftIcon={<Plus className="h-4 w-4" />}

@@ -13,6 +13,7 @@ import {
   Plus,
   Receipt,
   RefreshCw,
+  ScanLine,
   Trash2,
   Upload,
   XCircle,
@@ -1110,7 +1111,8 @@ export function OcrFeature() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Scan Nota (OCR)"
-        description="Unggah foto nota pembelian, periksa detail item, lalu simpan ke stok."
+        icon={<ScanLine className="h-5 w-5" />}
+        accentTone="secondary"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Scan Nota" }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -1122,7 +1124,7 @@ export function OcrFeature() {
               />
             ) : null}
             <Button
-              variant="outline"
+              variant="soft"
               size="sm"
               onClick={() => setManualPurchaseOpen(true)}
               leftIcon={<Plus className="h-4 w-4" />}
@@ -1171,12 +1173,7 @@ export function OcrFeature() {
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>Ringkasan Evaluasi &amp; Kualitas OCR Toko</CardTitle>
-                <CardDescription>
-                  Ringkasan koreksi, input manual, dan kendala pembacaan nota.
-                </CardDescription>
-              </div>
+              <CardTitle>Ringkasan Evaluasi &amp; Kualitas OCR Toko</CardTitle>
               <Button
                 variant="ghost"
                 size="sm"
@@ -1276,20 +1273,15 @@ export function OcrFeature() {
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>Daftar Transaksi Pembelian Terkonfirmasi</CardTitle>
-                <CardDescription>
-                  Memisahkan status konfirmasi pembelian dan status posting ke batch inventori.
-                </CardDescription>
-              </div>
+              <CardTitle>Transaksi Pembelian Terkonfirmasi</CardTitle>
               <div className="flex items-center gap-2">
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setManualPurchaseOpen(true)}
                   leftIcon={<Plus className="h-4 w-4" />}
                 >
-                  Catat Pembelian Manual
+                  Pembelian Manual
                 </Button>
                 <Button
                   variant="ghost"
@@ -1407,8 +1399,7 @@ export function OcrFeature() {
                     Unggah atau Foto Nota Fisik
                   </h2>
                   <p className="text-xs text-text-secondary">
-                    Mendukung kamera ponsel, galeri, dan file desktop (JPEG/PNG/WEBP, maks 10 MB).
-                    Stok hanya diperbarui setelah pemeriksaan dan konfirmasi pemilik.
+                    JPEG, PNG, atau WEBP (maks. 10 MB).
                   </p>
                 </div>
 

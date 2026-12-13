@@ -10,6 +10,7 @@ import {
   Plus,
   Power,
   RefreshCw,
+  Settings,
   Shield,
   Users,
 } from "lucide-react";
@@ -37,7 +38,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   Checkbox,
@@ -377,7 +377,8 @@ export function SettingsFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Pengaturan Toko"
-        description="Atur batas peringatan, akun staf, tampilan tema, dan riwayat aktivitas."
+        icon={<Settings className="h-5 w-5" />}
+        accentTone="primary"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Pengaturan" }]}
       />
 
@@ -389,10 +390,10 @@ export function SettingsFeature() {
               role="tab"
               aria-selected={tab === "notifications"}
               onClick={() => setTab("notifications")}
-              className={`min-h-10 rounded-full px-4 text-sm font-medium transition-all cursor-pointer ${
+              className={`min-h-10 whitespace-nowrap rounded-full border-2 px-4 text-sm font-semibold transition-all cursor-pointer ${
                 tab === "notifications"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-surface text-text-secondary border border-border hover:bg-primary-soft hover:text-primary"
+                  ? "border-primary-outline bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-surface text-text-secondary hover:border-secondary-border hover:bg-secondary-soft/70 hover:text-on-secondary-container"
               }`}
             >
               Notifikasi &amp; Ambang Batas
@@ -404,10 +405,10 @@ export function SettingsFeature() {
               role="tab"
               aria-selected={tab === "users"}
               onClick={() => setTab("users")}
-              className={`min-h-10 rounded-full px-4 text-sm font-medium transition-all cursor-pointer ${
+              className={`min-h-10 whitespace-nowrap rounded-full border-2 px-4 text-sm font-semibold transition-all cursor-pointer ${
                 tab === "users"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "bg-surface text-text-secondary border border-border hover:bg-primary-soft hover:text-primary"
+                  ? "border-primary-outline bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-surface text-text-secondary hover:border-secondary-border hover:bg-secondary-soft/70 hover:text-on-secondary-container"
               }`}
             >
               Staf Toko
@@ -419,13 +420,13 @@ export function SettingsFeature() {
               role="tab"
               aria-selected={tab === "audit"}
               onClick={() => setTab("audit")}
-              className={`min-h-10 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
+              className={`min-h-10 whitespace-nowrap rounded-full border-2 px-4 text-sm font-semibold transition-all cursor-pointer ${
                 tab === "audit"
-                  ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
-                  : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
+                  ? "border-primary-outline bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-surface text-text-secondary hover:border-secondary-border hover:bg-secondary-soft/70 hover:text-on-secondary-container"
               }`}
             >
-              Log Aktivitas Audit (FR-037)
+              Log Aktivitas Audit
             </button>
           ) : null}
           <button
@@ -433,10 +434,10 @@ export function SettingsFeature() {
             role="tab"
             aria-selected={tab === "whatsapp_ops"}
             onClick={() => setTab("whatsapp_ops")}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
+            className={`inline-flex min-h-10 whitespace-nowrap items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold transition-all cursor-pointer ${
               tab === "whatsapp_ops"
-                ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
-                : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
+                ? "border-primary-outline bg-primary text-primary-foreground shadow-xs"
+                : "border-border bg-surface text-text-secondary hover:border-secondary-border hover:bg-secondary-soft/70 hover:text-on-secondary-container"
             }`}
           >
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -448,10 +449,10 @@ export function SettingsFeature() {
               role="tab"
               aria-selected={tab === "payment"}
               onClick={() => setTab("payment")}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
+              className={`inline-flex min-h-10 whitespace-nowrap items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold transition-all cursor-pointer ${
                 tab === "payment"
-                  ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
-                  : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
+                  ? "border-primary-outline bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-surface text-text-secondary hover:border-secondary-border hover:bg-secondary-soft/70 hover:text-on-secondary-container"
               }`}
             >
               <CreditCard className="h-4 w-4" aria-hidden="true" />
@@ -463,10 +464,10 @@ export function SettingsFeature() {
             role="tab"
             aria-selected={tab === "appearance"}
             onClick={() => setTab("appearance")}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-all cursor-pointer ${
+            className={`inline-flex min-h-10 whitespace-nowrap items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold transition-all cursor-pointer ${
               tab === "appearance"
-                ? "border-primary-outline bg-primary text-primary-foreground font-semibold shadow-xs"
-                : "border-border bg-surface text-text-secondary hover:border-primary hover:bg-primary-soft hover:text-primary"
+                ? "border-primary-outline bg-primary text-primary-foreground shadow-xs"
+                : "border-border bg-surface text-text-secondary hover:border-secondary-border hover:bg-secondary-soft/70 hover:text-on-secondary-container"
             }`}
           >
             <Palette className="h-4 w-4" aria-hidden="true" />
@@ -489,12 +490,9 @@ export function SettingsFeature() {
         <Card padding="lg">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Palette className="h-5 w-5 text-primary" aria-hidden="true" />
+              <Palette className="h-5 w-5 text-secondary-hover-text" aria-hidden="true" />
               <CardTitle>Tema Tampilan Aplikasi</CardTitle>
             </div>
-            <CardDescription>
-              Pilih mode Terang, Gelap, atau ikuti preferensi perangkat Anda.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ThemeSwitcher
@@ -540,13 +538,9 @@ export function SettingsFeature() {
         <Card padding="lg">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Bell className="h-5 w-5 text-primary" />
+              <Bell className="h-5 w-5 text-warning" />
               <CardTitle>Ambang Peringatan Kedaluwarsa &amp; Stok Kritis</CardTitle>
             </div>
-            <CardDescription>
-              Kulakan tidak menerapkan batas stok minimum paksaan. Kosongkan batas stok default
-              apabila Anda hanya ingin mengatur per produk.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading && !settings && !error ? (
@@ -683,16 +677,11 @@ export function SettingsFeature() {
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-primary" />
-                <div>
-                  <CardTitle>Manajemen Akun Staf Toko</CardTitle>
-                  <CardDescription>
-                    Khusus Pemilik Toko untuk membuat akun Kasir dan Administrator Toko.
-                  </CardDescription>
-                </div>
+                <Users className="h-5 w-5 text-info" />
+                <CardTitle>Manajemen Akun Staf Toko</CardTitle>
               </div>
               <Button
-                variant="primary"
+                variant="secondary"
                 size="sm"
                 onClick={() => setCreateUserOpen(true)}
                 leftIcon={<Plus className="h-4 w-4" />}
@@ -719,12 +708,7 @@ export function SettingsFeature() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Shield className="h-5 w-5 text-primary" />
-                <div>
-                  <CardTitle>Riwayat Aktivitas</CardTitle>
-                  <CardDescription>
-                    Catatan permanen perubahan stok, nota, harga, penjualan, dan persetujuan.
-                  </CardDescription>
-                </div>
+                <CardTitle>Riwayat Aktivitas</CardTitle>
               </div>
               <Input
                 aria-label="Filter aksi audit"

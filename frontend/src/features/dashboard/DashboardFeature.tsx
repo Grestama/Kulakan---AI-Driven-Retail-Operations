@@ -16,6 +16,7 @@ import {
   FileText,
   HandCoins,
   Layers,
+  LayoutDashboard,
   MoreHorizontal,
   PackageCheck,
   PackagePlus,
@@ -183,14 +184,15 @@ export function DashboardFeature() {
       href: string;
       label: string;
       icon: React.ReactNode;
-      accent?: boolean;
+      toneCls: string;
     }> = [];
     if (canAccessRoute(user, "/ocr")) {
       items.push({
         href: "/ocr",
         label: "Scan Nota",
         icon: <ScanLine className="h-3.5 w-3.5" />,
-        accent: true,
+        toneCls:
+          "border-secondary-outline bg-secondary-soft text-on-secondary-container hover:bg-secondary hover:text-secondary-foreground hover:border-secondary-outline-hover",
       });
     }
     if (canAccessRoute(user, "/inventory")) {
@@ -198,6 +200,8 @@ export function DashboardFeature() {
         href: "/inventory",
         label: "Stok & Batch",
         icon: <Layers className="h-3.5 w-3.5" />,
+        toneCls:
+          "border-success-border bg-success-soft text-success hover:bg-success hover:text-text-inverse hover:border-success",
       });
     }
     if (canAccessRoute(user, "/suppliers")) {
@@ -205,6 +209,8 @@ export function DashboardFeature() {
         href: "/suppliers",
         label: "Pemasok",
         icon: <Users className="h-3.5 w-3.5" />,
+        toneCls:
+          "border-warning-border bg-warning-soft text-warning hover:bg-warning hover:text-text-inverse hover:border-warning",
       });
     }
     if (canAccessRoute(user, "/consignment")) {
@@ -212,10 +218,18 @@ export function DashboardFeature() {
         href: "/consignment",
         label: "Konsinyasi",
         icon: <PackagePlus className="h-3.5 w-3.5" />,
+        toneCls:
+          "border-info-border bg-info-soft text-info hover:bg-info hover:text-text-inverse hover:border-info",
       });
     }
     if (canAccessRoute(user, "/pos")) {
-      items.push({ href: "/pos", label: "Kasir POS", icon: <Store className="h-3.5 w-3.5" /> });
+      items.push({
+        href: "/pos",
+        label: "Kasir POS",
+        icon: <Store className="h-3.5 w-3.5" />,
+        toneCls:
+          "border-primary-border bg-primary-soft text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary-outline",
+      });
     }
     return items;
   }, [user]);
@@ -594,29 +608,33 @@ export function DashboardFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Dashboard Operasional"
-        description={periodRangeLabel}
+        icon={<LayoutDashboard className="h-5 w-5" />}
+        accentTone="secondary"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Dashboard" }]}
         badge={
-          capabilities ? (
-            <FeatureStatusBadge
-              status={capabilities.ocr.status}
-              label={`OCR: ${capabilities.ocr.label}`}
-            />
-          ) : null
+          <div className="flex flex-wrap items-center gap-1.5">
+            {periodRangeLabel ? <Badge tone="info">{periodRangeLabel}</Badge> : null}
+            {capabilities ? (
+              <FeatureStatusBadge
+                status={capabilities.ocr.status}
+                label={`OCR: ${capabilities.ocr.label}`}
+              />
+            ) : null}
+          </div>
         }
         actions={
           <>
             {/* Compact Phone Action Bar: Primary CTA + Refresh + Overflow Dropdown */}
             <div className="flex w-full items-center gap-2 md:hidden">
               {canAccessRoute(user, "/ocr") ? (
-                <Link href="/ocr" className="flex-1">
+                <Link href="/ocr" className="flex-1 min-w-0">
                   <Button
-                    variant="primary"
+                    variant="secondary"
                     size="sm"
                     fullWidth
                     leftIcon={<ScanLine className="h-4 w-4" />}
                   >
-                    Catat Pembelian
+                    Catat Nota
                   </Button>
                 </Link>
               ) : null}
@@ -627,7 +645,7 @@ export function DashboardFeature() {
                 isLoading={isLoading && Boolean(overview)}
                 disabled={isLoading}
                 onClick={() => void loadDashboard()}
-                className="w-10 shrink-0 px-0"
+                className="w-9 shrink-0 px-0"
                 leftIcon={
                   !(isLoading && Boolean(overview)) ? (
                     <RefreshCw className="h-4 w-4" />
@@ -639,7 +657,7 @@ export function DashboardFeature() {
                 align="right"
                 items={mobileHeaderMenuItems}
                 trigger={
-                  <span className="inline-flex h-10 items-center gap-1 rounded-full border-2 border-border bg-surface px-3 text-xs font-bold text-text-primary shadow-xs transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary">
+                  <span className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border-strong bg-surface px-3 text-xs font-bold text-text-primary shadow-xs transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary">
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                     <span>Lainnya</span>
                   </span>
@@ -653,11 +671,11 @@ export function DashboardFeature() {
               {canAccessRoute(user, "/ocr") ? (
                 <Link href="/ocr">
                   <Button
-                    variant="primary"
+                    variant="secondary"
                     size="sm"
                     leftIcon={<ScanLine className="h-4 w-4" />}
                   >
-                    Catat Pembelian
+                    Catat Nota
                   </Button>
                 </Link>
               ) : null}
@@ -669,7 +687,7 @@ export function DashboardFeature() {
                   onClick={() => void handleEvaluateAlerts()}
                   leftIcon={<Bell className="h-4 w-4" />}
                 >
-                  Periksa Peringatan
+                  Cek Alert
                 </Button>
               ) : null}
               <Button
@@ -680,10 +698,10 @@ export function DashboardFeature() {
                 onClick={() => void loadDashboard()}
                 leftIcon={<RefreshCw className="h-4 w-4" />}
               >
-                Muat Ulang
+                Segarkan
               </Button>
               <Link href="/guide">
-                <Button variant="ghost" size="sm" leftIcon={<BookOpen className="h-4 w-4" />}>
+                <Button variant="soft" size="sm" leftIcon={<BookOpen className="h-4 w-4" />}>
                   Panduan
                 </Button>
               </Link>
@@ -837,11 +855,7 @@ export function DashboardFeature() {
                 <Link
                   key={qa.href}
                   href={qa.href}
-                  className={
-                    qa.accent
-                      ? "group inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-secondary-outline bg-secondary-soft px-3 text-xs font-semibold text-on-secondary-container transition-[background-color,color,border-color,transform] duration-150 hover:bg-secondary hover:text-secondary-foreground hover:border-secondary-outline-hover active:scale-[0.98]"
-                      : "group inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-border bg-surface px-3 text-xs font-semibold text-text-secondary transition-[background-color,color,border-color,transform] duration-150 hover:border-primary hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
-                  }
+                  className={`group inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.98] ${qa.toneCls}`}
                 >
                   <span aria-hidden="true" className="shrink-0">
                     {qa.icon}

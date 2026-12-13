@@ -22,7 +22,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   KpiCard,
@@ -85,17 +84,19 @@ export function CashierDashboardFeature() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={`Halo, ${data.cashier_name}`}
-        description={`Workspace kasir ${data.store_name}. Layani pesanan pelanggan dengan cepat dan akurat.`}
+        icon={<ShoppingBag className="h-5 w-5" />}
+        accentTone="secondary"
+        badge={<Badge tone="info">{data.store_name}</Badge>}
         breadcrumbs={[{ label: "Kulakan" }, { label: "Dashboard Kasir" }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/pos">
-              <Button variant="primary" size="lg" leftIcon={<ShoppingBag className="h-4 w-4" />}>
+              <Button variant="secondary" size="md" leftIcon={<ShoppingBag className="h-4 w-4" />}>
                 Buka Point of Sale
               </Button>
             </Link>
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() => void loadCashierOverview()}
               leftIcon={<RefreshCw className="h-4 w-4" />}
@@ -195,9 +196,6 @@ export function CashierDashboardFeature() {
         <Card padding="lg" className="lg:col-span-5">
           <CardHeader>
             <CardTitle>Pesanan Belum Selesai</CardTitle>
-            <CardDescription>
-              Order Anda yang masih menunggu pembayaran Tunai atau QRIS.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             {data.unfinished_sales.length === 0 ? (
@@ -236,12 +234,7 @@ export function CashierDashboardFeature() {
         <Card padding="lg" className="lg:col-span-7">
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <CardTitle>Transaksi Terakhir Saya</CardTitle>
-                <CardDescription>
-                  Riwayat pesanan yang Anda layani pada perangkat ini.
-                </CardDescription>
-              </div>
+              <CardTitle>Transaksi Terakhir Saya</CardTitle>
               <Link href="/transactions">
                 <Button variant="ghost" size="sm" leftIcon={<Receipt className="h-4 w-4" />}>
                   Semua Transaksi

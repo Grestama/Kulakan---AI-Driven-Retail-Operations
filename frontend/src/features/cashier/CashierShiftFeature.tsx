@@ -15,7 +15,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   DataTable,
@@ -223,21 +222,18 @@ export function CashierShiftFeature() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={isCashier ? "Shift Kasir Saya" : "Aktivitas Shift Kasir"}
-        description={
-          isCashier
-            ? "Mulai shift dengan kas awal, pantau penjualan tunai vs QRIS, dan verifikasi kas fisik saat tutup shift."
-            : "Pantau shift kasir yang sedang aktif, riwayat tutup shift, dan selisih kas fisik."
-        }
+        icon={<Clock className="h-5 w-5" />}
+        accentTone="warning"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Shift Kasir" }]}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/pos">
-              <Button variant="outline" size="sm" leftIcon={<ShoppingBag className="h-4 w-4" />}>
+              <Button variant="secondary" size="sm" leftIcon={<ShoppingBag className="h-4 w-4" />}>
                 Buka POS
               </Button>
             </Link>
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() => void loadShifts()}
               leftIcon={<RefreshCw className="h-4 w-4" />}
@@ -309,12 +305,9 @@ export function CashierShiftFeature() {
         <Card padding="lg">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <PlayCircle className="h-5 w-5 text-primary" aria-hidden="true" />
+              <PlayCircle className="h-5 w-5 text-secondary-hover-text" aria-hidden="true" />
               <CardTitle>Mulai Shift Baru</CardTitle>
             </div>
-            <CardDescription>
-              Catat nominal uang tunai awal di laci sebelum melayani transaksi pelanggan.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleOpenShift} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -353,9 +346,6 @@ export function CashierShiftFeature() {
       <Card padding="lg">
         <CardHeader>
           <CardTitle>{isCashier ? "Riwayat Shift Saya" : "Riwayat Seluruh Shift Kasir"}</CardTitle>
-          <CardDescription>
-            Shift yang telah ditutup bersifat permanen beserta catatan selisih kas fisiknya.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {error ? (

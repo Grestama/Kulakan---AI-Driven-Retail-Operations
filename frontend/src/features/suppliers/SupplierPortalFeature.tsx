@@ -882,9 +882,6 @@ export function SupplierPortalFeature() {
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="min-w-0">
                   <CardTitle className="text-base">Produk Titipan Anda</CardTitle>
-                  <CardDescription>
-                    Ketuk produk untuk melacak batch &amp; riwayat pergerakan stok.
-                  </CardDescription>
                 </div>
                 <Button
                   type="button"
@@ -950,9 +947,6 @@ export function SupplierPortalFeature() {
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="min-w-0">
                   <CardTitle className="text-base">Aktivitas Terbaru</CardTitle>
-                  <CardDescription>
-                    Penerimaan barang, penjualan lunas, retur, dan update bagi hasil Anda.
-                  </CardDescription>
                 </div>
                 <Button
                   type="button"
@@ -1241,10 +1235,6 @@ export function SupplierPortalFeature() {
                   <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
                   Pengiriman Batch (WhatsApp &amp; QR Batch) ({shipments.length})
                 </CardTitle>
-                <CardDescription className="text-xs">
-                  Pantau status pengiriman yang diajukan via chatbot WhatsApp sebelum maupun sesudah
-                  pemeriksaan fisik oleh toko.
-                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-2.5">
                 {shipments.map((shp) => (
@@ -1411,10 +1401,6 @@ export function SupplierPortalFeature() {
                   <CardTitle className="text-base">
                     Batch Stok &amp; Kedaluwarsa ({filteredBatches.length})
                   </CardTitle>
-                  <CardDescription>
-                    Pantau sisa stok per batch dan peringatan kedaluwarsa ({data.expiry_warning_days}{" "}
-                    hari sebelum expired).
-                  </CardDescription>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {BATCH_FILTER_OPTIONS.map((opt) => {
@@ -1521,10 +1507,6 @@ export function SupplierPortalFeature() {
               <CardTitle className="text-base">
                 Riwayat Penjualan Terverifikasi ({data.sales_history.length})
               </CardTitle>
-              <CardDescription>
-                Hanya menampilkan baris transaksi lunas milik produk Anda (tanpa total struk toko
-                atau produk pemasok lain).
-              </CardDescription>
             </CardHeader>
             <CardContent>
               {data.sales_history.length === 0 ? (
@@ -1625,9 +1607,6 @@ export function SupplierPortalFeature() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm">Rincian Dasar Perhitungan Periode Ini</CardTitle>
-              <CardDescription className="text-xs">
-                Transparansi angka dari penjualan kotor hingga estimasi hak bagi hasil Anda.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums sm:grid-cols-4">
@@ -1677,9 +1656,6 @@ export function SupplierPortalFeature() {
               <CardTitle className="text-base">
                 Ketentuan Perjanjian Konsinyasi ({data.agreements.length})
               </CardTitle>
-              <CardDescription>
-                Skema bagi hasil &amp; kebijakan retur/rusak resmi yang disepakati dengan toko.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               {data.agreements.length === 0 ? (
@@ -1770,10 +1746,6 @@ export function SupplierPortalFeature() {
                 <CardTitle className="text-base">
                   Statement Bagi Hasil Resmi ({data.settlements.length})
                 </CardTitle>
-                <CardDescription>
-                  Hanya menampilkan statement dari laporan keuangan yang telah disetujui pemilik
-                  toko.
-                </CardDescription>
               </div>
               {data.settlements.length > 0 ? (
                 <Button
@@ -1817,9 +1789,6 @@ export function SupplierPortalFeature() {
           <Card className="flex h-full flex-col">
             <CardHeader>
               <CardTitle className="text-base">Profil Mitra Pemasok</CardTitle>
-              <CardDescription>
-                Informasi kemitraan resmi yang terdaftar di {profile.store_name}.
-              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col justify-between gap-4">
               <dl className="divide-y divide-border/70 text-sm">
@@ -1881,10 +1850,6 @@ export function SupplierPortalFeature() {
           <Card className="flex h-full flex-col">
             <CardHeader>
               <CardTitle className="text-base">Kartu Identitas QR Resmi</CardTitle>
-              <CardDescription>
-                Tunjukkan saat serah terima barang titipan atau pindai untuk menuju gerbang login
-                terverifikasi Anda.
-              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col items-center justify-center gap-4">
               {!profile.has_qr_identity || !profile.qr_is_active ? (

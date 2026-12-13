@@ -15,6 +15,7 @@ import {
   QrCode,
   Receipt,
   RefreshCw,
+  ShoppingBag,
   ShoppingCart,
   Square,
   Trash2,
@@ -785,7 +786,8 @@ export function PosFeature() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Point of Sale"
-        description="Transaksi kasir manual atau suara dengan pembayaran Tunai dan QRIS."
+        icon={<ShoppingBag className="h-5 w-5" />}
+        accentTone="secondary"
         breadcrumbs={[{ label: "Kulakan" }, { label: "Point of Sale" }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
