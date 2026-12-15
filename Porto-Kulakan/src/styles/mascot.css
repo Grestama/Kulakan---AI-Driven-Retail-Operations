@@ -506,6 +506,13 @@ body.menu-open .kula-mascot {
   }
 }
 
+@media (max-width: 380px) {
+  .kula-stage-btn {
+    width: 84px;
+    height: 100px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kula-mascot,
   .kula-stage-btn,

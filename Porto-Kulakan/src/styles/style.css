@@ -4497,6 +4497,10 @@ html.is-animating .preloader {
     padding-top: 7.5rem;
   }
 
+  .section-head {
+    margin-bottom: 1.55rem;
+  }
+
   .feature-jump-bar {
     top: 6.25rem;
   }
