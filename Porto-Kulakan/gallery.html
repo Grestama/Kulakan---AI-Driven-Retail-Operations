@@ -102,17 +102,17 @@
                       <span class="mockup-url">/dashboard</span>
                     </div>
                     <div class="mockup-body" style="padding:0.55rem;">
-                      <div style="display:grid;grid-template-columns:56px 1fr;gap:0.45rem;align-items:stretch;">
-                        <div style="background:var(--surface);border:1.5px solid var(--border-card);border-radius:8px;padding:0.3rem 0.25rem;display:flex;flex-direction:column;gap:0.2rem;">
+                      <div class="mockup-umkm-shell">
+                        <div class="mockup-umkm-sidebar" style="background:var(--surface);border:1.5px solid var(--border-card);border-radius:8px;padding:0.3rem 0.25rem;display:flex;flex-direction:column;gap:0.2rem;">
                           <span style="display:block;height:14px;border-radius:999px;background:#2f3c52;"></span>
                           <span style="display:block;height:8px;border-radius:4px;background:var(--surface-subtle);"></span>
                           <span style="display:block;height:8px;border-radius:4px;background:var(--surface-subtle);"></span>
                           <span style="display:block;height:8px;border-radius:4px;background:var(--surface-subtle);"></span>
                         </div>
                         <div style="display:flex;flex-direction:column;gap:0.35rem;min-width:0;">
-                          <div style="border-radius:999px;border:1.5px solid var(--border-card);background:var(--surface);padding:0.18rem 0.45rem;font-size:0.58rem;font-weight:700;display:flex;justify-content:space-between;">
-                            <span>&bull; Dashboard Operasional</span>
-                            <span>GR</span>
+                          <div class="mockup-umkm-topbar">
+                            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">&bull; Dashboard Operasional</span>
+                            <span style="flex-shrink:0;">GR</span>
                           </div>
                           <div class="mockup-kpi-row">
                             <div class="mockup-kpi"><small>Pakai Dulu</small><strong>3</strong></div>
@@ -281,32 +281,34 @@
                       <span class="mockup-url">/inventory</span>
                     </div>
                     <div class="mockup-body">
-                      <table class="mini-table">
-                        <thead>
-                          <tr>
-                            <th>Batch / Modul</th>
-                            <th>Sisa</th>
-                            <th>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td>Ayam Fillet &middot; <span class="mono">#091</span></td>
-                            <td class="mono">1 hari</td>
-                            <td><span class="status-pill status-pill--warn">Pakai Dulu</span></td>
-                          </tr>
-                          <tr>
-                            <td>Bakpia &middot; <span class="mono">#094</span></td>
-                            <td class="mono">2 hari</td>
-                            <td><span class="status-pill status-pill--warn">FEFO #1</span></td>
-                          </tr>
-                          <tr>
-                            <td>Dapur BOM &amp; Opname</td>
-                            <td class="mono">14 menu</td>
-                            <td><span class="status-pill status-pill--ok">Sinkron</span></td>
-                          </tr>
-                        </tbody>
-                      </table>
+                      <div class="mini-table-wrap">
+                        <table class="mini-table">
+                          <thead>
+                            <tr>
+                              <th>Batch / Modul</th>
+                              <th>Sisa</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>Ayam Fillet &middot; <span class="mono">#091</span></td>
+                              <td class="mono">1 hari</td>
+                              <td><span class="status-pill status-pill--warn">Pakai Dulu</span></td>
+                            </tr>
+                            <tr>
+                              <td>Bakpia &middot; <span class="mono">#094</span></td>
+                              <td class="mono">2 hari</td>
+                              <td><span class="status-pill status-pill--warn">FEFO #1</span></td>
+                            </tr>
+                            <tr>
+                              <td>Dapur BOM &amp; Opname</td>
+                              <td class="mono">14 menu</td>
+                              <td><span class="status-pill status-pill--ok">Sinkron</span></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -337,7 +339,7 @@
                       <span class="mockup-url">/consignment</span>
                     </div>
                     <div class="mockup-body">
-                      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.55rem 0.75rem;border-radius:0.65rem;background:var(--primary-soft);border:2px solid var(--primary-border);font-size:0.74rem;">
+                      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.4rem;padding:0.55rem 0.75rem;border-radius:0.65rem;background:var(--primary-soft);border:2px solid var(--primary-border);font-size:0.74rem;">
                         <span><strong>QR Mitra:</strong> SUP-YGY-01</span>
                         <span class="status-pill status-pill--ok">Terverifikasi</span>
                       </div>
@@ -419,8 +421,8 @@
                       <span class="mockup-url">/supplier-portal/qr</span>
                     </div>
                     <div class="mockup-body">
-                      <div style="display:grid;grid-template-columns:86px 1fr;gap:0.75rem;align-items:center;">
-                        <div style="aspect-ratio:1/1;border-radius:0.65rem;border:2.5px solid var(--primary-border);background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.64rem;font-weight:800;color:var(--text-primary);text-align:center;">
+                      <div class="mockup-qr-split">
+                        <div style="aspect-ratio:1/1;width:86px;max-width:100%;border-radius:0.65rem;border:2.5px solid var(--primary-border);background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.64rem;font-weight:800;color:var(--text-primary);text-align:center;">
                           QR<br/>MITRA
                         </div>
                         <ul class="mockup-line-list">

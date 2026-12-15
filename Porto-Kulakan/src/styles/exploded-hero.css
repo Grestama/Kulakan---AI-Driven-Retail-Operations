@@ -701,6 +701,49 @@
   }
 }
 
+@media (max-width: 480px) {
+  .exploded-hero {
+    padding: 4.8rem 0 1.85rem;
+  }
+
+  .exploded-intro h1 {
+    font-size: 1.58rem;
+    line-height: 1.15;
+  }
+
+  .exploded-cta-row {
+    grid-template-columns: 1fr;
+    max-width: 320px;
+  }
+
+  .exploded-core-bar {
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding: 0.52rem 0.72rem;
+  }
+
+  .exploded-fragments {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .exploded-frag,
+  .exploded-frag:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .exploded-intro h1 {
+    font-size: 1.42rem;
+  }
+
+  .exploded-core-kpis {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+}
+
 @media (min-width: 980px) and (prefers-reduced-motion: no-preference) {
   .exploded-frag {
     opacity: 0;

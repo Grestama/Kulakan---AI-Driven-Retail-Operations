@@ -675,6 +675,11 @@ textarea {
   padding: 0.2rem 0.65rem;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-subtle);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mockup-badge {
@@ -817,14 +822,16 @@ textarea {
 
 .mockup-line-list li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   font-size: 0.7rem;
   color: var(--text-secondary);
   padding: 0.25rem 0.4rem;
   border-radius: 0.4rem;
   background: var(--surface-subtle);
+  min-width: 0;
 }
 
 .mockup-line-list li strong {
@@ -2707,6 +2714,13 @@ textarea {
   background: var(--surface);
   border: 1.5px solid var(--border-subtle);
   font-size: 0.79rem;
+  gap: 0.45rem 0.65rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.pipe-node > * {
+  min-width: 0;
 }
 
 .pipe-node--highlight {
@@ -2786,6 +2800,40 @@ textarea {
   font-size: 0.66rem;
   text-transform: uppercase;
   color: var(--text-muted);
+}
+
+.mini-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mockup-umkm-shell {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.mockup-umkm-topbar {
+  border-radius: 999px;
+  border: 1.5px solid var(--border-card);
+  background: var(--surface);
+  padding: 0.18rem 0.45rem;
+  font-size: 0.58rem;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.mockup-qr-split {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
 }
 
 .status-pill {
@@ -2974,8 +3022,10 @@ textarea {
 
 .preview-modal-nav {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.65rem;
   margin-top: 1.25rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border-subtle);
@@ -4214,7 +4264,7 @@ html.is-animating .preloader {
    ============================================================ */
 @media (max-width: 640px) {
   html {
-    font-size: 86%;
+    font-size: 82%;
   }
 
   :root {
@@ -4425,14 +4475,127 @@ html.is-animating .preloader {
   }
 }
 
-@media (max-width: 379px) {
+@media (max-width: 480px) {
+  :root {
+    --section-pad-x: 0.82rem;
+    --section-pad-y: 2.2rem;
+  }
+
+  .navbar {
+    padding: 0.44rem 0.55rem 0.44rem 0.8rem;
+  }
+
+  .brand-logo-img {
+    height: 25px;
+  }
+
+  .navbar-actions {
+    gap: 0.4rem;
+  }
+
+  .btn {
+    max-width: 100%;
+    padding: 0.62rem 1rem;
+    font-size: 0.84rem;
+  }
+
+  .feature-scope-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.3rem;
+  }
+
+  .feature-scope-btn:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .explainer-card {
+    padding: 1.15rem 1rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .explainer-copy h2 {
+    font-size: 1.32rem;
+  }
+
+  .visual-stage-box {
+    padding: 0.9rem;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 0.68rem 0.72rem;
+    font-size: 0.78rem;
+  }
+
+  #fin-period-bars {
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+  }
+
+  .filter-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .filter-btn {
+    width: 100%;
+    padding: 0.48rem 0.55rem;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .gallery-thumb {
+    padding: 0.72rem;
+  }
+
+  .gallery-card-body {
+    padding: 1rem 1.05rem;
+  }
+
+  .gallery-card-foot {
+    flex-wrap: wrap;
+  }
+
+  .mockup-umkm-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .mockup-umkm-sidebar {
+    display: none !important;
+  }
+
+  .preview-modal {
+    padding: 0.75rem;
+  }
+
+  .preview-modal-dialog {
+    padding: 1.1rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .preview-modal-nav {
+    justify-content: center;
+  }
+
+  .dual-exp-head,
+  .dual-exp-qr-head,
+  .validation-head {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
   .leaders-grid,
   .qr-flow-steps {
     grid-template-columns: 1fr;
   }
-}
 
-@media (max-width: 340px) {
+  .leader-media {
+    height: 225px;
+  }
+
   .problem-grid,
   .sdg-grid {
     grid-template-columns: 1fr;
@@ -4444,5 +4607,62 @@ html.is-animating .preloader {
   .sdg-card,
   .sdg-card:last-child:nth-child(odd) {
     grid-column: auto;
+  }
+
+  .cta-card {
+    padding: 1.5rem 1.1rem;
+  }
+}
+
+@media (max-width: 390px) {
+  html {
+    font-size: 78%;
+  }
+
+  :root {
+    --section-pad-x: 0.68rem;
+  }
+
+  .btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .navbar {
+    gap: 0.5rem;
+    padding: 0.4rem 0.45rem 0.4rem 0.7rem;
+  }
+
+  .brand-logo-img {
+    height: 22px;
+  }
+
+  .theme-toggle,
+  .hamburger-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mockup-qr-split {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 350px) {
+  .feature-scope-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-scope-btn:first-child {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 340px) {
+  .filter-bar {
+    grid-template-columns: 1fr;
   }
 }

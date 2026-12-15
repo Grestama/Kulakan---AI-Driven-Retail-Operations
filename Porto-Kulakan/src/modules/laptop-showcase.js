@@ -855,24 +855,26 @@ export function initLaptopShowcase() {
           </div>
           <button type="button" class="kapp-btn kapp-btn--chip" data-jump-route="/reports">Laporan BI &rarr;</button>
         </div>
-        <table class="kapp-table">
-          <thead><tr><th>Batch</th><th>Produk / Bahan</th><th>Sisa</th><th>Status</th></tr></thead>
-          <tbody>
-            ${state.batches
-              .slice(0, 3)
-              .map(
-                (b) => `
-                <tr>
-                  <td class="kapp-mono"><strong>${b.code}</strong></td>
-                  <td>${escapeHtml(b.name)}</td>
-                  <td class="kapp-mono">${b.qty} unit</td>
-                  <td><span class="kapp-pill kapp-pill--red">${b.days} hari lagi</span></td>
-                </tr>
-              `
-              )
-              .join('')}
-          </tbody>
-        </table>
+        <div class="kapp-table-wrap">
+          <table class="kapp-table">
+            <thead><tr><th>Batch</th><th>Produk / Bahan</th><th>Sisa</th><th>Status</th></tr></thead>
+            <tbody>
+              ${state.batches
+                .slice(0, 3)
+                .map(
+                  (b) => `
+                  <tr>
+                    <td class="kapp-mono"><strong>${b.code}</strong></td>
+                    <td>${escapeHtml(b.name)}</td>
+                    <td class="kapp-mono">${b.qty} unit</td>
+                    <td><span class="kapp-pill kapp-pill--red">${b.days} hari lagi</span></td>
+                  </tr>
+                `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
@@ -972,14 +974,16 @@ export function initLaptopShowcase() {
         </div>
         <div class="kapp-card">
           <h4>Resep (BOM) &amp; Konsumsi Bahan</h4>
-          <table class="kapp-table">
-            <thead><tr><th>Menu</th><th>Bahan Utama</th><th>Takaran</th><th>Status</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Sate Taichan</strong></td><td>Ayam Fillet + Sambal</td><td class="kapp-mono">150g + 25g</td><td><span class="kapp-pill kapp-pill--green">Aktif</span></td></tr>
-              <tr><td><strong>Kopi Susu</strong></td><td>Espresso + Susu UHT</td><td class="kapp-mono">30ml + 120ml</td><td><span class="kapp-pill kapp-pill--green">Aktif</span></td></tr>
-              <tr><td><strong>Roti Bakar</strong></td><td>Roti Tawar + Topping</td><td class="kapp-mono">2 lbr + 30g</td><td><span class="kapp-pill kapp-pill--coral">Cek ED</span></td></tr>
-            </tbody>
-          </table>
+          <div class="kapp-table-wrap">
+            <table class="kapp-table">
+              <thead><tr><th>Menu</th><th>Bahan Utama</th><th>Takaran</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Sate Taichan</strong></td><td>Ayam Fillet + Sambal</td><td class="kapp-mono">150g + 25g</td><td><span class="kapp-pill kapp-pill--green">Aktif</span></td></tr>
+                <tr><td><strong>Kopi Susu</strong></td><td>Espresso + Susu UHT</td><td class="kapp-mono">30ml + 120ml</td><td><span class="kapp-pill kapp-pill--green">Aktif</span></td></tr>
+                <tr><td><strong>Roti Bakar</strong></td><td>Roti Tawar + Topping</td><td class="kapp-mono">2 lbr + 30g</td><td><span class="kapp-pill kapp-pill--coral">Cek ED</span></td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
       return;
@@ -991,23 +995,27 @@ export function initLaptopShowcase() {
         <div class="kapp-grid-2">
           <div class="kapp-card kapp-card--coral">
             <h4>Rekomendasi Belanja Besok</h4>
-            <table class="kapp-table">
-              <thead><tr><th>Bahan</th><th>Stok</th><th>Saran Beli</th></tr></thead>
-              <tbody>
-                <tr><td>Susu UHT Barista</td><td class="kapp-mono">2 L</td><td><span class="kapp-pill kapp-pill--coral">+8 L</span></td></tr>
-                <tr><td>Box Kemasan</td><td class="kapp-mono">18 pcs</td><td><span class="kapp-pill kapp-pill--coral">+50 pcs</span></td></tr>
-              </tbody>
-            </table>
+            <div class="kapp-table-wrap">
+              <table class="kapp-table">
+                <thead><tr><th>Bahan</th><th>Stok</th><th>Saran Beli</th></tr></thead>
+                <tbody>
+                  <tr><td>Susu UHT Barista</td><td class="kapp-mono">2 L</td><td><span class="kapp-pill kapp-pill--coral">+8 L</span></td></tr>
+                  <tr><td>Box Kemasan</td><td class="kapp-mono">18 pcs</td><td><span class="kapp-pill kapp-pill--coral">+50 pcs</span></td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
           <div class="kapp-card">
             <h4>Pantauan Kenaikan Harga</h4>
-            <table class="kapp-table">
-              <thead><tr><th>Bahan</th><th>Pemasok</th><th>Naik</th></tr></thead>
-              <tbody>
-                <tr><td>Minyak Goreng</td><td>Pemasok A</td><td><span class="kapp-pill kapp-pill--red">+6,5%</span></td></tr>
-                <tr><td>Ayam Fillet</td><td>Pemasok B</td><td><span class="kapp-pill kapp-pill--green">Stabil</span></td></tr>
-              </tbody>
-            </table>
+            <div class="kapp-table-wrap">
+              <table class="kapp-table">
+                <thead><tr><th>Bahan</th><th>Pemasok</th><th>Naik</th></tr></thead>
+                <tbody>
+                  <tr><td>Minyak Goreng</td><td>Pemasok A</td><td><span class="kapp-pill kapp-pill--red">+6,5%</span></td></tr>
+                  <tr><td>Ayam Fillet</td><td>Pemasok B</td><td><span class="kapp-pill kapp-pill--green">Stabil</span></td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       `;
@@ -1032,34 +1040,36 @@ export function initLaptopShowcase() {
             <p class="kapp-card-sub">BCH-094 (2 hari) selalu dipotong sebelum BCH-102 (6 hari).</p>
           </div>
         </div>
-        <table class="kapp-table">
-          <thead>
-            <tr><th>Batch</th><th>Produk / Bahan</th><th>Sisa Hari</th><th>Stok</th><th>Prioritas</th></tr>
-          </thead>
-          <tbody>
-            ${filtered
-              .map((b) => {
-                const pill =
-                  b.qty === 0
-                    ? '<span class="kapp-pill">Habis</span>'
-                    : b.status === 'critical'
-                      ? '<span class="kapp-pill kapp-pill--red">Pakai Dulu</span>'
-                      : b.status === 'warn'
-                        ? '<span class="kapp-pill kapp-pill--coral">Pantau</span>'
-                        : '<span class="kapp-pill kapp-pill--green">Aman</span>';
-                return `
-                  <tr>
-                    <td class="kapp-mono"><strong>${b.code}</strong></td>
-                    <td>${escapeHtml(b.name)}</td>
-                    <td class="kapp-mono">${b.days} hr</td>
-                    <td class="kapp-mono"><strong>${b.qty}</strong> unit</td>
-                    <td>${pill}</td>
-                  </tr>
-                `;
-              })
-              .join('')}
-          </tbody>
-        </table>
+        <div class="kapp-table-wrap">
+          <table class="kapp-table">
+            <thead>
+              <tr><th>Batch</th><th>Produk / Bahan</th><th>Sisa Hari</th><th>Stok</th><th>Prioritas</th></tr>
+            </thead>
+            <tbody>
+              ${filtered
+                .map((b) => {
+                  const pill =
+                    b.qty === 0
+                      ? '<span class="kapp-pill">Habis</span>'
+                      : b.status === 'critical'
+                        ? '<span class="kapp-pill kapp-pill--red">Pakai Dulu</span>'
+                        : b.status === 'warn'
+                          ? '<span class="kapp-pill kapp-pill--coral">Pantau</span>'
+                          : '<span class="kapp-pill kapp-pill--green">Aman</span>';
+                  return `
+                    <tr>
+                      <td class="kapp-mono"><strong>${b.code}</strong></td>
+                      <td>${escapeHtml(b.name)}</td>
+                      <td class="kapp-mono">${b.days} hr</td>
+                      <td class="kapp-mono"><strong>${b.qty}</strong> unit</td>
+                      <td>${pill}</td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
@@ -1109,14 +1119,16 @@ export function initLaptopShowcase() {
           ${
             extracted
               ? `
-                <table class="kapp-table">
-                  <thead><tr><th>Item</th><th>Qty</th><th>Subtotal</th></tr></thead>
-                  <tbody>
-                    <tr><td>Bakpia Kacang Hijau</td><td class="kapp-mono">20</td><td class="kapp-mono">Rp 608.000</td></tr>
-                    <tr><td>Bakpia Cokelat</td><td class="kapp-mono">10</td><td class="kapp-mono">Rp 312.000</td></tr>
-                    <tr><td>Kardus Kemasan</td><td class="kapp-mono">30</td><td class="kapp-mono">Rp 45.000</td></tr>
-                  </tbody>
-                </table>
+                <div class="kapp-table-wrap">
+                  <table class="kapp-table">
+                    <thead><tr><th>Item</th><th>Qty</th><th>Subtotal</th></tr></thead>
+                    <tbody>
+                      <tr><td>Bakpia Kacang Hijau</td><td class="kapp-mono">20</td><td class="kapp-mono">Rp 608.000</td></tr>
+                      <tr><td>Bakpia Cokelat</td><td class="kapp-mono">10</td><td class="kapp-mono">Rp 312.000</td></tr>
+                      <tr><td>Kardus Kemasan</td><td class="kapp-mono">30</td><td class="kapp-mono">Rp 45.000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
                 <button type="button" class="kapp-btn kapp-btn--navy" id="kapp-ocr-approve" ${state.ocrApproved ? 'disabled' : ''}>
                   ${state.ocrApproved ? '&#10003; Disetujui ke Catatan Resmi' : 'Verifikasi &amp; Simpan Catatan'}
                 </button>
@@ -1214,46 +1226,50 @@ export function initLaptopShowcase() {
       bodyHtml = `
         <div class="kapp-card">
           <h4>Produk Saya (Katalog Titipan)</h4>
-          <table class="kapp-table">
-            <thead><tr><th>Produk</th><th>Harga Jual</th><th>Bagi Hasil</th><th>Stok Aktif</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Bakpia Kacang Hijau</strong></td><td class="kapp-mono">Rp 38.000</td><td class="kapp-mono">80%</td><td class="kapp-mono">22 kotak</td></tr>
-              <tr><td><strong>Bakpia Cokelat</strong></td><td class="kapp-mono">Rp 38.000</td><td class="kapp-mono">80%</td><td class="kapp-mono">22 kotak</td></tr>
-              <tr><td><strong>Bakpia Keju</strong></td><td class="kapp-mono">Rp 40.000</td><td class="kapp-mono">78%</td><td class="kapp-mono">12 kotak</td></tr>
-            </tbody>
-          </table>
+          <div class="kapp-table-wrap">
+            <table class="kapp-table">
+              <thead><tr><th>Produk</th><th>Harga Jual</th><th>Bagi Hasil</th><th>Stok Aktif</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Bakpia Kacang Hijau</strong></td><td class="kapp-mono">Rp 38.000</td><td class="kapp-mono">80%</td><td class="kapp-mono">22 kotak</td></tr>
+                <tr><td><strong>Bakpia Cokelat</strong></td><td class="kapp-mono">Rp 38.000</td><td class="kapp-mono">80%</td><td class="kapp-mono">22 kotak</td></tr>
+                <tr><td><strong>Bakpia Keju</strong></td><td class="kapp-mono">Rp 40.000</td><td class="kapp-mono">78%</td><td class="kapp-mono">12 kotak</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
     } else if (tab === 'titipan') {
       bodyHtml = `
         <div class="kapp-card">
           <h4>Riwayat Titipan &amp; Bukti Terima Digital</h4>
-          <table class="kapp-table">
-            <thead><tr><th>Kode</th><th>Produk</th><th>Masuk</th><th>Status</th><th>Aksi</th></tr></thead>
-            <tbody>
-              <tr>
-                <td class="kapp-mono"><strong>KNS-2026-041</strong></td>
-                <td>Bakpia Kacang Hijau</td>
-                <td class="kapp-mono">25 kotak</td>
-                <td><span class="kapp-pill kapp-pill--coral">Aktif Dijual</span></td>
-                <td><button type="button" class="kapp-btn kapp-btn--chip ${state.selectedShipment === 'KNS-2026-041' ? 'active' : ''}" data-ship-trace="KNS-2026-041">Lacak</button></td>
-              </tr>
-              <tr>
-                <td class="kapp-mono"><strong>KNS-2026-038</strong></td>
-                <td>Bakpia Cokelat</td>
-                <td class="kapp-mono">30 kotak</td>
-                <td><span class="kapp-pill kapp-pill--green">Terkonfirmasi</span></td>
-                <td><button type="button" class="kapp-btn kapp-btn--chip ${state.selectedShipment === 'KNS-2026-038' ? 'active' : ''}" data-ship-trace="KNS-2026-038">Lacak</button></td>
-              </tr>
-              <tr>
-                <td class="kapp-mono"><strong>KNS-2026-036</strong></td>
-                <td>Bakpia Kacang Hijau</td>
-                <td class="kapp-mono">45 kotak</td>
-                <td><span class="kapp-pill kapp-pill--green">Lunas</span></td>
-                <td><button type="button" class="kapp-btn kapp-btn--chip ${state.selectedShipment === 'KNS-2026-036' ? 'active' : ''}" data-ship-trace="KNS-2026-036">Lacak</button></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="kapp-table-wrap">
+            <table class="kapp-table">
+              <thead><tr><th>Kode</th><th>Produk</th><th>Masuk</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="kapp-mono"><strong>KNS-2026-041</strong></td>
+                  <td>Bakpia Kacang Hijau</td>
+                  <td class="kapp-mono">25 kotak</td>
+                  <td><span class="kapp-pill kapp-pill--coral">Aktif Dijual</span></td>
+                  <td><button type="button" class="kapp-btn kapp-btn--chip ${state.selectedShipment === 'KNS-2026-041' ? 'active' : ''}" data-ship-trace="KNS-2026-041">Lacak</button></td>
+                </tr>
+                <tr>
+                  <td class="kapp-mono"><strong>KNS-2026-038</strong></td>
+                  <td>Bakpia Cokelat</td>
+                  <td class="kapp-mono">30 kotak</td>
+                  <td><span class="kapp-pill kapp-pill--green">Terkonfirmasi</span></td>
+                  <td><button type="button" class="kapp-btn kapp-btn--chip ${state.selectedShipment === 'KNS-2026-038' ? 'active' : ''}" data-ship-trace="KNS-2026-038">Lacak</button></td>
+                </tr>
+                <tr>
+                  <td class="kapp-mono"><strong>KNS-2026-036</strong></td>
+                  <td>Bakpia Kacang Hijau</td>
+                  <td class="kapp-mono">45 kotak</td>
+                  <td><span class="kapp-pill kapp-pill--green">Lunas</span></td>
+                  <td><button type="button" class="kapp-btn kapp-btn--chip ${state.selectedShipment === 'KNS-2026-036' ? 'active' : ''}" data-ship-trace="KNS-2026-036">Lacak</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
         <div class="kapp-card kapp-card--coral">
           <div class="kapp-card-head">
@@ -1282,14 +1298,16 @@ export function initLaptopShowcase() {
             <h4>Penjualan &amp; Stok Batch FEFO</h4>
             <span class="kapp-pill kapp-pill--coral">FEFO Aktif</span>
           </div>
-          <table class="kapp-table">
-            <thead><tr><th>Batch</th><th>Produk</th><th>Terjual</th><th>Sisa</th><th>ED</th></tr></thead>
-            <tbody>
-              <tr><td class="kapp-mono"><strong>BCH-094</strong></td><td>Bakpia Kacang Hijau</td><td class="kapp-mono">17</td><td class="kapp-mono">8</td><td><span class="kapp-pill kapp-pill--red">2 hr</span></td></tr>
-              <tr><td class="kapp-mono"><strong>BCH-102</strong></td><td>Bakpia Kacang Hijau</td><td class="kapp-mono">6</td><td class="kapp-mono">14</td><td><span class="kapp-pill kapp-pill--coral">6 hr</span></td></tr>
-              <tr><td class="kapp-mono"><strong>BCH-110</strong></td><td>Bakpia Cokelat</td><td class="kapp-mono">8</td><td class="kapp-mono">22</td><td><span class="kapp-pill kapp-pill--green">8 hr</span></td></tr>
-            </tbody>
-          </table>
+          <div class="kapp-table-wrap">
+            <table class="kapp-table">
+              <thead><tr><th>Batch</th><th>Produk</th><th>Terjual</th><th>Sisa</th><th>ED</th></tr></thead>
+              <tbody>
+                <tr><td class="kapp-mono"><strong>BCH-094</strong></td><td>Bakpia Kacang Hijau</td><td class="kapp-mono">17</td><td class="kapp-mono">8</td><td><span class="kapp-pill kapp-pill--red">2 hr</span></td></tr>
+                <tr><td class="kapp-mono"><strong>BCH-102</strong></td><td>Bakpia Kacang Hijau</td><td class="kapp-mono">6</td><td class="kapp-mono">14</td><td><span class="kapp-pill kapp-pill--coral">6 hr</span></td></tr>
+                <tr><td class="kapp-mono"><strong>BCH-110</strong></td><td>Bakpia Cokelat</td><td class="kapp-mono">8</td><td class="kapp-mono">22</td><td><span class="kapp-pill kapp-pill--green">8 hr</span></td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
     } else if (tab === 'bagi-hasil') {
@@ -1312,13 +1330,15 @@ export function initLaptopShowcase() {
         </div>
         <div class="kapp-card">
           <h4>Riwayat Bagi Hasil</h4>
-          <table class="kapp-table">
-            <thead><tr><th>Kode</th><th>Periode</th><th>Hak Pemasok</th><th>Status</th></tr></thead>
-            <tbody>
-              <tr><td class="kapp-mono">STL-2026-12</td><td>Des 2026</td><td class="kapp-mono">Rp 4.316.800</td><td><span class="kapp-pill kapp-pill--coral">Siap Dibayar</span></td></tr>
-              <tr><td class="kapp-mono">STL-2026-11</td><td>Nov 2026</td><td class="kapp-mono">Rp 3.840.000</td><td><span class="kapp-pill kapp-pill--green">Lunas</span></td></tr>
-            </tbody>
-          </table>
+          <div class="kapp-table-wrap">
+            <table class="kapp-table">
+              <thead><tr><th>Kode</th><th>Periode</th><th>Hak Pemasok</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td class="kapp-mono">STL-2026-12</td><td>Des 2026</td><td class="kapp-mono">Rp 4.316.800</td><td><span class="kapp-pill kapp-pill--coral">Siap Dibayar</span></td></tr>
+                <tr><td class="kapp-mono">STL-2026-11</td><td>Nov 2026</td><td class="kapp-mono">Rp 3.840.000</td><td><span class="kapp-pill kapp-pill--green">Lunas</span></td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
     } else if (tab === 'qr') {
@@ -1349,13 +1369,15 @@ export function initLaptopShowcase() {
         </div>
         <div class="kapp-card">
           <h4>Aktivitas Terkini</h4>
-          <table class="kapp-table">
-            <thead><tr><th>Kode</th><th>Produk</th><th>Masuk</th><th>Terjual</th><th>Status</th></tr></thead>
-            <tbody>
-              <tr><td class="kapp-mono">KNS-2026-041</td><td>Bakpia Kacang Hijau</td><td class="kapp-mono">25</td><td class="kapp-mono">14</td><td><span class="kapp-pill kapp-pill--coral">Aktif</span></td></tr>
-              <tr><td class="kapp-mono">KNS-2026-036</td><td>Bakpia Kacang Hijau</td><td class="kapp-mono">45</td><td class="kapp-mono">45</td><td><span class="kapp-pill kapp-pill--green">Lunas</span></td></tr>
-            </tbody>
-          </table>
+          <div class="kapp-table-wrap">
+            <table class="kapp-table">
+              <thead><tr><th>Kode</th><th>Produk</th><th>Masuk</th><th>Terjual</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td class="kapp-mono">KNS-2026-041</td><td>Bakpia Kacang Hijau</td><td class="kapp-mono">25</td><td class="kapp-mono">14</td><td><span class="kapp-pill kapp-pill--coral">Aktif</span></td></tr>
+                <tr><td class="kapp-mono">KNS-2026-036</td><td>Bakpia Kacang Hijau</td><td class="kapp-mono">45</td><td class="kapp-mono">45</td><td><span class="kapp-pill kapp-pill--green">Lunas</span></td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
     }
@@ -1445,12 +1467,14 @@ export function initLaptopShowcase() {
           </div>
           <input type="search" id="kapp-cat-search" class="kapp-search" value="${escapeHtml(state.productSearch)}" placeholder="Cari bahan / alias..." aria-label="Cari katalog bahan" />
         </div>
-        <table class="kapp-table">
-          <thead><tr><th>Item &amp; Alias Suara/OCR</th><th>Jenis</th><th>Batas Min</th><th>Harga Resmi</th></tr></thead>
-          <tbody id="kapp-cat-tbody">
-            ${getProductsRowsHtml()}
-          </tbody>
-        </table>
+        <div class="kapp-table-wrap">
+          <table class="kapp-table">
+            <thead><tr><th>Item &amp; Alias Suara/OCR</th><th>Jenis</th><th>Batas Min</th><th>Harga Resmi</th></tr></thead>
+            <tbody id="kapp-cat-tbody">
+              ${getProductsRowsHtml()}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
@@ -1472,22 +1496,24 @@ export function initLaptopShowcase() {
 
       <div class="kapp-card">
         <h4>Daftar Mitra &amp; Tautan Aktivasi Portal</h4>
-        <table class="kapp-table">
-          <thead><tr><th>Mitra</th><th>Kategori</th><th>Skema</th><th>Status</th><th>Aksi</th></tr></thead>
-          <tbody>
-            ${SUPPLIERS_DIR.map(
-              (s) => `
-              <tr>
-                <td><strong>${escapeHtml(s.name)}</strong><br/><span class="kapp-mono" style="font-size:0.53rem;color:var(--kapp-muted);">${s.code}</span></td>
-                <td>${escapeHtml(s.category)}</td>
-                <td class="kapp-mono">${s.share}</td>
-                <td><span class="kapp-pill ${s.status === 'Aktif' ? 'kapp-pill--green' : 'kapp-pill--coral'}">${escapeHtml(s.status)}</span></td>
-                <td><button type="button" class="kapp-btn kapp-btn--chip" data-invite-sup="${escapeHtml(s.name)}">Salin Undangan</button></td>
-              </tr>
-            `
-            ).join('')}
-          </tbody>
-        </table>
+        <div class="kapp-table-wrap">
+          <table class="kapp-table">
+            <thead><tr><th>Mitra</th><th>Kategori</th><th>Skema</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${SUPPLIERS_DIR.map(
+                (s) => `
+                <tr>
+                  <td><strong>${escapeHtml(s.name)}</strong><br/><span class="kapp-mono" style="font-size:0.53rem;color:var(--kapp-muted);">${s.code}</span></td>
+                  <td>${escapeHtml(s.category)}</td>
+                  <td class="kapp-mono">${s.share}</td>
+                  <td><span class="kapp-pill ${s.status === 'Aktif' ? 'kapp-pill--green' : 'kapp-pill--coral'}">${escapeHtml(s.status)}</span></td>
+                  <td><button type="button" class="kapp-btn kapp-btn--chip" data-invite-sup="${escapeHtml(s.name)}">Salin Undangan</button></td>
+                </tr>
+              `
+              ).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
@@ -1528,14 +1554,16 @@ export function initLaptopShowcase() {
 
       <div class="kapp-card">
         <h4>Kontrol Akses Peran (RBAC)</h4>
-        <table class="kapp-table">
-          <thead><tr><th>Peran</th><th>Akses Utama</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Pemilik Toko</strong></td><td>Semua modul, persetujuan laporan &amp; RBAC staf</td><td><span class="kapp-pill kapp-pill--green">Aktif</span></td></tr>
-            <tr><td><strong>Kasir POS</strong></td><td>Voice POS, QRIS, pantau batch &amp; Panduan</td><td><span class="kapp-pill kapp-pill--green">Aktif</span></td></tr>
-            <tr><td><strong>Pemasok UMKM</strong></td><td>Portal Pemasok 6 tab &amp; Kartu QR terisolasi</td><td><span class="kapp-pill kapp-pill--coral">Terpisah</span></td></tr>
-          </tbody>
-        </table>
+        <div class="kapp-table-wrap">
+          <table class="kapp-table">
+            <thead><tr><th>Peran</th><th>Akses Utama</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Pemilik Toko</strong></td><td>Semua modul, persetujuan laporan &amp; RBAC staf</td><td><span class="kapp-pill kapp-pill--green">Aktif</span></td></tr>
+              <tr><td><strong>Kasir POS</strong></td><td>Voice POS, QRIS, pantau batch &amp; Panduan</td><td><span class="kapp-pill kapp-pill--green">Aktif</span></td></tr>
+              <tr><td><strong>Pemasok UMKM</strong></td><td>Portal Pemasok 6 tab &amp; Kartu QR terisolasi</td><td><span class="kapp-pill kapp-pill--coral">Terpisah</span></td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
