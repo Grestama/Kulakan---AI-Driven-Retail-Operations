@@ -1,0 +1,738 @@
+/* ============================================================
+   Kulakan Showcase — Lightweight Visual Effects (Step 1)
+   - Scroll Reading Progress Bar
+   - Desktop-Only Interactive Border Spotlight (@media pointer: fine)
+   - Minimalist Before/After Interactive Comparison Slider
+   - Smooth Tabular Count-Up
+   Zero heavy repaint costs, 100% Light/Dark & <= 320px safe.
+   ============================================================ */
+
+/* 1. Scroll Reading Progress Bar */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9500;
+  pointer-events: none;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+  background: linear-gradient(90deg, var(--primary) 0%, #f5a67b 55%, var(--brand-navy) 100%);
+}
+
+[data-theme="dark"] .scroll-progress-bar {
+  background: linear-gradient(90deg, var(--primary) 0%, #f0a77e 55%, var(--info) 100%);
+}
+
+/* 2. Desktop-Only Card Spotlight Sheen */
+@media (hover: hover) and (pointer: fine) {
+  .fx-spotlight {
+    position: relative;
+  }
+
+  .fx-spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    background: radial-gradient(
+      280px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      rgba(240, 143, 92, 0.14),
+      transparent 72%
+    );
+  }
+
+  [data-theme="dark"] .fx-spotlight::after {
+    background: radial-gradient(
+      280px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      rgba(233, 150, 104, 0.16),
+      transparent 72%
+    );
+  }
+
+  .fx-spotlight:hover::after {
+    opacity: 1;
+  }
+}
+
+/* 3. KPI Tabular Count-Up */
+[data-count-to] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4. Minimalist Before / After Comparison Slider */
+.ba-compare-card {
+  margin-top: 1.5rem;
+  background: var(--surface);
+  border: 3px solid var(--border-card);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.ba-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.ba-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.ba-mode-pills {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-subtle);
+  border: 2px solid var(--border-card);
+}
+
+.fx-glide-pill {
+  position: absolute;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  left: 0;
+  border-radius: var(--radius-full);
+  background: var(--brand-navy);
+  box-shadow: var(--shadow-xs);
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.34s var(--ease-out-expo), width 0.34s var(--ease-out-expo), opacity 0.2s ease;
+  will-change: transform, width;
+}
+
+.fx-glide-pill.is-ready {
+  opacity: 1;
+}
+
+[data-theme="dark"] .fx-glide-pill {
+  background: var(--primary);
+}
+
+.ba-preset-btn {
+  position: relative;
+  z-index: 1;
+  padding: 0.28rem 0.72rem;
+  border-radius: var(--radius-full);
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.ba-preset-btn[aria-pressed="true"] {
+  background: var(--brand-navy);
+  color: #ffffff;
+  border-color: var(--brand-navy);
+}
+
+[data-theme="dark"] .ba-preset-btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+
+.ba-mode-pills.has-glide .ba-preset-btn[aria-pressed="true"],
+[data-theme="dark"] .ba-mode-pills.has-glide .ba-preset-btn[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+}
+
+.ba-stage {
+  --ba-pos: 50%;
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 2.5px solid var(--border-card);
+  background: var(--bg);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.ba-pane {
+  padding: 1.05rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ba-pane--before {
+  background: linear-gradient(135deg, var(--warning-soft) 0%, var(--surface) 78%);
+}
+
+.ba-pane--after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--success-soft) 0%, var(--surface) 78%);
+  clip-path: inset(0 0 0 var(--ba-pos, 0%));
+  will-change: clip-path;
+}
+
+.ba-stage.is-animating .ba-pane--after {
+  transition: clip-path 0.36s var(--ease-out-expo);
+}
+
+.ba-pane-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ba-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.58rem;
+  border-radius: var(--radius-full);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1.5px solid currentColor;
+  white-space: nowrap;
+}
+
+.ba-badge--before {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.ba-badge--after {
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.ba-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ba-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.52rem 0.72rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  font-size: 0.8rem;
+  min-width: 0;
+}
+
+.ba-row span {
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.ba-row strong {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  text-align: right;
+}
+
+.ba-pane--before .ba-row strong {
+  color: var(--danger);
+}
+
+.ba-pane--after .ba-row strong {
+  color: var(--success);
+}
+
+.ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--ba-pos, 0%);
+  width: 3px;
+  transform: translateX(-50%);
+  background: var(--primary);
+  box-shadow: 0 0 12px rgba(240, 143, 92, 0.55);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.ba-stage.is-animating .ba-divider {
+  transition: left 0.36s var(--ease-out-expo);
+}
+
+.ba-stage[data-ba-edge="true"] .ba-divider {
+  opacity: 0;
+}
+
+.ba-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 2.5px solid var(--surface);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ba-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 4;
+}
+
+@media (max-width: 640px) {
+  .ba-range {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .ba-compare-card {
+    padding: 0.9rem 0.8rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .ba-pane {
+    padding: 0.85rem 0.72rem;
+    gap: 0.5rem;
+  }
+
+  .ba-badge {
+    font-size: 0.64rem;
+    padding: 0.14rem 0.45rem;
+  }
+
+  .ba-row {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.72rem;
+    gap: 0.35rem;
+  }
+
+  .ba-row strong {
+    font-size: 0.69rem;
+  }
+
+  .ba-handle {
+    width: 28px;
+    height: 28px;
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .ba-handle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress-bar,
+  .fx-aurora,
+  .fx-page-curtain,
+  .fx-holo-glare,
+  .fx-ripple-wave {
+    display: none !important;
+  }
+
+  .fx-marquee-track {
+    animation: none !important;
+  }
+
+  .exploded-intro h1 span,
+  .section-head h2 span,
+  .page-hero h1 span,
+  .try-head h2 span {
+    background: none !important;
+    -webkit-background-clip: border-box !important;
+    background-clip: border-box !important;
+    color: var(--primary) !important;
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   5. AURORA MESH BACKGROUND ORBS (GPU-Only)
+   ============================================================ */
+.exploded-hero > .container,
+.try-section > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.fx-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.fx-aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(42px);
+  opacity: 0.52;
+  will-change: transform;
+}
+
+.fx-aurora-blob--a {
+  width: clamp(260px, 38vw, 520px);
+  height: clamp(260px, 38vw, 520px);
+  top: -12%;
+  right: -8%;
+  background: radial-gradient(circle, rgba(240, 143, 92, 0.34) 0%, rgba(240, 143, 92, 0) 72%);
+  animation: fxAuroraA 17s ease-in-out infinite alternate;
+}
+
+.fx-aurora-blob--b {
+  width: clamp(240px, 34vw, 480px);
+  height: clamp(240px, 34vw, 480px);
+  bottom: -14%;
+  left: -8%;
+  background: radial-gradient(circle, rgba(46, 105, 76, 0.24) 0%, rgba(72, 93, 114, 0.14) 48%, transparent 74%);
+  animation: fxAuroraB 21s ease-in-out infinite alternate;
+}
+
+[data-theme="dark"] .fx-aurora-blob--a {
+  background: radial-gradient(circle, rgba(233, 150, 104, 0.26) 0%, rgba(233, 150, 104, 0) 72%);
+}
+
+[data-theme="dark"] .fx-aurora-blob--b {
+  background: radial-gradient(circle, rgba(110, 201, 153, 0.2) 0%, rgba(154, 180, 207, 0.14) 50%, transparent 74%);
+}
+
+@keyframes fxAuroraA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-6%, 8%, 0) scale(1.12);
+  }
+}
+
+@keyframes fxAuroraB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(7%, -7%, 0) scale(1.1);
+  }
+}
+
+/* ============================================================
+   6. GRADIENT TEXT FLOW ON ACCENT HEADLINE SPANS
+   ============================================================ */
+.exploded-intro h1 span,
+.section-head h2 span,
+.page-hero h1 span,
+.try-head h2 span {
+  background: linear-gradient(
+    110deg,
+    #d36a36 0%,
+    #f08f5c 26%,
+    #f6b38b 48%,
+    #2e694c 74%,
+    #f08f5c 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fxGradientFlow 8s ease-in-out infinite;
+}
+
+[data-theme="dark"] .exploded-intro h1 span,
+[data-theme="dark"] .section-head h2 span,
+[data-theme="dark"] .page-hero h1 span,
+[data-theme="dark"] .try-head h2 span {
+  background: linear-gradient(
+    110deg,
+    #e99668 0%,
+    #f5b58f 28%,
+    #9ab4cf 54%,
+    #6ec999 78%,
+    #e99668 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes fxGradientFlow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* ============================================================
+   7. KINETIC TYPOGRAPHY MARQUEE RIBBON
+   ============================================================ */
+.fx-marquee-band {
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  border-top: 2.5px solid var(--border-card);
+  border-bottom: 2.5px solid var(--border-card);
+  padding: 0.72rem 0;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+.fx-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: fxMarquee 26s linear infinite;
+}
+
+.fx-marquee-track.is-reverse {
+  animation-direction: reverse;
+}
+
+.fx-marquee-band:hover .fx-marquee-track {
+  animation-play-state: paused;
+}
+
+.fx-marquee-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-right: 0.65rem;
+}
+
+.fx-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.78rem;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--border-card);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.fx-marquee-item--coral {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--warning);
+}
+
+[data-theme="dark"] .fx-marquee-item--coral {
+  color: var(--primary);
+}
+
+.fx-marquee-item--sage {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+.fx-marquee-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+@keyframes fxMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* ============================================================
+   8. 3D TILT + HOLOGRAPHIC FOIL SHEEN (Desktop Fine Pointer Only)
+   ============================================================ */
+.fx-holo-glare {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-holo-card {
+    position: relative;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .fx-holo-glare {
+    display: block;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.24s ease;
+    mix-blend-mode: soft-light;
+    background:
+      radial-gradient(
+        260px circle at var(--holo-x, 50%) var(--holo-y, 50%),
+        rgba(240, 143, 92, 0.36) 0%,
+        rgba(110, 201, 153, 0.24) 38%,
+        rgba(154, 180, 207, 0.22) 66%,
+        transparent 84%
+      );
+  }
+
+  .fx-holo-card:hover .fx-holo-glare {
+    opacity: 0.9;
+  }
+}
+
+/* ============================================================
+   9. MATERIAL CLICK RIPPLE & MICRO SPARK BURST
+   ============================================================ */
+.fx-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0.38;
+  background: currentColor;
+  animation: fxRipple 0.55s var(--ease-out-expo) forwards;
+}
+
+@keyframes fxRipple {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+.fx-spark {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9600;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  will-change: transform, opacity;
+}
+
+/* ============================================================
+   10. PAGE WIPE CURTAIN TRANSITION & DESKTOP TRY-ROLE GLIDE
+   ============================================================ */
+.fx-page-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 19000;
+  pointer-events: none;
+  background: linear-gradient(145deg, #1f2938 0%, #2f3c52 65%, #39455b 100%);
+  border-bottom: 4px solid var(--primary);
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  transition: transform 0.32s var(--ease-snappy);
+  will-change: transform;
+}
+
+.fx-page-curtain.is-entering {
+  transform: scaleY(1);
+  transform-origin: bottom center;
+}
+
+.fx-page-curtain.is-leaving {
+  transform: scaleY(0);
+  transform-origin: top center;
+}
+
+@media (min-width: 481px) {
+  .try-role-switch {
+    position: relative;
+  }
+
+  .try-role-switch.has-glide .try-role-btn {
+    position: relative;
+    z-index: 1;
+  }
+
+  .try-role-switch.has-glide .try-role-btn.active,
+  [data-theme="dark"] .try-role-switch.has-glide .try-role-btn.active {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .fx-glide-pill--supplier {
+    background: var(--primary);
+  }
+
+  [data-theme="dark"] .fx-glide-pill--supplier {
+    background: #2f3c52;
+  }
+}
+
+@media (max-width: 480px) {
+  .try-role-switch .fx-glide-pill {
+    display: none;
+  }
+
+  .fx-aurora-blob {
+    opacity: 0.35;
+    filter: blur(32px);
+  }
+
+  .fx-marquee-band {
+    padding: 0.56rem 0;
+  }
+
+  .fx-marquee-item {
+    font-size: 0.68rem;
+    padding: 0.22rem 0.62rem;
+  }
+}

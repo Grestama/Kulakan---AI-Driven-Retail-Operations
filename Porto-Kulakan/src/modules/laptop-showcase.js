@@ -740,8 +740,8 @@ export function initLaptopShowcase() {
           <p class="kapp-page-sub">Periode ${periodLabel}</p>
         </div>
         <div style="display:flex;gap:0.24rem;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="kapp-btn kapp-btn--navy kapp-btn--chip" data-jump-route="/ocr">Catat Pembelian</button>
-          <button type="button" class="kapp-btn kapp-btn--chip" data-jump-route="/inventory">Periksa Peringatan</button>
+          <button type="button" class="kapp-btn kapp-btn--navy kapp-btn--chip" data-jump-route="/ocr">Catat Nota</button>
+          <button type="button" class="kapp-btn kapp-btn--chip" data-jump-route="/inventory">Cek Alert</button>
           <button type="button" class="kapp-btn kapp-btn--chip" data-jump-route="/guide">Panduan</button>
         </div>
       </div>
@@ -773,7 +773,7 @@ export function initLaptopShowcase() {
           </div>
           <div style="display:flex;gap:0.25rem;flex-wrap:wrap;">
             <button type="button" class="kapp-btn kapp-btn--chip" id="kapp-daily-summary-btn">Ringkasan Harian</button>
-            <button type="button" class="kapp-btn kapp-btn--navy kapp-btn--chip" data-open-procurement>Buka Belanja Besok &#8599;</button>
+            <button type="button" class="kapp-btn kapp-btn--navy kapp-btn--chip" data-open-procurement>Belanja Besok &#8599;</button>
           </div>
         </div>
         <div class="kapp-grid-3">

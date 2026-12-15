@@ -39,7 +39,7 @@ export function initScrollAnimations() {
 
   const revealImmediate = (el) => {
     el.classList.add('revealed');
-    gsap.set(el, { opacity: 1, x: 0, y: 0, scale: 1, clearProps: 'transform,willChange' });
+    gsap.set(el, { opacity: 1, x: 0, y: 0, scale: 1, clearProps: 'transform,willChange,filter' });
   };
 
   targets.forEach((el, idx) => {
@@ -55,8 +55,9 @@ export function initScrollAnimations() {
     if (parent) pendingGroups.set(parent, siblingIndex + 1);
     const delay = Math.min(siblingIndex * 0.045, 0.22);
 
+    const isDesktop = window.innerWidth > 720;
     const mode = el.dataset.reveal || 'fade-up';
-    const fromVars =
+    const baseFrom =
       mode === 'scale'
         ? { opacity: 0, scale: 0.975, y: 14, force3D: true }
         : mode === 'fade-right'
@@ -64,19 +65,21 @@ export function initScrollAnimations() {
           : mode === 'fade-left'
             ? { opacity: 0, x: 18, force3D: true }
             : { opacity: 0, y: 18, force3D: true };
+    const fromVars = isDesktop ? { ...baseFrom, filter: 'blur(5px)' } : baseFrom;
 
-    el.style.willChange = 'transform, opacity';
+    el.style.willChange = isDesktop ? 'transform, opacity, filter' : 'transform, opacity';
 
     gsap.fromTo(el, fromVars, {
       opacity: 1,
       x: 0,
       y: 0,
       scale: 1,
+      ...(isDesktop ? { filter: 'blur(0px)' } : {}),
       duration: 0.78,
       delay,
       ease: 'expo.out',
       force3D: true,
-      clearProps: 'transform,willChange',
+      clearProps: 'transform,willChange,filter',
       scrollTrigger: {
         id: `kulakan-reveal-${idx}`,
         trigger: el,

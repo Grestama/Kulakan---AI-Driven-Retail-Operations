@@ -2123,7 +2123,7 @@ textarea {
 
 /* ===== SUBPAGE HERO (features.html & gallery.html) ===== */
 .page-hero {
-  padding: clamp(7rem, 11vw, 8.6rem) 0 clamp(2.5rem, 4.5vw, 3.5rem);
+  padding: clamp(7.8rem, 12vw, 9.2rem) 0 clamp(2.5rem, 4.5vw, 3.5rem);
   background:
     radial-gradient(circle at 82% 20%, rgba(240, 143, 92, 0.2), transparent 46%),
     linear-gradient(145deg, #253042 0%, #39455b 100%);
@@ -2305,7 +2305,7 @@ textarea {
 
 @media (max-width: 720px) {
   .feature-jump-bar {
-    top: 4.85rem;
+    top: 6.1rem;
     padding: 0.5rem 0 0.2rem;
   }
 
@@ -4491,6 +4491,14 @@ html.is-animating .preloader {
 
   .navbar-actions {
     gap: 0.4rem;
+  }
+
+  .page-hero {
+    padding-top: 7.5rem;
+  }
+
+  .feature-jump-bar {
+    top: 6.25rem;
   }
 
   .btn {

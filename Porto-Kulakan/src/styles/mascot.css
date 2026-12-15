@@ -1,0 +1,517 @@
+/* ============================================================
+   Kulakan Official Showcase — Animated Bunny Mascot ("Kula")
+   Modeled after the cute Kulakan cartoon rabbit companion:
+     - Bold Nordic Slate outlines & Terracotta Coral accents
+     - Transparent SVG rig (Light & Dark theme native)
+     - Speech bubble, quick-jump menu, Mode Intip & Contact Cameo
+     - Mobile-safe sizing down to 320px (zero horizontal overflow)
+   ============================================================ */
+
+.kula-mascot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 8600;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  transition: opacity 0.28s ease;
+}
+
+body:has(.laptop-stage-wrap.is-expanded) .kula-mascot,
+body.menu-open .kula-mascot {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Interactive Bunny Stage Button */
+.kula-stage-btn {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 182px;
+  height: 214px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 12px 22px rgba(37, 48, 66, 0.24));
+  transition: transform 0.28s var(--ease-spring), filter 0.28s ease;
+}
+
+[data-theme="dark"] .kula-stage-btn {
+  filter:
+    drop-shadow(0 0 14px rgba(240, 143, 92, 0.24))
+    drop-shadow(0 14px 24px rgba(5, 10, 18, 0.58));
+}
+
+.kula-stage-btn:hover {
+  transform: translateY(-4px) scale(1.03);
+}
+
+.kula-mascot.is-dragging .kula-stage-btn {
+  cursor: grabbing;
+  transform: scale(1.06);
+  transition: filter 0.2s ease;
+}
+
+.kula-stage-btn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 22px;
+}
+
+.kula-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Peek Mode (Mode Intip) */
+.kula-mascot.is-peeking .kula-stage-btn {
+  transform: translate(10px, 58%) rotate(-5deg);
+}
+
+.kula-mascot.is-peeking .kula-stage-btn:hover,
+.kula-mascot.is-peeking .kula-stage-btn:focus-visible {
+  transform: translate(6px, 44%) rotate(-2deg);
+}
+
+.kula-mascot.is-peeking .kula-bubble {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(10px) scale(0.9);
+}
+
+/* Cartoon Particle Burst Layer */
+.kula-fx-layer {
+  position: absolute;
+  inset: -24px -18px 8px -28px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+
+.kula-particle {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform-origin: center;
+}
+
+.kula-particle--star {
+  border-radius: 3px;
+  background: #f4be41;
+  border: 2px solid #253042;
+}
+
+.kula-particle--coral {
+  background: var(--primary);
+  border: 2px solid #253042;
+}
+
+.kula-particle--navy {
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+  border: 2px solid var(--brand-navy);
+}
+
+.kula-particle--dust {
+  width: 14px;
+  height: 9px;
+  top: 86%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid var(--border-card);
+}
+
+/* Minimalist Bold-Bordered Speech Bubble */
+.kula-bubble {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 8px);
+  max-width: 224px;
+  width: max-content;
+  padding: 0.5rem 0.82rem;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 2.5px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.88);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.24s var(--ease-out-expo),
+    transform 0.3s var(--ease-spring);
+  z-index: 2;
+}
+
+[data-theme="dark"] .kula-bubble {
+  background: var(--surface-elevated);
+  border-color: var(--primary);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+}
+
+.kula-bubble.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.kula-bubble::before {
+  content: "";
+  position: absolute;
+  right: 34px;
+  bottom: -10px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 10px solid var(--border-strong);
+}
+
+[data-theme="dark"] .kula-bubble::before {
+  border-top-color: var(--primary);
+}
+
+.kula-bubble::after {
+  content: "";
+  position: absolute;
+  right: 36px;
+  bottom: -6.5px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7.5px solid var(--surface);
+}
+
+[data-theme="dark"] .kula-bubble::after {
+  border-top-color: var(--surface-elevated);
+}
+
+/* Smart Flip for Left Side & Near Top Edges */
+.kula-mascot.is-left-side .kula-bubble {
+  left: 8px;
+  right: auto;
+  transform-origin: bottom left;
+}
+
+.kula-mascot.is-left-side .kula-bubble::before {
+  left: 34px;
+  right: auto;
+}
+
+.kula-mascot.is-left-side .kula-bubble::after {
+  left: 36px;
+  right: auto;
+}
+
+.kula-mascot.is-near-top .kula-bubble {
+  top: calc(100% + 6px);
+  bottom: auto;
+  transform-origin: top right;
+}
+
+.kula-mascot.is-left-side.is-near-top .kula-bubble {
+  transform-origin: top left;
+}
+
+.kula-mascot.is-near-top .kula-bubble::before {
+  top: -10px;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 10px solid var(--border-strong);
+}
+
+[data-theme="dark"] .kula-mascot.is-near-top .kula-bubble::before {
+  border-top: 0;
+  border-bottom-color: var(--primary);
+}
+
+.kula-mascot.is-near-top .kula-bubble::after {
+  top: -6.5px;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 7.5px solid var(--surface);
+}
+
+[data-theme="dark"] .kula-mascot.is-near-top .kula-bubble::after {
+  border-top: 0;
+  border-bottom-color: var(--surface-elevated);
+}
+
+/* Quick-Jump Popover Menu */
+.kula-menu {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 10px);
+  width: 192px;
+  padding: 0.52rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 3px solid var(--border-card);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.92);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.22s var(--ease-out-expo),
+    transform 0.28s var(--ease-spring),
+    visibility 0.22s linear;
+  z-index: 5;
+}
+
+.kula-mascot.is-left-side .kula-menu {
+  left: 8px;
+  right: auto;
+  transform-origin: bottom left;
+}
+
+.kula-mascot.is-near-top .kula-menu {
+  top: calc(100% + 6px);
+  bottom: auto;
+  transform-origin: top right;
+}
+
+.kula-mascot.is-left-side.is-near-top .kula-menu {
+  transform-origin: top left;
+}
+
+.kula-menu.is-open {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+[data-theme="dark"] .kula-menu {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+}
+
+.kula-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.14rem 0.34rem 0.34rem;
+  border-bottom: 2px solid var(--border-subtle);
+  margin-bottom: 0.1rem;
+}
+
+.kula-menu-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.kula-menu-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0.1rem 0.42rem;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary-active);
+  border: 1.5px solid var(--primary-border);
+}
+
+[data-theme="dark"] .kula-menu-badge {
+  color: var(--primary);
+}
+
+.kula-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.42rem 0.58rem;
+  border-radius: var(--radius-xs);
+  border: 2px solid transparent;
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.kula-menu-item:hover {
+  background: var(--surface-hover);
+  border-color: var(--primary);
+  transform: translateX(-2px);
+}
+
+.kula-menu-item--muted {
+  background: transparent;
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.kula-menu-item--muted:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--text-primary);
+}
+
+.kula-menu-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+/* Contact Card Cameo (Peeking Bunny Above IG DM Card) */
+.ig-dm-stage {
+  position: relative;
+  max-width: 540px;
+  margin: 7.4rem auto 0;
+}
+
+.ig-dm-stage .ig-dm-card {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+}
+
+.kula-cameo-slot {
+  position: absolute;
+  top: -90px;
+  right: 24px;
+  width: 156px;
+  height: 112px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(37, 48, 66, 0.18));
+}
+
+[data-theme="dark"] .kula-cameo-slot {
+  filter:
+    drop-shadow(0 0 12px rgba(240, 143, 92, 0.22))
+    drop-shadow(0 8px 18px rgba(5, 10, 18, 0.5));
+}
+
+.kula-cameo-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Responsive Mobile Breakpoints */
+@media (max-width: 720px) {
+  .kula-stage-btn {
+    width: 116px;
+    height: 138px;
+  }
+
+  .kula-bubble {
+    max-width: 190px;
+    font-size: 0.72rem;
+    padding: 0.44rem 0.68rem;
+  }
+
+  .kula-bubble::before {
+    right: 24px;
+  }
+
+  .kula-bubble::after {
+    right: 26px;
+  }
+
+  .kula-mascot.is-left-side .kula-bubble::before {
+    left: 24px;
+    right: auto;
+  }
+
+  .kula-mascot.is-left-side .kula-bubble::after {
+    left: 26px;
+    right: auto;
+  }
+
+  .kula-cameo-slot {
+    width: 136px;
+    height: 98px;
+    top: -79px;
+    right: 16px;
+  }
+
+  .ig-dm-stage {
+    margin-top: 6.4rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .kula-stage-btn {
+    width: 96px;
+    height: 114px;
+  }
+
+  .kula-mascot.is-peeking .kula-stage-btn {
+    transform: translate(8px, 58%) rotate(-5deg);
+  }
+
+  .kula-menu {
+    width: 172px;
+  }
+
+  .kula-bubble {
+    max-width: 172px;
+    font-size: 0.68rem;
+    padding: 0.4rem 0.62rem;
+    border-radius: 14px;
+  }
+
+  .kula-cameo-slot {
+    width: 122px;
+    height: 88px;
+    top: -71px;
+    right: 12px;
+  }
+
+  .ig-dm-stage {
+    margin-top: 5.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kula-mascot,
+  .kula-stage-btn,
+  .kula-bubble,
+  .kula-menu,
+  .kula-menu-item {
+    transition: none !important;
+  }
+}

@@ -13,6 +13,7 @@ export function injectComponents() {
     footerPlaceholder.outerHTML = footerHTML;
   }
 
-  // Initialize global custom cursor (Feather icons are replaced in bootPageModules)
+  // Initialize global custom cursor & lazy-loaded 3D Kula bunny mascot
   initCustomCursor();
+  import('./kulakan-mascot.js').then(({ initKulakanMascot }) => initKulakanMascot());
 }

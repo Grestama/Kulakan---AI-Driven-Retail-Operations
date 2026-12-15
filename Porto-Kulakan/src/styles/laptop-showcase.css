@@ -3,21 +3,24 @@
    Synced with Kulakan Nordic Slate Navy + Terracotta Coral system
    ============================================================ */
 
+.try-section,
+.laptop-stage-wrap {
+  scroll-margin-top: 5.8rem;
+}
+
 .try-section {
   position: relative;
   overflow: clip;
   background:
     radial-gradient(ellipse 68% 48% at 50% 24%, rgba(240, 143, 92, 0.11), transparent 70%),
     radial-gradient(ellipse 62% 52% at 18% 78%, rgba(72, 93, 114, 0.12), transparent 68%),
-    radial-gradient(ellipse 52% 45% at 84% 72%, rgba(57, 69, 91, 0.09), transparent 68%),
-    var(--bg);
+    radial-gradient(ellipse 52% 45% at 84% 72%, rgba(57, 69, 91, 0.09), transparent 68%);
 }
 
 [data-theme="dark"] .try-section {
   background:
     radial-gradient(ellipse 68% 48% at 50% 22%, rgba(233, 150, 104, 0.13), transparent 70%),
-    radial-gradient(ellipse 62% 52% at 18% 78%, rgba(125, 154, 184, 0.12), transparent 68%),
-    var(--bg);
+    radial-gradient(ellipse 62% 52% at 18% 78%, rgba(125, 154, 184, 0.12), transparent 68%);
 }
 
 /* Navbar live dot accent (pure GPU transform/opacity pulse — 0 box-shadow repaint) */
@@ -1391,8 +1394,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.35rem;
-  padding: 0.28rem 0.42rem;
-  border-radius: 9999px;
+  padding: 0.34rem 0.5rem;
+  border-radius: 16px;
   background: var(--kapp-surface);
   border: 2px solid var(--kapp-border);
 }
@@ -1402,9 +1405,17 @@
   align-items: center;
   gap: 0.2rem;
   padding: 0.14rem;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   border-radius: 9999px;
   border: 1.5px solid var(--kapp-border-soft);
   background: var(--kapp-bg);
+}
+
+.kapp-period-group::-webkit-scrollbar {
+  display: none;
 }
 
 .kapp-quick-group {
@@ -1687,9 +1698,15 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  max-width: 100%;
   overflow-x: auto;
-  padding-bottom: 0.42rem;
-  scrollbar-width: thin;
+  padding-bottom: 0.25rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.kapp-sup-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .kapp-sup-body {
@@ -2524,9 +2541,21 @@
     flex-direction: row;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.34rem 0.45rem;
+    padding: 0.36rem 0.55rem;
     border-radius: 12px;
     overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .kapp-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kapp-period-bar {
+    border-radius: 14px;
+    padding: 0.36rem 0.48rem;
+    gap: 0.35rem;
   }
 
   .kapp-brand,
@@ -2622,7 +2651,31 @@
   }
 
   .laptop-app-shell {
-    height: 455px;
+    height: 495px;
+    padding: 7px;
+    gap: 7px;
+  }
+
+  .kapp-topbar,
+  .kapp-breadcrumb,
+  .kapp-quick-group {
+    display: none;
+  }
+
+  .kapp-viewport {
+    padding: 0.15rem 0.15rem 0.4rem;
+    gap: 0.5rem;
+    scrollbar-width: thin;
+  }
+
+  .kapp-period-bar {
+    padding: 0.28rem 0.36rem;
+    justify-content: flex-start;
+  }
+
+  .kapp-period-group {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .kapp-grid-4 {
@@ -2672,9 +2725,15 @@
     max-width: 340px;
   }
 
+  .try-role-switch {
+    border-radius: var(--radius-md);
+    padding: 0.28rem;
+  }
+
   .try-role-btn {
     padding: 0.48rem 0.5rem;
     font-size: 0.72rem;
+    border-radius: var(--radius-sm);
   }
 
   .laptop-browser-bar {
@@ -2749,11 +2808,21 @@
   }
 }
 
-@media (max-width: 410px) {
+@media (max-width: 480px) {
   .try-role-switch {
     grid-template-columns: 1fr;
+    max-width: 320px;
+    border-radius: var(--radius-md);
+    gap: 0.28rem;
   }
 
+  .try-role-btn {
+    width: 100%;
+    border-radius: var(--radius-sm);
+  }
+}
+
+@media (max-width: 410px) {
   .laptop-app-shell {
     height: 470px;
     padding: 5px;

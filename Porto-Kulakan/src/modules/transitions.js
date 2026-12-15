@@ -21,6 +21,17 @@ export function initTransitions(onPageView) {
     document.body.insertAdjacentHTML('beforeend', preloaderHTML);
   }
 
+  let curtain = document.getElementById('fx-page-curtain');
+  if (!curtain) {
+    curtain = document.createElement('div');
+    curtain.id = 'fx-page-curtain';
+    curtain.className = 'fx-page-curtain';
+    curtain.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(curtain);
+  }
+  let curtainTimer = null;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   const swup = new Swup({
     containers: ['#swup'],
     cache: true,
@@ -48,6 +59,13 @@ export function initTransitions(onPageView) {
     },
   });
 
+  swup.hooks.on('visit:start', () => {
+    if (prefersReduced || !curtain) return;
+    window.clearTimeout(curtainTimer);
+    curtain.classList.remove('is-leaving');
+    curtain.classList.add('is-entering');
+  });
+
   swup.hooks.on('content:replace', () => {
     if (typeof window.__kulakanLaptopCleanup === 'function') {
       window.__kulakanLaptopCleanup();
@@ -58,6 +76,15 @@ export function initTransitions(onPageView) {
   });
 
   swup.hooks.on('page:view', () => {
+    if (!prefersReduced && curtain) {
+      curtain.classList.remove('is-entering');
+      curtain.classList.add('is-leaving');
+      window.clearTimeout(curtainTimer);
+      curtainTimer = window.setTimeout(() => {
+        curtain.classList.remove('is-leaving');
+      }, 360);
+    }
+
     const lenis = getLenis();
     document.body.style.overflow = '';
     lenis?.start();

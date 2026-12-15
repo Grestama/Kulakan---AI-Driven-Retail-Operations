@@ -1,0 +1,158 @@
+/* ============================================================
+   Kulakan Showcase — Soft-Opacity Scenic Garden Backdrop
+   Layered pastel meadow hills, botanical foliage, wildflowers,
+   and gentle wind-sway keyframes beneath the flying butterfly canvas.
+   Strict opacity restraint preserves crisp readability in Light & Dark modes.
+   ============================================================ */
+
+:root {
+  --garden-hill-far: #b9d5c2;
+  --garden-hill-mid: #96bfa4;
+  --garden-hill-near: #73a688;
+  --garden-leaf: #5d9174;
+  --garden-leaf-soft: #88b698;
+  --garden-blossom-a: #f08f5c;
+  --garden-blossom-b: #f4be41;
+  --garden-blossom-c: #f497a8;
+  --garden-sun: rgba(255, 222, 168, 0.65);
+  --garden-ray: rgba(255, 228, 178, 0.28);
+  --garden-scene-opacity: 0.48;
+}
+
+[data-theme="dark"] {
+  --garden-hill-far: #1d323a;
+  --garden-hill-mid: #1a2d33;
+  --garden-hill-near: #223b38;
+  --garden-leaf: #2d5148;
+  --garden-leaf-soft: #3b6659;
+  --garden-blossom-a: #e99668;
+  --garden-blossom-b: #f3c86a;
+  --garden-blossom-c: #e88ca0;
+  --garden-sun: rgba(240, 178, 122, 0.34);
+  --garden-ray: rgba(164, 210, 232, 0.16);
+  --garden-scene-opacity: 0.45;
+}
+
+/* Move base theme background to html so fixed garden/butterfly layers at z-index:0 are never occluded */
+html {
+  background-color: var(--bg);
+}
+
+body {
+  background-color: transparent;
+}
+
+.garden-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout style paint;
+}
+
+#dynamic-bg {
+  z-index: 0;
+}
+
+.exploded-hero,
+.page-hero,
+.section,
+.liquid-faq-bridge,
+.liquid-faq-transition,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+
+.try-section:has(.laptop-stage-wrap.is-expanded) {
+  z-index: 9200;
+}
+
+.garden-sky-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+  background:
+    radial-gradient(circle at 86% 14%, var(--garden-sun) 0%, transparent 46%),
+    radial-gradient(ellipse 68% 44% at 18% 20%, rgba(166, 216, 192, 0.28), transparent 64%),
+    radial-gradient(ellipse 85% 38% at 50% 96%, rgba(132, 186, 152, 0.26), transparent 72%);
+  transition: opacity 0.4s ease;
+}
+
+[data-theme="dark"] .garden-sky-glow {
+  opacity: 0.48;
+  background:
+    radial-gradient(circle at 86% 14%, var(--garden-sun) 0%, transparent 46%),
+    radial-gradient(ellipse 64% 46% at 18% 22%, rgba(72, 118, 128, 0.24), transparent 64%),
+    radial-gradient(ellipse 88% 40% at 50% 96%, rgba(42, 84, 72, 0.34), transparent 72%);
+}
+
+.garden-scene-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: var(--garden-scene-opacity);
+  transition: opacity 0.4s ease;
+}
+
+/* Gentle Wind-Sway Botanical Animations (pure GPU transform) */
+.garden-sway-a {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: gardenSwaySlow 6.5s ease-in-out infinite alternate;
+}
+
+.garden-sway-b {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: gardenSwaySlow 8.2s ease-in-out -2.8s infinite alternate-reverse;
+}
+
+.garden-vine-l {
+  transform-box: fill-box;
+  transform-origin: 20% 0%;
+  animation: gardenSwaySlow 9s ease-in-out infinite alternate;
+}
+
+.garden-vine-r {
+  transform-box: fill-box;
+  transform-origin: 80% 0%;
+  animation: gardenSwaySlow 9.4s ease-in-out -3.4s infinite alternate-reverse;
+}
+
+@keyframes gardenSwaySlow {
+  0% {
+    transform: rotate(-2.2deg);
+  }
+  100% {
+    transform: rotate(2.4deg);
+  }
+}
+
+@media (max-width: 720px) {
+  :root,
+  [data-theme="dark"] {
+    --garden-scene-opacity: 0.36;
+  }
+}
+
+@media (max-width: 540px) {
+  .garden-vine-l,
+  .garden-vine-r {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-sway-a,
+  .garden-sway-b,
+  .garden-vine-l,
+  .garden-vine-r {
+    animation: none !important;
+  }
+}

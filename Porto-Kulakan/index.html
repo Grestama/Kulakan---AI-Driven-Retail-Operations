@@ -156,11 +156,11 @@
                     <div class="exploded-core-kpis">
                       <div class="exploded-core-kpi">
                         <small>Pakai Dulu</small>
-                        <strong>3 Batch</strong>
+                        <strong data-count-to="3" data-count-suffix=" Batch">3 Batch</strong>
                       </div>
                       <div class="exploded-core-kpi exploded-core-kpi--coral">
                         <small>Beli Besok</small>
-                        <strong>2 Bahan</strong>
+                        <strong data-count-to="2" data-count-suffix=" Bahan">2 Bahan</strong>
                       </div>
                       <div class="exploded-core-kpi exploded-core-kpi--green">
                         <small>Pemasok</small>
@@ -316,7 +316,7 @@
                     </div>
                     <div class="exploded-frag-visual">
                       <span>Terjual 142 Unit</span>
-                      <strong>Bagi 80%</strong>
+                      <strong data-count-to="80" data-count-prefix="Bagi " data-count-suffix="%">Bagi 80%</strong>
                     </div>
                   </button>
                 </div>
@@ -334,6 +334,30 @@
             </div>
           </div>
         </section>
+
+        <!-- Kinetic Typography Marquee Ribbon (Zero Extra Text Bloat) -->
+        <div class="fx-marquee-band" aria-hidden="true">
+          <div class="fx-marquee-track">
+            <div class="fx-marquee-group">
+              <span class="fx-marquee-item fx-marquee-item--coral"><span class="fx-marquee-dot"></span>Vision OCR HITL</span>
+              <span class="fx-marquee-item fx-marquee-item--sage"><span class="fx-marquee-dot"></span>Batch FEFO Otomatis</span>
+              <span class="fx-marquee-item"><span class="fx-marquee-dot"></span>Voice POS (ID &amp; Jawa)</span>
+              <span class="fx-marquee-item fx-marquee-item--coral"><span class="fx-marquee-dot"></span>Dynamic QRIS</span>
+              <span class="fx-marquee-item"><span class="fx-marquee-dot"></span>Portal Pemasok 6 Tab</span>
+              <span class="fx-marquee-item fx-marquee-item--sage"><span class="fx-marquee-dot"></span>Dapur BOM &amp; Opname</span>
+              <span class="fx-marquee-item"><span class="fx-marquee-dot"></span>Laporan BI Real-Time</span>
+            </div>
+            <div class="fx-marquee-group">
+              <span class="fx-marquee-item fx-marquee-item--coral"><span class="fx-marquee-dot"></span>Vision OCR HITL</span>
+              <span class="fx-marquee-item fx-marquee-item--sage"><span class="fx-marquee-dot"></span>Batch FEFO Otomatis</span>
+              <span class="fx-marquee-item"><span class="fx-marquee-dot"></span>Voice POS (ID &amp; Jawa)</span>
+              <span class="fx-marquee-item fx-marquee-item--coral"><span class="fx-marquee-dot"></span>Dynamic QRIS</span>
+              <span class="fx-marquee-item"><span class="fx-marquee-dot"></span>Portal Pemasok 6 Tab</span>
+              <span class="fx-marquee-item fx-marquee-item--sage"><span class="fx-marquee-dot"></span>Dapur BOM &amp; Opname</span>
+              <span class="fx-marquee-item"><span class="fx-marquee-dot"></span>Laporan BI Real-Time</span>
+            </div>
+          </div>
+        </div>
 
         <!-- ============================================================
              2. SEJARAH & VALIDASI LAPANGAN (RINGKAS & VISUAL)
@@ -360,7 +384,7 @@
                   </div>
                   <span class="problem-num">01</span>
                 </div>
-                <h3>Nota &plusmn;70 Menit/Malam</h3>
+                <h3>Nota <span data-count-to="70" data-count-prefix="&plusmn;" data-count-suffix=" Menit/Malam">&plusmn;70 Menit/Malam</span></h3>
                 <p>Belanja multi-pemasok menumpuk rekap manual tiap tutup toko.</p>
               </article>
 
@@ -445,6 +469,55 @@
                 <h3>HITL &amp; Portal Pemasok</h3>
                 <p>Verifikasi manusia wajib plus akses transparan bagi pemasok.</p>
               </article>
+            </div>
+
+            <!-- Interactive Minimalist Before / After Slider -->
+            <div class="ba-compare-card" id="ba-compare" data-reveal="fade-up">
+              <div class="ba-head">
+                <span class="ba-title">Manual vs Kulakan</span>
+                <div class="ba-mode-pills" role="group" aria-label="Bandingkan sebelum dan sesudah">
+                  <button type="button" class="ba-preset-btn" data-ba-preset="100" aria-pressed="false">Sebelum</button>
+                  <button type="button" class="ba-preset-btn" data-ba-preset="0" aria-pressed="true">Sesudah</button>
+                </div>
+              </div>
+
+              <div class="ba-stage" id="ba-stage">
+                <div class="ba-pane ba-pane--before">
+                  <div class="ba-pane-top">
+                    <span class="ba-badge ba-badge--before">Sebelum &bull; Manual</span>
+                  </div>
+                  <div class="ba-rows">
+                    <div class="ba-row"><span>Nota Belanja</span><strong>&plusmn;70 mnt/malam</strong></div>
+                    <div class="ba-row"><span>Kontrol Stok</span><strong>Tanpa FEFO</strong></div>
+                    <div class="ba-row"><span>QRIS Statis</span><strong>Rawan Palsu</strong></div>
+                  </div>
+                </div>
+
+                <div class="ba-pane ba-pane--after" aria-hidden="true">
+                  <div class="ba-pane-top">
+                    <span class="ba-badge ba-badge--after">Sesudah &bull; Kulakan</span>
+                  </div>
+                  <div class="ba-rows">
+                    <div class="ba-row"><span>Scan OCR HITL</span><strong>&lt; 1 mnt &bull; Valid</strong></div>
+                    <div class="ba-row"><span>Batch FEFO</span><strong>Pakai Dulu</strong></div>
+                    <div class="ba-row"><span>Dynamic QRIS</span><strong>Lunas Terkunci</strong></div>
+                  </div>
+                </div>
+
+                <div class="ba-divider" aria-hidden="true">
+                  <span class="ba-handle">&#8596;</span>
+                </div>
+
+                <input
+                  type="range"
+                  id="ba-range"
+                  class="ba-range"
+                  min="0"
+                  max="100"
+                  value="0"
+                  aria-label="Geser perbandingan sebelum dan sesudah memakai Kulakan"
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -968,7 +1041,8 @@
                     alt="Grestama Naufal Tsabit — CEO &amp; Developer Kulakan"
                     width="603"
                     height="900"
-                    loading="lazy"
+                    loading="eager"
+                    decoding="async"
                     class="leader-photo"
                   />
                 </div>
@@ -987,7 +1061,8 @@
                     alt="Remintha Trianjani Putri — COO Kulakan"
                     width="602"
                     height="900"
-                    loading="lazy"
+                    loading="eager"
+                    decoding="async"
                     class="leader-photo"
                   />
                 </div>
@@ -1085,7 +1160,9 @@
               <h2 id="contact-heading">DM Kami di <span>Instagram</span></h2>
             </div>
 
-            <div class="ig-dm-card" data-reveal="fade-up">
+            <div class="ig-dm-stage" data-reveal="fade-up">
+              <div class="kula-cameo-slot" data-kula-cameo="contact" aria-hidden="true"></div>
+              <div class="ig-dm-card">
               <div class="ig-dm-head">
                 <div class="ig-dm-profile">
                   <span class="ig-dm-avatar" aria-hidden="true">
@@ -1132,6 +1209,7 @@
                     Salin Pesan
                   </button>
                 </div>
+              </div>
               </div>
             </div>
           </div>

@@ -24,6 +24,7 @@ import { initExplodedHero } from './modules/exploded-hero.js';
 import { initLiquidTransition } from './modules/liquid-transition.js';
 import { initScrollAnimations } from './modules/scroll-animations.js';
 import { initMagneticButtons } from './modules/magnetic-buttons.js';
+import { initVisualEffects } from './modules/visual-effects.js';
 
 let hasInitialBooted = false;
 
@@ -38,6 +39,8 @@ function bootPageModules({ isTransition = false } = {}) {
   initLiquidTransition();
   initScrollAnimations();
   initMagneticButtons();
+  initVisualEffects();
+  import('./modules/kulakan-mascot.js').then(({ syncKulakanMascotPage }) => syncKulakanMascotPage());
 
   // Route-level dynamic code splitting: heavy modules load only on pages that use them
   if (document.querySelector('.feature-carousel-wrap .swiper')) {

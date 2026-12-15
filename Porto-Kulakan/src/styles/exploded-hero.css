@@ -11,16 +11,14 @@
   background:
     radial-gradient(ellipse 72% 48% at 50% 18%, rgba(240, 143, 92, 0.14), transparent 72%),
     radial-gradient(ellipse 64% 56% at 15% 80%, rgba(57, 69, 91, 0.12), transparent 70%),
-    radial-gradient(ellipse 58% 52% at 86% 76%, rgba(72, 93, 114, 0.11), transparent 70%),
-    var(--bg);
+    radial-gradient(ellipse 58% 52% at 86% 76%, rgba(72, 93, 114, 0.11), transparent 70%);
   border-bottom: 3px solid var(--border-card);
 }
 
 [data-theme="dark"] .exploded-hero {
   background:
     radial-gradient(ellipse 72% 48% at 50% 18%, rgba(233, 150, 104, 0.16), transparent 72%),
-    radial-gradient(ellipse 64% 56% at 15% 80%, rgba(125, 154, 184, 0.12), transparent 70%),
-    var(--bg);
+    radial-gradient(ellipse 64% 56% at 15% 80%, rgba(125, 154, 184, 0.12), transparent 70%);
 }
 
 /* Minimalist Top Intro */
